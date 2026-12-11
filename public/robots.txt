@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Disallow: /gio-hang
+Disallow: /thanh-toan
+Disallow: /tai-khoan
+Disallow: /payment/
+Disallow: /staff/
+Disallow: /admin
+
+Sitemap: https://petcare-o2o.vercel.app/sitemap.xml

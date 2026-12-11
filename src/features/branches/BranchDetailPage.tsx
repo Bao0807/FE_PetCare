@@ -1,0 +1,103 @@
+import { useQuery } from '@tanstack/react-query';
+import { CalendarCheck, Clock, ExternalLink, MapPin, Phone } from 'lucide-react';
+import { Link, useParams } from 'react-router-dom';
+import {
+  Breadcrumb,
+  Button,
+  Card,
+  Container,
+  EmptyState,
+  JsonLd,
+  RatingStars,
+  SeoHead,
+  ServiceCard,
+  Skeleton,
+  buildLocalBusinessJsonLd,
+} from '@common/components';
+import { ROUTES, routeHelpers } from '@common/constants';
+import { buildGoogleMapsDirectionsUrl } from '@common/utils';
+import { branchService } from '@services/branch.service';
+import { catalogService } from '@services/catalog.service';
+
+export default function BranchDetailPage() {
+  const { slug = '' } = useParams();
+
+  const { data: branch, isLoading } = useQuery({
+    queryKey: ['branch', slug],
+    queryFn: () => branchService.getBranchBySlug(slug),
+    enabled: Boolean(slug),
+  });
+
+  const { data: services = [] } = useQuery({
+    queryKey: ['services'],
+    queryFn: () => catalogService.getServices(),
+  });
+
+  if (isLoading) return <Container className="py-10"><Skeleton className="h-80" /></Container>;
+
+  if (!branch) {
+    return (
+      <Container className="py-12">
+        <EmptyState
+          title="Không tìm thấy chi nhánh"
+          description="Vui lòng xem danh sách các chi nhánh đang hoạt động của PetCare."
+          action={<Link to={ROUTES.BRANCHES}><Button variant="primary">Xem tất cả chi nhánh</Button></Link>}
+        />
+      </Container>
+    );
+  }
+
+  const branchServices = services.filter((s) => branch.servicesAvailable.includes(s.id));
+
+  return (
+    <>
+      <SeoHead
+        title={`${branch.name} — Spa & Phòng khám Thú y ${branch.district}`}
+        description={`Đặt lịch Spa, tiêm phòng và mua phụ kiện thú cưng tại ${branch.name} (${branch.address}). Mở cửa ${branch.openHours}.`}
+        canonicalPath={routeHelpers.branchDetail(branch.slug)}
+        ogImage={branch.imageUrl}
+      />
+      <JsonLd data={buildLocalBusinessJsonLd(branch)} />
+      <Container className="py-8 space-y-8">
+        <Breadcrumb items={[{ label: 'Chi nhánh', path: ROUTES.BRANCHES }, { label: branch.name }]} />
+        <Card className="grid gap-6 lg:grid-cols-12">
+          <div className="lg:col-span-5">
+            <img src={branch.imageUrl} alt={branch.name} width={640} height={400} className="aspect-[16/10] w-full rounded-2xl object-cover" />
+          </div>
+          <div className="space-y-4 lg:col-span-7">
+            <h1 className="font-heading text-2xl sm:text-3xl font-extrabold text-ink">{branch.name}</h1>
+            <RatingStars rating={branch.ratingAvg} count={branch.reviewCount} />
+            <div className="space-y-2 text-sm text-ink-body">
+              <p className="flex items-start gap-2"><MapPin className="w-4 h-4 text-primary mt-0.5" /> {branch.address}</p>
+              <p className="flex items-center gap-2"><Phone className="w-4 h-4 text-primary" /> Hotline chi nhánh: {branch.phone}</p>
+              <p className="flex items-center gap-2"><Clock className="w-4 h-4 text-primary" /> Giờ mở cửa: {branch.openHours}</p>
+            </div>
+            <div className="flex flex-wrap gap-3 pt-2">
+              <Link to={routeHelpers.bookingWithBranch(branch.id)}>
+                <Button variant="cta" size="lg">
+                  <CalendarCheck className="w-5 h-5" /> Đặt lịch tại chi nhánh này
+                </Button>
+              </Link>
+              <a href={buildGoogleMapsDirectionsUrl(branch.lat, branch.lng)} target="_blank" rel="noreferrer">
+                <Button variant="secondary" size="lg">
+                  Chỉ đường Google Maps <ExternalLink className="w-4 h-4" />
+                </Button>
+              </a>
+            </div>
+          </div>
+        </Card>
+
+        <section className="space-y-4">
+          <h2 className="font-heading text-xl font-extrabold text-ink">
+            Dịch vụ có sẵn tại {branch.district}
+          </h2>
+          <div className="grid gap-6 md:grid-cols-3">
+            {branchServices.map((srv) => (
+              <ServiceCard key={srv.id} service={srv} branchId={branch.id} />
+            ))}
+          </div>
+        </section>
+      </Container>
+    </>
+  );
+}
