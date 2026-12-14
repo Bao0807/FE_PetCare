@@ -131,16 +131,18 @@ export const orderService = {
       prodSum > 0 && payload.deliveryMethod === 'HOME_DELIVERY' && prodSum < 499000 ? 25000 : 0;
     const totalAmount = Math.max(0, subtotal - discountAmount + shippingFee);
 
+    const paymentMethod = payload.paymentMethod ?? 'VNPAY';
     const record: OrderRecord = {
       orderId,
       orderCode,
       createdAt: new Date().toISOString(),
-      status: 'PAID',
+      status: paymentMethod === 'PAY_AT_STORE' ? 'PROCESSING' : 'PAID',
       subtotal,
       discountAmount,
       shippingFee,
       totalAmount,
       deliveryMethod: payload.deliveryMethod,
+      paymentMethod,
       voucherCode: payload.voucherCode,
       utmSource: payload.attribution.utmSource,
       refCode: payload.attribution.refCode,
@@ -154,7 +156,7 @@ export const orderService = {
       orderId,
       orderCode,
       totalAmount,
-      vnpayPaymentUrl: `${ROUTES.VNPAY_RETURN}?vnp_ResponseCode=00&vnp_TxnRef=${orderCode}&orderId=${orderId}&mock=1`,
+      vnpayPaymentUrl: `${ROUTES.VNPAY_RETURN}?vnp_ResponseCode=00&vnp_TxnRef=${orderCode}&orderId=${orderId}&method=${paymentMethod}&mock=1`,
     };
   },
 
@@ -168,6 +170,7 @@ export const orderService = {
     const code = params.get('vnp_ResponseCode');
     const orderId = params.get('orderId');
     const txnRef = params.get('vnp_TxnRef');
+    const method = params.get('method');
 
     const orders = readMockOrders();
     const matched = orders.find((o) => o.orderId === orderId || o.orderCode === txnRef) ?? orders[0] ?? null;
@@ -176,7 +179,10 @@ export const orderService = {
       return {
         success: true,
         order: matched,
-        message: 'Thanh toán thành công! Email xác nhận kèm mã QR check-in đã được gửi đến bạn.',
+        message:
+          method === 'PAY_AT_STORE'
+            ? 'Đặt lịch & xác nhận đơn thành công! Bạn sẽ thanh toán trực tiếp tại chi nhánh hoặc khi nhận hàng. Email kèm mã QR check-in đã được gửi đến bạn.'
+            : 'Email xác nhận kèm mã QR check-in đã được gửi đến bạn.',
       };
     }
 

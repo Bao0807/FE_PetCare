@@ -1,22 +1,39 @@
 import { useEffect, useState } from 'react';
-import { CheckCircle2, ShoppingBag, XCircle } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
+import { CheckCircle2, Download, ShoppingBag, XCircle } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { Link, useLocation } from 'react-router-dom';
+import { toast } from 'sonner';
 import { Badge, Button, Card, Container, SeoHead, Skeleton } from '@common/components';
 import { EVENT_NAMES, ROUTES } from '@common/constants';
 import { useTrackEvent } from '@common/hooks';
 import type { OrderRecord } from '@common/types';
-import { formatCurrency } from '@common/utils';
+import { formatCurrency, formatDateVi } from '@common/utils';
 import { orderService } from '@services/order.service';
 import { useCartStore } from '@stores/cart.store';
 
 export default function VnpayReturnPage() {
   const location = useLocation();
+  const queryClient = useQueryClient();
   const track = useTrackEvent();
   const clearCart = useCartStore((s) => s.clearCart);
 
   const [loading, setLoading] = useState(true);
   const [result, setResult] = useState<{ success: boolean; order: OrderRecord | null; message: string } | null>(null);
+
+  const handleDownloadQr = (bookingId: string, orderCode: string) => {
+    const svg = document.getElementById(`qr-svg-${bookingId}`);
+    if (!svg) return;
+    const serialized = new XMLSerializer().serializeToString(svg);
+    const blob = new Blob([serialized], { type: 'image/svg+xml;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `petcare-qr-${orderCode}.svg`;
+    link.click();
+    URL.revokeObjectURL(url);
+    toast.success('Đã tải xuống vé QR check-in!');
+  };
 
   useEffect(() => {
     let active = true;
@@ -27,6 +44,7 @@ export default function VnpayReturnPage() {
         setResult(res);
         if (res.success && res.order) {
           clearCart();
+          void queryClient.invalidateQueries({ queryKey: ['my-orders'] });
           track({
             eventName: EVENT_NAMES.PURCHASE,
             entityType: 'ORDER',
@@ -47,7 +65,7 @@ export default function VnpayReturnPage() {
     return () => {
       active = false;
     };
-  }, [clearCart, location.search, track]);
+  }, [clearCart, location.search, queryClient, track]);
 
   return (
     <>
@@ -64,7 +82,7 @@ export default function VnpayReturnPage() {
               <Badge variant="success">Đơn hàng #{result.order.orderCode}</Badge>
               <h1 className="font-heading text-2xl font-bold tracking-tight text-ink">Thanh toán thành công!</h1>
               <p className="text-sm text-ink-muted">{result.message}</p>
-              <p className="font-heading text-xl font-bold text-primary pt-1">
+              <p className="font-heading text-xl font-bold text-ink pt-1">
                 {formatCurrency(result.order.totalAmount)}
               </p>
             </div>
@@ -76,11 +94,18 @@ export default function VnpayReturnPage() {
               >
                 <div className="font-heading font-bold text-ink">{bk.serviceName}</div>
                 <div className="text-xs text-ink-muted">
-                  {bk.branchName} · {bk.bookingDate} ({bk.startTime} - {bk.endTime}) · Bé {bk.petName}
+                  {bk.branchName} · {formatDateVi(bk.bookingDate)} ({bk.startTime} - {bk.endTime}) · Bé {bk.petName}
                 </div>
                 <div className="rounded-xl border border-surface-border bg-white p-3">
-                  <QRCodeSVG value={bk.qrToken} size={160} />
+                  <QRCodeSVG id={`qr-svg-${bk.bookingId}`} value={bk.qrToken} size={160} />
                 </div>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => handleDownloadQr(bk.bookingId, result.order!.orderCode)}
+                >
+                  <Download className="w-3.5 h-3.5" /> Lưu ảnh QR
+                </Button>
                 <p className="text-xs font-medium text-ink-muted">
                   Đưa mã QR này cho lễ tân tại chi nhánh để check-in nhanh (Mã đơn #{result.order?.orderCode})
                 </p>

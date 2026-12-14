@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Search } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
 import {
   Breadcrumb,
   Button,
@@ -27,11 +28,21 @@ const CATEGORIES: Array<{ value: ProductCategory | 'ALL'; label: string }> = [
 ];
 
 export default function ProductListPage() {
-  const [search, setSearch] = useState('');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialQuery = searchParams.get('q') ?? '';
+  const [search, setSearch] = useState(initialQuery);
   const [category, setCategory] = useState<ProductCategory | 'ALL'>('ALL');
   const [petType, setPetType] = useState<PetType>('ALL');
   const [sortBy, setSortBy] = useState<'featured' | 'price_asc' | 'price_desc' | 'rating_desc'>('featured');
   const [page, setPage] = useState(1);
+
+  useEffect(() => {
+    const paramQ = searchParams.get('q') ?? '';
+    if (paramQ !== search) {
+      setSearch(paramQ);
+      setPage(1);
+    }
+  }, [searchParams]);
 
   const debouncedSearch = useDebounce(search, 250);
 
@@ -47,6 +58,21 @@ export default function ProductListPage() {
         pageSize: 12,
       }),
   });
+
+  const handlePageChange = (nextPage: number) => {
+    setPage(nextPage);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleClearFilters = () => {
+    setSearch('');
+    setCategory('ALL');
+    setPetType('ALL');
+    setPage(1);
+    if (searchParams.has('q')) {
+      setSearchParams({});
+    }
+  };
 
   return (
     <>
@@ -71,16 +97,25 @@ export default function ProductListPage() {
             <div className="relative md:col-span-5">
               <Search className="pointer-events-none absolute left-3.5 top-3.5 w-4 h-4 text-zinc-400" />
               <Input
+                id="product-search"
+                name="search"
+                aria-label="Tìm kiếm sản phẩm"
                 placeholder="Tìm hạt Royal Canin, sữa tắm, cát mèo..."
                 value={search}
                 onChange={(e) => {
-                  setSearch(e.target.value);
+                  const val = e.target.value;
+                  setSearch(val);
                   setPage(1);
+                  if (!val && searchParams.has('q')) {
+                    setSearchParams({}, { replace: true });
+                  }
                 }}
                 className="pl-10"
               />
             </div>
             <select
+              id="product-pet-type"
+              name="petType"
               aria-label="Lọc theo loại thú cưng"
               value={petType}
               onChange={(e) => {
@@ -94,6 +129,8 @@ export default function ProductListPage() {
               <option value="CAT">Dành cho Mèo</option>
             </select>
             <select
+              id="product-sort-by"
+              name="sortBy"
               aria-label="Sắp xếp sản phẩm"
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
@@ -123,31 +160,31 @@ export default function ProductListPage() {
         </Card>
 
         {isLoading ? (
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-4">
             {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => <Skeleton key={i} className="h-80" />)}
           </div>
         ) : !data?.items.length ? (
           <EmptyState
             title="Không tìm thấy sản phẩm phù hợp"
             description="Hãy thử đổi từ khóa tìm kiếm hoặc bỏ bớt bộ lọc danh mục."
-            action={<Button variant="primary" onClick={() => { setSearch(''); setCategory('ALL'); setPetType('ALL'); }}>Xóa bộ lọc</Button>}
+            action={<Button variant="primary" onClick={handleClearFilters}>Xóa bộ lọc</Button>}
           />
         ) : (
           <>
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-4">
               {data.items.map((product) => (
                 <ProductCard key={product.id} product={product} />
               ))}
             </div>
             {data.totalPages > 1 && (
               <div className="flex items-center justify-center gap-2 pt-4">
-                <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
+                <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => handlePageChange(page - 1)}>
                   Trang trước
                 </Button>
                 <span className="px-3 text-sm font-semibold text-ink">
                   Trang {data.page} / {data.totalPages}
                 </span>
-                <Button variant="secondary" size="sm" disabled={page >= data.totalPages} onClick={() => setPage((p) => p + 1)}>
+                <Button variant="secondary" size="sm" disabled={page >= data.totalPages} onClick={() => handlePageChange(page + 1)}>
                   Trang sau
                 </Button>
               </div>

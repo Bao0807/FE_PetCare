@@ -88,8 +88,12 @@ export default function AffiliatePage() {
                 <div className="text-xs text-ink-muted">Tổng {summary.totalClicks} lượt bấm</div>
               </Card>
               <Card className="space-y-1">
-                <div className="flex items-center gap-2 text-xs font-semibold text-ink-muted"><ShieldCheck className="w-4 h-4 text-ink" /> Đã lọc trùng lặp</div>
-                <div className="font-heading text-2xl font-bold text-ink">{summary.suspiciousClicks}</div>
+                <div className="flex items-center gap-2 text-xs font-semibold text-ink-muted">
+                  <ShieldCheck className={`w-4 h-4 ${summary.suspiciousClicks > 0 ? 'text-amber-600' : 'text-ink'}`} /> Đã lọc trùng lặp
+                </div>
+                <div className={`font-heading text-2xl font-bold ${summary.suspiciousClicks > 0 ? 'text-amber-600' : 'text-ink'}`}>
+                  {summary.suspiciousClicks}
+                </div>
                 <div className="text-xs text-ink-muted">Bảo vệ chống spam lượt bấm</div>
               </Card>
               <Card className="space-y-1">
@@ -98,8 +102,8 @@ export default function AffiliatePage() {
                 <div className="text-xs text-emerald-700 font-semibold">Tỷ lệ: {summary.conversionRate}%</div>
               </Card>
               <Card className="space-y-1">
-                <div className="flex items-center gap-2 text-xs font-semibold text-ink-muted"><Wallet className="w-4 h-4 text-primary" /> Hoa hồng tạm tính</div>
-                <div className="font-heading text-2xl font-bold text-primary">{formatCurrency(summary.estimatedCommission)}</div>
+                <div className="flex items-center gap-2 text-xs font-semibold text-ink-muted"><Wallet className="w-4 h-4 text-emerald-700" /> Hoa hồng tạm tính</div>
+                <div className="font-heading text-2xl font-bold text-emerald-700">{formatCurrency(summary.estimatedCommission)}</div>
                 <div className="text-xs text-ink-muted">Tỷ lệ {(summary.commissionRate * 100).toFixed(0)}% / đơn</div>
               </Card>
             </div>
@@ -123,7 +127,7 @@ export default function AffiliatePage() {
                         <td className="py-2.5 pr-3 font-semibold text-ink">#{row.orderCode}</td>
                         <td className="py-2.5 pr-3 text-xs text-ink-muted">{formatDateTimeVi(row.createdAt)}</td>
                         <td className="py-2.5 pr-3">{formatCurrency(row.orderAmount)}</td>
-                        <td className="py-2.5 pr-3 font-bold text-primary">+{formatCurrency(row.commission)}</td>
+                        <td className="py-2.5 pr-3 font-bold text-emerald-700">+{formatCurrency(row.commission)}</td>
                         <td className="py-2.5"><Badge variant={ORDER_STATUS_META[row.status].variant}>{ORDER_STATUS_META[row.status].label}</Badge></td>
                       </tr>
                     ))}

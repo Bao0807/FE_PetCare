@@ -1,9 +1,15 @@
-import { Outlet } from 'react-router-dom';
+import { useEffect } from 'react';
+import { Outlet, useLocation } from 'react-router-dom';
 import { Footer, Header } from '@common/components';
 import { useUtmCapture } from '@common/hooks';
 
 export function AppLayout() {
   useUtmCapture();
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [pathname]);
 
   return (
     <div className="flex min-h-screen flex-col bg-white text-ink-body">

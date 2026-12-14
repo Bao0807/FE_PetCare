@@ -16,7 +16,7 @@ export function ServiceCard({ service, branchId }: { service: PetService; branch
   return (
     <Card
       padded={false}
-      className="flex flex-col overflow-hidden transition-colors duration-200 hover:border-zinc-400"
+      className="flex h-full flex-col overflow-hidden transition-colors duration-200 hover:border-zinc-400"
     >
       <Link
         to={routeHelpers.serviceDetail(service.slug)}
@@ -35,7 +35,7 @@ export function ServiceCard({ service, branchId }: { service: PetService; branch
           {service.durationMinutes} phút
         </Badge>
       </Link>
-      <div className="flex flex-1 flex-col p-5 space-y-2.5">
+      <div className="flex flex-1 flex-col gap-2.5 p-5">
         <Link
           to={routeHelpers.serviceDetail(service.slug)}
           className="line-clamp-2 font-heading text-base sm:text-lg font-bold text-ink hover:text-primary transition-colors cursor-pointer"
@@ -44,7 +44,7 @@ export function ServiceCard({ service, branchId }: { service: PetService; branch
         </Link>
         <p className="line-clamp-2 text-sm text-ink-muted">{service.shortDescription}</p>
         <RatingStars rating={service.ratingAvg} count={service.reviewCount} />
-        <div className="mt-auto pt-3 space-y-3">
+        <div className="mt-auto flex flex-col gap-3 pt-3">
           <PriceDisplay price={service.price} originalPrice={service.originalPrice} size="md" />
           <Link to={bookingUrl} className="block">
             <Button variant="primary" size="sm" fullWidth>

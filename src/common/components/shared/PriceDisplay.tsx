@@ -24,7 +24,7 @@ export function PriceDisplay({
 
   return (
     <div className={cn('flex flex-wrap items-baseline gap-2', className)}>
-      <span className={cn('font-heading font-bold text-primary', priceSize[size])}>
+      <span className={cn('font-heading font-bold text-ink', priceSize[size])}>
         {formatCurrency(price)}
       </span>
       {originalPrice && originalPrice > price && (
@@ -32,7 +32,7 @@ export function PriceDisplay({
           <span className="text-xs sm:text-sm text-ink-muted line-through">
             {formatCurrency(originalPrice)}
           </span>
-          {discount > 0 && <Badge variant="cta">-{discount}%</Badge>}
+          {discount > 0 && <Badge variant="dark">-{discount}%</Badge>}
         </>
       )}
     </div>

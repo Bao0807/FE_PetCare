@@ -57,21 +57,21 @@ export default function HomePage() {
                 <span className="h-2 w-2 rounded-full bg-primary" aria-hidden="true" />
                 <span>PetCare O2O · TP.HCM &amp; Hà Nội</span>
               </div>
-              <h1 className="font-heading text-3xl sm:text-5xl font-bold tracking-tight leading-[1.12] text-ink">
+              <h1 className="font-heading text-3xl sm:text-5xl font-bold tracking-tight leading-[1.2] sm:leading-[1.2] text-ink">
                 Đặt lịch chăm sóc thú cưng chuẩn khung giờ, nhận phụ kiện tại cửa hàng.
               </h1>
               <p className="max-w-xl text-base sm:text-lg text-ink-muted leading-relaxed">
                 Chọn chi nhánh gần nhất, giữ lịch Spa hoặc tiêm phòng theo thời gian thực, check-in QR trong 5 giây và giảm thêm 10% khi mua kèm thức ăn chính hãng.
               </p>
-              <div className="flex flex-wrap gap-3 pt-1">
-                <Link to={ROUTES.BOOKING}>
-                  <Button variant="primary" size="lg">
+              <div className="flex flex-col sm:flex-row flex-wrap gap-3 pt-1">
+                <Link to={ROUTES.BOOKING} className="w-full sm:w-auto">
+                  <Button variant="primary" size="lg" className="w-full sm:w-auto">
                     <CalendarCheck className="w-4 h-4" aria-hidden="true" />
                     Đặt lịch Spa &amp; Khám
                   </Button>
                 </Link>
-                <Link to={ROUTES.PRODUCTS}>
-                  <Button variant="secondary" size="lg">
+                <Link to={ROUTES.PRODUCTS} className="w-full sm:w-auto">
+                  <Button variant="secondary" size="lg" className="w-full sm:w-auto">
                     Xem phụ kiện &amp; thức ăn
                   </Button>
                 </Link>
@@ -84,7 +84,7 @@ export default function HomePage() {
             </div>
             <div className="lg:col-span-5">
               <img
-                src="https://images.unsplash.com/photo-1583337130417-3346a1be7dee?auto=format&fit=crop&w=800&q=80"
+                src="/images/srv-puppy-care.jpg"
                 alt="Thú cưng được chăm sóc tại PetCare Spa"
                 width={800}
                 height={600}
@@ -101,7 +101,7 @@ export default function HomePage() {
             <div className="space-y-2">
               <div className="flex flex-wrap items-center gap-3">
                 <h2 className="inline-flex items-center gap-2 font-heading text-2xl font-bold tracking-tight text-ink">
-                  <Zap className="w-5 h-5 text-primary" aria-hidden="true" /> Flash Sale Thú Cưng
+                  <Zap className="w-5 h-5 text-red-600" aria-hidden="true" /> Flash Sale Thú Cưng
                 </h2>
                 <CountdownTimer targetIso={FLASH_SALE_END} />
               </div>
@@ -112,11 +112,11 @@ export default function HomePage() {
             </Link>
           </div>
           {loadingProducts ? (
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-4">
               {[1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-80" />)}
             </div>
           ) : (
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-4">
               {(productsData?.items ?? []).map((product) => (
                 <ProductCard key={product.id} product={product} />
               ))}
@@ -173,7 +173,7 @@ export default function HomePage() {
                   className="h-40 w-full sm:w-44 rounded-xl object-cover bg-surface-subtle shrink-0"
                 />
                 <div className="flex-1 space-y-2">
-                  <Badge variant="cta">{combo.badgeText}</Badge>
+                  <Badge variant={combo.badgeVariant ?? 'dark'}>{combo.badgeText}</Badge>
                   <h3 className="font-heading text-base sm:text-lg font-bold text-ink">{combo.name}</h3>
                   <p className="text-sm text-ink-muted">{combo.tagline}</p>
                   <PriceDisplay price={combo.comboPrice} originalPrice={combo.originalTotal} />

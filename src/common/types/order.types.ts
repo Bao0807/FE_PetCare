@@ -2,6 +2,7 @@ import type { BookingStatus, OrderStatus } from '@common/constants';
 import type { PetBookingInfo } from './booking.types';
 
 export type DeliveryMethod = 'PICKUP_AT_BRANCH' | 'HOME_DELIVERY';
+export type PaymentMethod = 'VNPAY' | 'PAY_AT_STORE';
 
 export interface ProductCartItem {
   kind: 'PRODUCT';
@@ -47,6 +48,7 @@ export interface CheckoutPayload {
   customerEmail: string;
   customerPhone: string;
   deliveryMethod: DeliveryMethod;
+  paymentMethod?: PaymentMethod;
   shippingAddress?: string;
   voucherCode?: string;
   productItems: Array<{
@@ -89,6 +91,7 @@ export interface OrderRecord {
   shippingFee: number;
   totalAmount: number;
   deliveryMethod: DeliveryMethod;
+  paymentMethod?: PaymentMethod;
   voucherCode?: string;
   utmSource?: string;
   refCode?: string;

@@ -46,12 +46,14 @@ export function TimeSlotGrid({ slots, loading, selectedSlotId, onSelect }: TimeS
             <span
               className={cn(
                 'mt-1 text-xs font-medium',
-                isSelected
-                  ? 'text-zinc-300'
-                  : !slot.available
-                    ? 'text-zinc-400'
-                    : remaining <= 1
-                      ? 'text-primary font-semibold'
+                !slot.available
+                  ? 'text-zinc-400'
+                  : remaining <= 1
+                    ? isSelected
+                      ? 'text-red-400 font-semibold'
+                      : 'text-red-600 font-semibold'
+                    : isSelected
+                      ? 'text-zinc-300'
                       : 'text-ink-muted'
               )}
             >

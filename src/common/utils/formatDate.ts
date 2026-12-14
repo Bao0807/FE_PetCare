@@ -1,4 +1,8 @@
 export function formatDateVi(isoOrDate: string): string {
+  const isoMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoOrDate.trim());
+  if (isoMatch) {
+    return `${isoMatch[3]}/${isoMatch[2]}/${isoMatch[1]}`;
+  }
   const date = new Date(isoOrDate);
   if (Number.isNaN(date.getTime())) return isoOrDate;
   return new Intl.DateTimeFormat('vi-VN', {

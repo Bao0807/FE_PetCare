@@ -33,3 +33,50 @@
     outline-offset: 2px;
   }
 }
+
+/* Google-style solid high-contrast Sonner Snackbars (no washed-out pastel backgrounds) */
+[data-sonner-toast] {
+  background: #111111 !important;
+  color: #FFFFFF !important;
+  border: 1px solid #27272A !important;
+  box-shadow: 0 12px 28px -6px rgba(0, 0, 0, 0.28) !important;
+}
+
+[data-sonner-toast][data-type='error'] {
+  background: #DC2626 !important;
+  color: #FFFFFF !important;
+  border-color: #B91C1C !important;
+}
+
+[data-sonner-toast][data-type='warning'] {
+  background: #D97706 !important;
+  color: #FFFFFF !important;
+  border-color: #B45309 !important;
+}
+
+[data-sonner-toast][data-type='info'] {
+  background: #1A73E8 !important;
+  color: #FFFFFF !important;
+  border-color: #1557B0 !important;
+}
+
+[data-sonner-toast] [data-icon] {
+  color: #FFFFFF !important;
+}
+
+[data-sonner-toast] [data-button] {
+  background: #FFFFFF !important;
+  color: #111111 !important;
+  font-weight: 600 !important;
+  border-radius: 9999px !important;
+}
+
+/* Hide ugly native scrollbars on horizontal date chips */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

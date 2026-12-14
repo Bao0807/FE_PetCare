@@ -1,6 +1,6 @@
-import { useState } from 'react';
-import { Menu, PawPrint, QrCode, ShoppingCart, User, X } from 'lucide-react';
-import { Link, NavLink } from 'react-router-dom';
+import { useState, type FormEvent } from 'react';
+import { MapPin, Menu, PawPrint, QrCode, Search, ShoppingCart, User, X } from 'lucide-react';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { ROUTES } from '@common/constants';
 import { cn } from '@common/utils';
 import { useAuthStore } from '@stores/auth.store';
@@ -18,20 +18,32 @@ const navLinks = [
 ];
 
 export function Header() {
+  const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
   const items = useCartStore((s) => s.items);
   const user = useAuthStore((s) => s.user);
+  const isInternalStaff = user?.role === 'STAFF' || user?.role === 'ADMIN';
 
   const totalCount = items.reduce(
     (sum, item) => sum + (item.kind === 'PRODUCT' ? item.quantity : 1),
     0
   );
 
+  const handleSearchSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    const q = searchQuery.trim();
+    navigate(q ? `${ROUTES.PRODUCTS}?q=${encodeURIComponent(q)}` : ROUTES.PRODUCTS);
+    setSearchOpen(false);
+    setMobileOpen(false);
+  };
+
   return (
     <header className="sticky top-0 z-40 border-b border-surface-border bg-white/95 backdrop-blur-md">
       <Container>
         <div className="flex h-16 items-center justify-between gap-4">
-          <Link to={ROUTES.HOME} className="inline-flex items-center gap-2.5 cursor-pointer">
+          <Link to={ROUTES.HOME} className="inline-flex items-center gap-2.5 shrink-0 cursor-pointer">
             <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-ink text-white">
               <PawPrint className="w-4 h-4" aria-hidden="true" />
             </span>
@@ -59,7 +71,17 @@ export function Header() {
             ))}
           </nav>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setSearchOpen((v) => !v)}
+              aria-label="Tìm kiếm sản phẩm"
+              aria-expanded={searchOpen}
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-surface-strong bg-white text-ink hover:border-ink transition-colors duration-200 cursor-pointer"
+            >
+              {searchOpen ? <X className="w-4 h-4" /> : <Search className="w-4 h-4" />}
+            </button>
+
             <Link
               to={ROUTES.CART}
               aria-label={`Giỏ hàng có ${totalCount} mục`}
@@ -100,6 +122,31 @@ export function Header() {
           </div>
         </div>
 
+        {searchOpen && (
+          <form
+            onSubmit={handleSearchSubmit}
+            className="flex items-center gap-2 border-t border-surface-border py-3"
+          >
+            <div className="relative flex-1">
+              <Search className="pointer-events-none absolute left-3.5 top-3 w-4 h-4 text-zinc-400" />
+              <input
+                id="header-global-search"
+                name="q"
+                type="search"
+                autoFocus
+                aria-label="Tìm kiếm thức ăn, sữa tắm, phụ kiện thú cưng"
+                placeholder="Tìm hạt Royal Canin, sữa tắm SOS, cát mèo Cature..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="h-10 w-full rounded-full border border-surface-strong bg-surface-subtle pl-10 pr-4 text-sm text-ink placeholder:text-zinc-400 focus:border-ink focus:bg-white focus:outline-none"
+              />
+            </div>
+            <Button type="submit" variant="primary" size="sm">
+              Tìm kiếm
+            </Button>
+          </form>
+        )}
+
         {mobileOpen && (
           <nav
             aria-label="Điều hướng di động"
@@ -121,11 +168,19 @@ export function Header() {
               </NavLink>
             ))}
             <div className="grid grid-cols-2 gap-2 pt-3 border-t border-surface-border">
-              <Link to={ROUTES.STAFF_CHECKIN} onClick={() => setMobileOpen(false)}>
-                <Button variant="secondary" size="sm" fullWidth>
-                  <QrCode className="w-4 h-4" /> Check-in QR
-                </Button>
-              </Link>
+              {isInternalStaff ? (
+                <Link to={ROUTES.STAFF_CHECKIN} onClick={() => setMobileOpen(false)}>
+                  <Button variant="secondary" size="sm" fullWidth>
+                    <QrCode className="w-4 h-4" /> Check-in QR
+                  </Button>
+                </Link>
+              ) : (
+                <Link to={ROUTES.BRANCHES} onClick={() => setMobileOpen(false)}>
+                  <Button variant="secondary" size="sm" fullWidth>
+                    <MapPin className="w-4 h-4" /> Chi nhánh
+                  </Button>
+                </Link>
+              )}
               <Link
                 to={user ? ROUTES.ACCOUNT_ORDERS : ROUTES.LOGIN}
                 onClick={() => setMobileOpen(false)}

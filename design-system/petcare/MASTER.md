@@ -7,7 +7,7 @@
 ---
 
 **Project:** PetCare O2O
-**Updated:** 2026-12-12
+**Updated:** 2026-12-14
 **Category:** E-Commerce & O2O Pet Care
 **Style:** Minimalism & Swiss Style (`ui-ux-pro-max`)
 
@@ -29,10 +29,16 @@
 | Single Accent / CTA | `#1A73E8` | `--color-primary` / `--color-cta` | `primary` / `cta` |
 | Accent Hover | `#1557B0` | `--color-primary-hover` / `--color-cta-hover` | `primary-hover` / `cta-hover` |
 
-**Color Discipline:**
+**Color Discipline (Semantic Color Contract — Option B Google Minimalist):**
 - Default surfaces stay pure white `#FFFFFF` with `1px solid #E5E7EB` borders.
 - **No pastel washes** (`#F0FDFA`, `bg-teal-50`, `bg-primary-soft`, `bg-emerald-100`).
-- Where color is used (primary actions, selected states, sale prices, badges), use **solid high-contrast fills** (`#111111` or `#1A73E8` with `#FFFFFF` text, contrast >= 4.5:1).
+- Where color is used, apply **solid high-contrast fills or crisp text** (`>= 4.5:1`) strictly mapped to meaning:
+  - **Ink `#111111` (`ink`):** Headings, product/service prices, receipts, `-%` discount badges (`dark`), selected dates/tabs/slots, default Snackbar.
+  - **Google Blue `#1A73E8` (`primary` / `cta`):** Primary CTAs (`Đặt lịch`, `Thêm vào giỏ hàng`, `Thanh toán VNPay`), interactive links, cart badge, checkout total, and in-progress statuses (`PROCESSING`, `IN_SERVICE`, `CONFIRMED`).
+  - **Red `#DC2626` (`red-600`, or `red-400` on dark `#111111`):** Urgency, scarcity, Flash Sale signals, and errors (`Còn 1/4 chỗ`, `Tạm hết hàng`, `Flash Sale` badge & `Zap` icon, countdown seconds, form validation errors, `FAILED`, destructive delete).
+  - **Emerald `#047857` (`emerald-700`):** Success, savings, earnings, and optimal picks (`PAID`, `COMPLETED`, `CHECKED_IN`, `-10%` cross-sell & vouchers, Combo savings badges, Affiliate commission, `Gần nhất`, `Đã mua tại PetCare`).
+  - **Amber `#D97706` (`amber-600` / `amber-500`):** Pending states, mild warnings, and star ratings (`PENDING_PAYMENT`, low stock `<= 5`, filtered spam clicks, `RatingStars`).
+  - **Neutral (`white` + `#E5E7EB`):** Inactive/void statuses (`CANCELLED` unified across orders & bookings), secondary metadata tags.
 
 ### Typography
 

@@ -1,7 +1,7 @@
 import { ShoppingCart, Zap } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
-import { EVENT_NAMES, routeHelpers } from '@common/constants';
+import { EVENT_NAMES, ROUTES, routeHelpers } from '@common/constants';
 import { useTrackEvent } from '@common/hooks';
 import type { Product } from '@common/types';
 import { useCartStore } from '@stores/cart.store';
@@ -17,6 +17,7 @@ export interface ProductCardProps {
 }
 
 export function ProductCard({ product, isCrossSell = false }: ProductCardProps) {
+  const navigate = useNavigate();
   const addProduct = useCartStore((s) => s.addProduct);
   const track = useTrackEvent();
 
@@ -37,13 +38,18 @@ export function ProductCard({ product, isCrossSell = false }: ProductCardProps) 
       value: product.price,
       metadata: { isCrossSell, category: product.category },
     });
-    toast.success(`Đã thêm "${product.name}" vào giỏ hàng`);
+    toast.success(`Đã thêm "${product.name}" vào giỏ hàng`, {
+      action: {
+        label: 'Xem giỏ',
+        onClick: () => navigate(ROUTES.CART),
+      },
+    });
   };
 
   return (
     <Card
       padded={false}
-      className="flex flex-col overflow-hidden transition-colors duration-200 hover:border-zinc-400"
+      className="flex h-full flex-col overflow-hidden transition-colors duration-200 hover:border-zinc-400"
     >
       <Link
         to={routeHelpers.productDetail(product.slug)}
@@ -58,36 +64,38 @@ export function ProductCard({ product, isCrossSell = false }: ProductCardProps) 
           className="h-full w-full object-cover"
         />
         {product.isFlashSale && (
-          <Badge variant="cta" className="absolute left-3 top-3">
+          <Badge variant="danger" className="absolute left-2.5 top-2.5 sm:left-3 sm:top-3">
             <Zap className="w-3 h-3" aria-hidden="true" />
             Flash Sale
           </Badge>
         )}
       </Link>
-      <div className="flex flex-1 flex-col p-4 space-y-2.5">
-        <div className="flex items-center justify-between gap-2 text-xs text-ink-muted">
-          <span className="font-semibold uppercase tracking-wider">{product.brand}</span>
-          <span>{product.petType === 'DOG' ? 'Cho Chó' : product.petType === 'CAT' ? 'Cho Mèo' : 'Chó & Mèo'}</span>
+      <div className="flex flex-1 flex-col gap-2 p-3 sm:gap-2.5 sm:p-4">
+        <div className="flex items-center justify-between gap-1.5 text-[11px] sm:text-xs text-ink-muted">
+          <span className="truncate font-semibold uppercase tracking-wider">{product.brand}</span>
+          <span className="shrink-0">
+            {product.petType === 'DOG' ? 'Cho Chó' : product.petType === 'CAT' ? 'Cho Mèo' : 'Chó & Mèo'}
+          </span>
         </div>
         <Link
           to={routeHelpers.productDetail(product.slug)}
-          className="line-clamp-2 font-heading text-sm sm:text-base font-semibold text-ink hover:text-primary transition-colors cursor-pointer"
+          className="line-clamp-2 font-heading text-xs sm:text-base font-semibold text-ink hover:text-primary transition-colors cursor-pointer"
         >
           {product.name}
         </Link>
         <RatingStars rating={product.ratingAvg} count={product.reviewCount} />
-        <div className="mt-auto pt-2 space-y-3">
-          <PriceDisplay price={product.price} originalPrice={product.originalPrice} size="md" />
+        <div className="mt-auto flex flex-col gap-2.5 pt-2">
+          <PriceDisplay price={product.price} originalPrice={product.originalPrice} size="sm" className="sm:text-lg" />
           <Button
             variant="secondary"
             size="sm"
             fullWidth
             onClick={handleAdd}
             disabled={product.stock <= 0}
-            className="hover:bg-ink hover:text-white hover:border-ink"
+            className="hover:bg-ink hover:text-white hover:border-ink px-2.5 sm:px-4"
           >
-            <ShoppingCart className="w-4 h-4" aria-hidden="true" />
-            {product.stock > 0 ? 'Thêm vào giỏ' : 'Tạm hết hàng'}
+            <ShoppingCart className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" aria-hidden="true" />
+            <span className="truncate">{product.stock > 0 ? 'Thêm vào giỏ' : 'Tạm hết hàng'}</span>
           </Button>
         </div>
       </div>

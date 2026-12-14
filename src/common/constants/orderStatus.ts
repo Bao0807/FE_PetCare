@@ -13,7 +13,7 @@ export const ORDER_STATUS_META: Record<
   { label: string; variant: 'neutral' | 'primary' | 'success' | 'warning' | 'danger' }
 > = {
   PENDING_PAYMENT: { label: 'Chờ thanh toán', variant: 'warning' },
-  PAID: { label: 'Đã thanh toán', variant: 'primary' },
+  PAID: { label: 'Đã thanh toán', variant: 'success' },
   PROCESSING: { label: 'Đang chuẩn bị hàng', variant: 'primary' },
   COMPLETED: { label: 'Hoàn tất', variant: 'success' },
   CANCELLED: { label: 'Đã hủy', variant: 'neutral' },
@@ -26,7 +26,7 @@ export const BOOKING_STATUS_META: Record<
 > = {
   CONFIRMED: { label: 'Đã xác nhận lịch', variant: 'primary' },
   CHECKED_IN: { label: 'Đã check-in QR', variant: 'success' },
-  IN_SERVICE: { label: 'Đang thực hiện', variant: 'warning' },
+  IN_SERVICE: { label: 'Đang thực hiện', variant: 'primary' },
   COMPLETED: { label: 'Hoàn thành dịch vụ', variant: 'success' },
-  CANCELLED: { label: 'Đã hủy lịch', variant: 'danger' },
+  CANCELLED: { label: 'Đã hủy lịch', variant: 'neutral' },
 };

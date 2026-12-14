@@ -87,7 +87,7 @@ export default function StoreLocatorPage() {
                     {branch.name}
                   </Link>
                   {branch.distanceKm !== null && (
-                    <Badge variant={idx === 0 ? 'cta' : 'dark'}>
+                    <Badge variant={idx === 0 ? 'success' : 'neutral'}>
                       {idx === 0 ? `Gần nhất · ${branch.distanceKm} km` : `${branch.distanceKm} km`}
                     </Badge>
                   )}

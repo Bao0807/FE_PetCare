@@ -17,7 +17,7 @@ export function CountdownTimer({ targetIso, label = 'Kết thúc sau' }: { targe
         <span className="text-zinc-400">:</span>
         <span className="rounded-md bg-ink px-2 py-0.5 text-white">{minutes}</span>
         <span className="text-zinc-400">:</span>
-        <span className="rounded-md bg-primary px-2 py-0.5 text-white">{seconds}</span>
+        <span className="rounded-md bg-red-600 px-2 py-0.5 text-white">{seconds}</span>
       </div>
     </div>
   );

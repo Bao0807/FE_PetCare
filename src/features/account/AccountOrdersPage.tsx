@@ -5,6 +5,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import { Link } from 'react-router-dom';
 import {
   Badge,
+  Breadcrumb,
   Button,
   Card,
   Container,
@@ -13,7 +14,7 @@ import {
   SeoHead,
 } from '@common/components';
 import { BOOKING_STATUS_META, ORDER_STATUS_META, ROUTES } from '@common/constants';
-import { formatCurrency, formatDateTimeVi } from '@common/utils';
+import { formatCurrency, formatDateTimeVi, formatDateVi } from '@common/utils';
 import { orderService } from '@services/order.service';
 import { useAuthStore } from '@stores/auth.store';
 
@@ -30,6 +31,7 @@ export default function AccountOrdersPage() {
     <>
       <SeoHead title="Đơn hàng & Lịch hẹn của tôi" description="Quản lý lịch hẹn và đơn hàng PetCare." noIndex />
       <Container className="py-8 space-y-6">
+        <Breadcrumb items={[{ label: 'Đơn hàng & Lịch hẹn' }]} />
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="space-y-1">
             <h1 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight text-ink">
@@ -83,7 +85,7 @@ export default function AccountOrdersPage() {
                     </div>
                     <div className="text-right">
                       <div className="text-xs text-ink-muted">{formatDateTimeVi(order.createdAt)}</div>
-                      <div className="font-heading font-bold text-primary">{formatCurrency(order.totalAmount)}</div>
+                      <div className="font-heading font-bold text-ink">{formatCurrency(order.totalAmount)}</div>
                     </div>
                   </div>
                   {order.bookings.map((bk) => (
@@ -93,7 +95,7 @@ export default function AccountOrdersPage() {
                     >
                       <div>
                         <div className="font-heading font-semibold text-ink">{bk.serviceName} (Bé {bk.petName})</div>
-                        <div className="text-xs text-ink-muted">{bk.branchName} · {bk.bookingDate} ({bk.startTime} - {bk.endTime})</div>
+                        <div className="text-xs text-ink-muted">{bk.branchName} · {formatDateVi(bk.bookingDate)} ({bk.startTime} - {bk.endTime})</div>
                       </div>
                       <div className="flex items-center gap-2">
                         <Badge variant={BOOKING_STATUS_META[bk.status].variant}>{BOOKING_STATUS_META[bk.status].label}</Badge>

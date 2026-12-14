@@ -62,7 +62,7 @@ export function Footer() {
             </ul>
           </div>
         </div>
-        <div className="mt-10 border-t border-surface-border pt-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-ink-muted">
+        <div className="mt-10 border-t border-surface-border pt-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left text-xs text-ink-muted">
           <span>© 2026 PetCare O2O. Bảo lưu mọi quyền.</span>
           <span>Thanh toán bảo mật VNPay · Hỗ trợ 08:00 - 21:00 mỗi ngày</span>
         </div>

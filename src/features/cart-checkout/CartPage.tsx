@@ -14,7 +14,8 @@ import {
 } from '@common/components';
 import { EVENT_NAMES, ROUTES } from '@common/constants';
 import { useTrackEvent } from '@common/hooks';
-import { calculateCartTotals, formatCurrency } from '@common/utils';
+import { calculateCartTotals, formatCurrency, formatDateVi } from '@common/utils';
+import { MOCK_VOUCHERS } from '@mocks/combos.mock';
 import { orderService } from '@services/order.service';
 import { useCartStore } from '@stores/cart.store';
 
@@ -39,12 +40,15 @@ export default function CartPage() {
   const bookingItems = items.filter((i) => i.kind === 'BOOKING');
   const productItems = items.filter((i) => i.kind === 'PRODUCT');
   const totals = calculateCartTotals(items, deliveryMethod, voucherDiscount);
+  const activeVoucherInfo = MOCK_VOUCHERS.find((v) => v.code === voucherCode);
 
-  const handleApplyVoucher = async () => {
-    if (!codeInput.trim()) return;
+  const handleApplyVoucher = async (rawCode?: string) => {
+    const targetCode = (rawCode ?? codeInput).trim();
+    if (!targetCode) return;
+    setCodeInput(targetCode);
     setValidating(true);
     try {
-      const res = await orderService.validateVoucher(codeInput, totals.subtotal);
+      const res = await orderService.validateVoucher(targetCode, totals.subtotal);
       if (res.valid) {
         applyVoucher(res.code, res.discountAmount);
         track({
@@ -64,7 +68,7 @@ export default function CartPage() {
   if (items.length === 0) {
     return (
       <>
-        <SeoHead title="Giỏ hàng" description="Giỏ hàng hợp nhất PetCare O2O." noIndex />
+        <SeoHead title="Giỏ hàng" description="Giỏ hàng của bạn tại PetCare." noIndex />
         <Container className="py-12">
           <EmptyState
             title="Giỏ hàng đang trống"
@@ -83,11 +87,11 @@ export default function CartPage() {
 
   return (
     <>
-      <SeoHead title="Giỏ hàng hợp nhất" description="Giỏ hàng hợp nhất lịch hẹn & phụ kiện PetCare." noIndex />
+      <SeoHead title="Giỏ hàng của bạn" description="Giỏ hàng lịch hẹn & phụ kiện PetCare." noIndex />
       <Container className="py-8 space-y-6">
         <Breadcrumb items={[{ label: 'Giỏ hàng' }]} />
         <h1 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight text-ink">
-          Giỏ hàng Hợp nhất O2O
+          Giỏ hàng của bạn
         </h1>
 
         <div className="grid gap-6 lg:grid-cols-12">
@@ -102,12 +106,12 @@ export default function CartPage() {
                     <div className="space-y-1">
                       <div className="font-heading font-semibold text-ink">{item.serviceName}</div>
                       <div className="text-xs text-ink-muted">{item.branchName}</div>
-                      <div className="text-xs font-semibold text-primary">
-                        {item.bookingDate} · {item.startTime} - {item.endTime} · Bé: {item.petInfo.petName}
+                      <div className="text-xs font-medium text-ink">
+                        {formatDateVi(item.bookingDate)} · {item.startTime} - {item.endTime} · Bé: {item.petInfo.petName}
                       </div>
                     </div>
-                    <div className="flex items-center gap-3">
-                      <span className="font-heading font-bold text-primary">{formatCurrency(item.unitPrice)}</span>
+                    <div className="flex items-center gap-3 shrink-0">
+                      <span className="font-heading font-bold text-ink">{formatCurrency(item.unitPrice)}</span>
                       <button type="button" onClick={() => removeItem(item.id)} aria-label="Xóa lịch hẹn" className="text-zinc-400 hover:text-red-600 transition-colors cursor-pointer">
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -131,14 +135,23 @@ export default function CartPage() {
                       <img src={item.imageUrl} alt={item.name} width={64} height={64} className="h-16 w-16 rounded-xl border border-surface-border object-cover bg-surface-subtle shrink-0" />
                       <div className="min-w-0">
                         <div className="truncate font-heading text-sm font-semibold text-ink">{item.name}</div>
-                        <div className="text-sm font-bold text-primary">{formatCurrency(item.unitPrice)}</div>
+                        <div className="flex flex-wrap items-baseline gap-2">
+                          <span className="text-sm font-bold text-ink">
+                            {formatCurrency(item.unitPrice * item.quantity)}
+                          </span>
+                          {item.quantity > 1 && (
+                            <span className="text-xs text-ink-muted">
+                              ({formatCurrency(item.unitPrice)} × {item.quantity})
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 shrink-0">
                       <div className="inline-flex items-center rounded-full border border-surface-strong">
-                        <button type="button" onClick={() => updateProductQuantity(item.id, item.quantity - 1)} className="h-8 w-8 font-semibold cursor-pointer">-</button>
+                        <button type="button" onClick={() => updateProductQuantity(item.id, item.quantity - 1)} aria-label="Giảm số lượng" className="h-8 w-8 font-semibold cursor-pointer">-</button>
                         <span className="w-7 text-center text-sm font-semibold">{item.quantity}</span>
-                        <button type="button" onClick={() => updateProductQuantity(item.id, item.quantity + 1)} className="h-8 w-8 font-semibold cursor-pointer">+</button>
+                        <button type="button" onClick={() => updateProductQuantity(item.id, item.quantity + 1)} aria-label="Tăng số lượng" className="h-8 w-8 font-semibold cursor-pointer">+</button>
                       </div>
                       <button type="button" onClick={() => removeItem(item.id)} aria-label="Xóa sản phẩm" className="text-zinc-400 hover:text-red-600 transition-colors cursor-pointer">
                         <Trash2 className="w-4 h-4" />
@@ -146,25 +159,35 @@ export default function CartPage() {
                     </div>
                   </div>
                 ))}
-                <div className="border-t border-surface-border pt-4 flex flex-wrap gap-4 text-sm">
-                  <label className="inline-flex items-center gap-2 cursor-pointer font-medium text-ink">
-                    <input
-                      type="radio"
-                      checked={deliveryMethod === 'PICKUP_AT_BRANCH'}
-                      onChange={() => setDeliveryMethod('PICKUP_AT_BRANCH')}
-                      className="accent-ink"
-                    />
-                    Nhận tại chi nhánh khi đến Spa (Miễn phí ship)
-                  </label>
-                  <label className="inline-flex items-center gap-2 cursor-pointer font-medium text-ink">
-                    <input
-                      type="radio"
-                      checked={deliveryMethod === 'HOME_DELIVERY'}
-                      onChange={() => setDeliveryMethod('HOME_DELIVERY')}
-                      className="accent-ink"
-                    />
-                    Giao hàng tận nơi ({totals.shippingFee === 0 ? 'Miễn phí' : formatCurrency(totals.shippingFee)})
-                  </label>
+                <div className="border-t border-surface-border pt-4 grid gap-3 sm:grid-cols-2">
+                  <button
+                    type="button"
+                    onClick={() => setDeliveryMethod('PICKUP_AT_BRANCH')}
+                    className={`flex flex-col items-start rounded-xl border p-3.5 text-left transition-colors cursor-pointer ${
+                      deliveryMethod === 'PICKUP_AT_BRANCH'
+                        ? 'border-ink bg-surface-subtle ring-1 ring-ink'
+                        : 'border-surface-border bg-white hover:border-ink'
+                    }`}
+                  >
+                    <span className="text-sm font-semibold text-ink">Nhận tại chi nhánh khi đến Spa</span>
+                    <span className="mt-0.5 text-xs text-ink-muted">Miễn phí vận chuyển</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDeliveryMethod('HOME_DELIVERY')}
+                    className={`flex flex-col items-start rounded-xl border p-3.5 text-left transition-colors cursor-pointer ${
+                      deliveryMethod === 'HOME_DELIVERY'
+                        ? 'border-ink bg-surface-subtle ring-1 ring-ink'
+                        : 'border-surface-border bg-white hover:border-ink'
+                    }`}
+                  >
+                    <span className="text-sm font-semibold text-ink">Giao hàng tận nơi</span>
+                    <span className="mt-0.5 text-xs text-ink-muted">
+                      {totals.shippingFee === 0
+                        ? 'Miễn phí cho đơn từ 499.000₫'
+                        : `Phí giao hàng: ${formatCurrency(totals.shippingFee)}`}
+                    </span>
+                  </button>
                 </div>
               </Card>
             )}
@@ -173,17 +196,55 @@ export default function CartPage() {
           <div className="lg:col-span-4">
             <Card className="sticky top-20 space-y-4">
               <h2 className="font-heading text-lg font-bold text-ink">Tóm tắt Thanh toán</h2>
-              <div className="space-y-2">
+              <div className="space-y-2.5">
                 <div className="flex gap-2">
-                  <Input placeholder="Mã: PETCARE15, COMBO50K..." value={codeInput} onChange={(e) => setCodeInput(e.target.value)} />
-                  <Button variant="primary" size="sm" onClick={handleApplyVoucher} isLoading={validating} className="shrink-0">
+                  <Input
+                    id="cart-voucher-code"
+                    name="voucherCode"
+                    aria-label="Mã giảm giá"
+                    placeholder="Nhập mã giảm giá..."
+                    value={codeInput}
+                    onChange={(e) => setCodeInput(e.target.value)}
+                  />
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    onClick={() => handleApplyVoucher()}
+                    isLoading={validating}
+                    className="shrink-0 whitespace-nowrap"
+                  >
                     <Tag className="w-4 h-4" /> Áp mã
                   </Button>
                 </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {MOCK_VOUCHERS.map((v) => {
+                    const isApplied = voucherCode === v.code;
+                    return (
+                      <button
+                        key={v.code}
+                        type="button"
+                        onClick={() => handleApplyVoucher(v.code)}
+                        title={v.description}
+                        className={`rounded-md border px-2 py-1 font-mono text-[11px] font-semibold transition-colors cursor-pointer ${
+                          isApplied
+                            ? 'border-ink bg-ink text-white'
+                            : 'border-surface-border bg-surface-subtle text-ink hover:border-ink'
+                        }`}
+                      >
+                        {v.code}
+                      </button>
+                    );
+                  })}
+                </div>
                 {voucherCode && (
-                  <div className="flex items-center justify-between text-xs text-emerald-700 font-semibold">
-                    <span>Đang dùng mã {voucherCode}</span>
-                    <button type="button" onClick={clearVoucher} className="underline cursor-pointer">Gỡ bỏ</button>
+                  <div className="flex items-start justify-between gap-2 text-xs text-emerald-700 font-medium">
+                    <span>
+                      Đang dùng <strong>{voucherCode}</strong>
+                      {activeVoucherInfo ? ` — ${activeVoucherInfo.description}` : ''}
+                    </span>
+                    <button type="button" onClick={clearVoucher} className="shrink-0 underline cursor-pointer">
+                      Gỡ bỏ
+                    </button>
                   </div>
                 )}
               </div>
@@ -192,7 +253,7 @@ export default function CartPage() {
                 <div className="flex justify-between"><span>Tạm tính</span><span>{formatCurrency(totals.subtotal)}</span></div>
                 {totals.crossSellSavings > 0 && (
                   <div className="flex justify-between text-emerald-700 font-semibold">
-                    <span>Ưu đãi Cross-sell (-10%)</span>
+                    <span>Giảm 10% mua kèm dịch vụ</span>
                     <span>-{formatCurrency(totals.crossSellSavings)}</span>
                   </div>
                 )}
@@ -210,7 +271,7 @@ export default function CartPage() {
               </div>
 
               <Button variant="cta" size="lg" fullWidth onClick={() => navigate(ROUTES.CHECKOUT)}>
-                Tiến hành thanh toán VNPay
+                Tiến hành thanh toán
               </Button>
             </Card>
           </div>

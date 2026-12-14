@@ -18,7 +18,19 @@ export function Providers({ children }: { children: ReactNode }) {
     <HelmetProvider>
       <QueryClientProvider client={queryClient}>
         {children}
-        <Toaster position="top-right" richColors closeButton />
+        <Toaster
+          position="bottom-right"
+          toastOptions={{
+            classNames: {
+              toast:
+                'petcare-toast !rounded-xl !border !shadow-lg !font-sans !text-sm !font-medium',
+              title: '!font-semibold !text-white',
+              description: '!text-zinc-300',
+              actionButton:
+                '!bg-white !text-ink !font-semibold !rounded-full !px-3 !py-1 hover:!bg-zinc-200',
+            },
+          }}
+        />
       </QueryClientProvider>
     </HelmetProvider>
   );

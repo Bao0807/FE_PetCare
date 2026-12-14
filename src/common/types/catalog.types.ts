@@ -60,6 +60,7 @@ export interface ComboPackage {
   comboPrice: number;
   originalTotal: number;
   badgeText: string;
+  badgeVariant?: 'dark' | 'success' | 'primary';
   imageUrl: string;
 }
 
