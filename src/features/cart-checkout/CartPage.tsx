@@ -71,7 +71,7 @@ export default function CartPage() {
             description="Hãy chọn đặt lịch Spa/Khám thú y hoặc thêm thức ăn, phụ kiện chính hãng vào giỏ."
             action={
               <div className="flex flex-wrap justify-center gap-3">
-                <Link to={ROUTES.BOOKING}><Button variant="cta">Đặt lịch dịch vụ</Button></Link>
+                <Link to={ROUTES.BOOKING}><Button variant="primary">Đặt lịch dịch vụ</Button></Link>
                 <Link to={ROUTES.PRODUCTS}><Button variant="secondary">Mua sắm phụ kiện</Button></Link>
               </div>
             }
@@ -86,7 +86,7 @@ export default function CartPage() {
       <SeoHead title="Giỏ hàng hợp nhất" description="Giỏ hàng hợp nhất lịch hẹn & phụ kiện PetCare." noIndex />
       <Container className="py-8 space-y-6">
         <Breadcrumb items={[{ label: 'Giỏ hàng' }]} />
-        <h1 className="font-heading text-2xl sm:text-3xl font-extrabold text-ink">
+        <h1 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight text-ink">
           Giỏ hàng Hợp nhất O2O
         </h1>
 
@@ -94,21 +94,21 @@ export default function CartPage() {
           <div className="space-y-5 lg:col-span-8">
             {bookingItems.length > 0 && (
               <Card className="space-y-4">
-                <div className="flex items-center gap-2 font-heading text-lg font-extrabold text-ink">
-                  <CalendarCheck className="w-5 h-5 text-primary" /> Lịch hẹn Dịch vụ ({bookingItems.length})
+                <div className="flex items-center gap-2 font-heading text-lg font-bold text-ink">
+                  <CalendarCheck className="w-5 h-5 text-ink" /> Lịch hẹn Dịch vụ ({bookingItems.length})
                 </div>
                 {bookingItems.map((item) => (
-                  <div key={item.id} className="flex items-start justify-between gap-4 border-t border-slate-100 pt-4">
+                  <div key={item.id} className="flex items-start justify-between gap-4 border-t border-surface-border pt-4">
                     <div className="space-y-1">
-                      <div className="font-heading font-bold text-ink">{item.serviceName}</div>
+                      <div className="font-heading font-semibold text-ink">{item.serviceName}</div>
                       <div className="text-xs text-ink-muted">{item.branchName}</div>
                       <div className="text-xs font-semibold text-primary">
                         {item.bookingDate} · {item.startTime} - {item.endTime} · Bé: {item.petInfo.petName}
                       </div>
                     </div>
                     <div className="flex items-center gap-3">
-                      <span className="font-heading font-extrabold text-cta">{formatCurrency(item.unitPrice)}</span>
-                      <button type="button" onClick={() => removeItem(item.id)} aria-label="Xóa lịch hẹn" className="text-slate-400 hover:text-red-600 cursor-pointer">
+                      <span className="font-heading font-bold text-primary">{formatCurrency(item.unitPrice)}</span>
+                      <button type="button" onClick={() => removeItem(item.id)} aria-label="Xóa lịch hẹn" className="text-zinc-400 hover:text-red-600 transition-colors cursor-pointer">
                         <Trash2 className="w-4 h-4" />
                       </button>
                     </div>
@@ -120,46 +120,48 @@ export default function CartPage() {
             {productItems.length > 0 && (
               <Card className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 font-heading text-lg font-extrabold text-ink">
-                    <ShoppingBag className="w-5 h-5 text-cta" /> Sản phẩm &amp; Phụ kiện ({productItems.length})
+                  <div className="flex items-center gap-2 font-heading text-lg font-bold text-ink">
+                    <ShoppingBag className="w-5 h-5 text-ink" /> Sản phẩm &amp; Phụ kiện ({productItems.length})
                   </div>
-                  {totals.isCrossSellOrder && <Badge variant="success">Đang giảm 10% mua kèm dịch vụ!</Badge>}
+                  {totals.isCrossSellOrder && <Badge variant="success">Đang giảm 10% mua kèm dịch vụ</Badge>}
                 </div>
                 {productItems.map((item) => (
-                  <div key={item.id} className="flex items-center justify-between gap-4 border-t border-slate-100 pt-4">
+                  <div key={item.id} className="flex items-center justify-between gap-4 border-t border-surface-border pt-4">
                     <div className="flex items-center gap-3 min-w-0">
-                      <img src={item.imageUrl} alt={item.name} width={64} height={64} className="h-16 w-16 rounded-xl object-cover shrink-0" />
+                      <img src={item.imageUrl} alt={item.name} width={64} height={64} className="h-16 w-16 rounded-xl border border-surface-border object-cover bg-surface-subtle shrink-0" />
                       <div className="min-w-0">
-                        <div className="truncate font-heading text-sm font-bold text-ink">{item.name}</div>
-                        <div className="text-sm font-extrabold text-cta">{formatCurrency(item.unitPrice)}</div>
+                        <div className="truncate font-heading text-sm font-semibold text-ink">{item.name}</div>
+                        <div className="text-sm font-bold text-primary">{formatCurrency(item.unitPrice)}</div>
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
-                      <div className="inline-flex items-center rounded-lg border border-slate-200">
-                        <button type="button" onClick={() => updateProductQuantity(item.id, item.quantity - 1)} className="h-8 w-8 font-bold cursor-pointer">-</button>
-                        <span className="w-7 text-center text-sm font-bold">{item.quantity}</span>
-                        <button type="button" onClick={() => updateProductQuantity(item.id, item.quantity + 1)} className="h-8 w-8 font-bold cursor-pointer">+</button>
+                      <div className="inline-flex items-center rounded-full border border-surface-strong">
+                        <button type="button" onClick={() => updateProductQuantity(item.id, item.quantity - 1)} className="h-8 w-8 font-semibold cursor-pointer">-</button>
+                        <span className="w-7 text-center text-sm font-semibold">{item.quantity}</span>
+                        <button type="button" onClick={() => updateProductQuantity(item.id, item.quantity + 1)} className="h-8 w-8 font-semibold cursor-pointer">+</button>
                       </div>
-                      <button type="button" onClick={() => removeItem(item.id)} aria-label="Xóa sản phẩm" className="text-slate-400 hover:text-red-600 cursor-pointer">
+                      <button type="button" onClick={() => removeItem(item.id)} aria-label="Xóa sản phẩm" className="text-zinc-400 hover:text-red-600 transition-colors cursor-pointer">
                         <Trash2 className="w-4 h-4" />
                       </button>
                     </div>
                   </div>
                 ))}
-                <div className="border-t border-slate-100 pt-4 flex flex-wrap gap-3 text-sm">
-                  <label className="inline-flex items-center gap-2 cursor-pointer font-semibold">
+                <div className="border-t border-surface-border pt-4 flex flex-wrap gap-4 text-sm">
+                  <label className="inline-flex items-center gap-2 cursor-pointer font-medium text-ink">
                     <input
                       type="radio"
                       checked={deliveryMethod === 'PICKUP_AT_BRANCH'}
                       onChange={() => setDeliveryMethod('PICKUP_AT_BRANCH')}
+                      className="accent-ink"
                     />
                     Nhận tại chi nhánh khi đến Spa (Miễn phí ship)
                   </label>
-                  <label className="inline-flex items-center gap-2 cursor-pointer font-semibold">
+                  <label className="inline-flex items-center gap-2 cursor-pointer font-medium text-ink">
                     <input
                       type="radio"
                       checked={deliveryMethod === 'HOME_DELIVERY'}
                       onChange={() => setDeliveryMethod('HOME_DELIVERY')}
+                      className="accent-ink"
                     />
                     Giao hàng tận nơi ({totals.shippingFee === 0 ? 'Miễn phí' : formatCurrency(totals.shippingFee)})
                   </label>
@@ -170,11 +172,11 @@ export default function CartPage() {
 
           <div className="lg:col-span-4">
             <Card className="sticky top-20 space-y-4">
-              <h2 className="font-heading text-lg font-extrabold text-ink">Tóm tắt Thanh toán</h2>
+              <h2 className="font-heading text-lg font-bold text-ink">Tóm tắt Thanh toán</h2>
               <div className="space-y-2">
                 <div className="flex gap-2">
                   <Input placeholder="Mã: PETCARE15, COMBO50K..." value={codeInput} onChange={(e) => setCodeInput(e.target.value)} />
-                  <Button variant="primary" size="sm" onClick={handleApplyVoucher} isLoading={validating}>
+                  <Button variant="primary" size="sm" onClick={handleApplyVoucher} isLoading={validating} className="shrink-0">
                     <Tag className="w-4 h-4" /> Áp mã
                   </Button>
                 </div>
@@ -186,7 +188,7 @@ export default function CartPage() {
                 )}
               </div>
 
-              <div className="space-y-2 border-t border-slate-100 pt-3 text-sm">
+              <div className="space-y-2 border-t border-surface-border pt-3 text-sm">
                 <div className="flex justify-between"><span>Tạm tính</span><span>{formatCurrency(totals.subtotal)}</span></div>
                 {totals.crossSellSavings > 0 && (
                   <div className="flex justify-between text-emerald-700 font-semibold">
@@ -201,9 +203,9 @@ export default function CartPage() {
                   </div>
                 )}
                 <div className="flex justify-between"><span>Phí vận chuyển</span><span>{totals.shippingFee === 0 ? 'Miễn phí' : formatCurrency(totals.shippingFee)}</span></div>
-                <div className="flex justify-between border-t border-slate-100 pt-3 font-heading text-lg font-extrabold text-ink">
+                <div className="flex justify-between border-t border-surface-border pt-3 font-heading text-lg font-bold text-ink">
                   <span>Tổng thanh toán</span>
-                  <span className="text-cta">{formatCurrency(totals.finalTotal)}</span>
+                  <span className="text-primary">{formatCurrency(totals.finalTotal)}</span>
                 </div>
               </div>
 

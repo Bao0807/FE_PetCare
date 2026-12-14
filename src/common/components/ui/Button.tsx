@@ -13,17 +13,17 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const variantClasses: Record<ButtonVariant, string> = {
-  cta: 'bg-cta text-white hover:bg-cta-hover shadow-sm',
-  primary: 'bg-primary text-white hover:bg-primary-hover shadow-sm',
-  secondary: 'bg-white text-primary border-2 border-primary hover:bg-primary-soft',
-  ghost: 'bg-transparent text-ink hover:bg-primary-soft',
-  danger: 'bg-red-600 text-white hover:bg-red-700 shadow-sm',
+  primary: 'bg-ink text-white hover:bg-zinc-800',
+  cta: 'bg-primary text-white hover:bg-primary-hover',
+  secondary: 'bg-white text-ink border border-surface-strong hover:border-ink hover:bg-surface-subtle',
+  ghost: 'bg-transparent text-ink-muted hover:text-ink hover:bg-surface-subtle',
+  danger: 'bg-red-600 text-white hover:bg-red-700',
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
-  sm: 'min-h-9 px-3.5 py-1.5 text-sm rounded-lg gap-1.5',
-  md: 'min-h-11 px-5 py-2.5 text-sm sm:text-base rounded-xl gap-2',
-  lg: 'min-h-12 px-6 py-3 text-base rounded-xl gap-2',
+  sm: 'min-h-9 px-4 py-1.5 text-xs sm:text-sm rounded-full gap-1.5',
+  md: 'min-h-10 px-5 py-2 text-sm rounded-full gap-2',
+  lg: 'min-h-11 px-6 py-2.5 text-sm sm:text-base rounded-full gap-2',
 };
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
@@ -46,7 +46,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       type={type}
       disabled={disabled || isLoading}
       className={cn(
-        'inline-flex items-center justify-center font-heading font-bold transition-colors duration-200 cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed',
+        'inline-flex items-center justify-center font-heading font-semibold transition-colors duration-200 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed',
         variantClasses[variant],
         sizeClasses[size],
         fullWidth && 'w-full',

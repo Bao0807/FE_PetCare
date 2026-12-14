@@ -25,11 +25,11 @@ export default function StaffCheckinPage() {
       <Container className="py-10">
         <Card className="mx-auto max-w-xl space-y-5">
           <div className="flex items-center gap-3">
-            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary-soft text-primary">
-              <QrCode className="w-6 h-6" />
+            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-ink text-white shrink-0">
+              <QrCode className="w-5 h-5" />
             </span>
             <div>
-              <h1 className="font-heading text-xl font-extrabold text-ink">Cổng Check-in QR Nhân viên</h1>
+              <h1 className="font-heading text-xl font-bold tracking-tight text-ink">Cổng Check-in QR Nhân viên</h1>
               <p className="text-xs text-ink-muted">Nhập hoặc quét mã QR từ vé/Email khách hàng để xác nhận lịch hẹn tại quầy.</p>
             </div>
           </div>
@@ -46,8 +46,8 @@ export default function StaffCheckinPage() {
 
           {result && (
             <div
-              className={`flex items-start gap-2.5 rounded-xl p-4 text-sm font-semibold ${
-                result.valid ? 'bg-emerald-50 text-emerald-800' : 'bg-red-50 text-red-700'
+              className={`flex items-start gap-2.5 rounded-xl p-4 text-sm font-semibold text-white ${
+                result.valid ? 'bg-emerald-700' : 'bg-red-600'
               }`}
             >
               {result.valid ? <CheckCircle2 className="w-5 h-5 shrink-0" /> : <XCircle className="w-5 h-5 shrink-0" />}

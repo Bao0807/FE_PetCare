@@ -55,8 +55,8 @@ export default function StoreLocatorPage() {
       <Container className="py-8 space-y-6">
         <Breadcrumb items={[{ label: 'Hệ thống chi nhánh' }]} />
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="font-heading text-2xl sm:text-3xl font-extrabold text-ink">
+          <div className="space-y-1">
+            <h1 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight text-ink">
               Hệ thống Chi nhánh PetCare
             </h1>
             <p className="text-sm text-ink-muted">
@@ -67,7 +67,7 @@ export default function StoreLocatorPage() {
             <Compass className="w-4 h-4" /> Tìm chi nhánh gần tôi
           </Button>
         </div>
-        {geoError && <p className="text-sm font-medium text-cta">{geoError}</p>}
+        {geoError && <p className="text-sm font-medium text-red-600">{geoError}</p>}
 
         <div className="grid gap-6 lg:grid-cols-12">
           <div className="space-y-4 lg:col-span-5">
@@ -76,27 +76,27 @@ export default function StoreLocatorPage() {
                 key={branch.id}
                 interactive
                 onClick={() => setSelectedId(branch.id)}
-                className={activeBranch?.id === branch.id ? 'border-primary ring-2 ring-primary/20' : ''}
+                className={activeBranch?.id === branch.id ? 'border-ink ring-1 ring-ink' : ''}
               >
                 <div className="flex items-start justify-between gap-2">
                   <Link
                     to={routeHelpers.branchDetail(branch.slug)}
                     onClick={(e) => e.stopPropagation()}
-                    className="font-heading text-base font-extrabold text-ink hover:text-primary"
+                    className="font-heading text-base font-bold text-ink hover:text-primary transition-colors"
                   >
                     {branch.name}
                   </Link>
                   {branch.distanceKm !== null && (
-                    <Badge variant={idx === 0 ? 'cta' : 'primary'}>
+                    <Badge variant={idx === 0 ? 'cta' : 'dark'}>
                       {idx === 0 ? `Gần nhất · ${branch.distanceKm} km` : `${branch.distanceKm} km`}
                     </Badge>
                   )}
                 </div>
                 <p className="mt-1.5 flex items-start gap-1.5 text-sm text-ink-muted">
-                  <MapPin className="w-4 h-4 text-primary shrink-0 mt-0.5" /> {branch.address}
+                  <MapPin className="w-4 h-4 text-ink-muted shrink-0 mt-0.5" /> {branch.address}
                 </p>
                 <p className="mt-1 flex items-center gap-1.5 text-xs text-ink-muted">
-                  <Phone className="w-3.5 h-3.5 text-primary" /> {branch.phone} · {branch.openHours}
+                  <Phone className="w-3.5 h-3.5 text-ink-muted" /> {branch.phone} · {branch.openHours}
                 </p>
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                   <RatingStars rating={branch.ratingAvg} count={branch.reviewCount} />
@@ -107,7 +107,7 @@ export default function StoreLocatorPage() {
                       rel="noreferrer"
                       onClick={(e) => e.stopPropagation()}
                     >
-                      <Button variant="ghost" size="sm">
+                      <Button variant="secondary" size="sm">
                         Chỉ đường <ExternalLink className="w-3.5 h-3.5" />
                       </Button>
                     </a>
@@ -146,13 +146,13 @@ export default function StoreLocatorPage() {
                 title={`Bản đồ ${activeBranch.name}`}
                 src={buildOsmEmbedUrl(activeBranch.lat, activeBranch.lng)}
                 loading="lazy"
-                className="h-[460px] w-full flex-1 border-0 bg-primary-soft"
+                className="h-[460px] w-full flex-1 border-0 bg-surface-subtle"
               />
             ) : null}
             {activeBranch && (
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-teal-100 bg-white px-5 py-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-surface-border bg-white px-5 py-3.5">
                 <div className="min-w-0">
-                  <div className="truncate font-heading text-sm font-extrabold text-ink">{activeBranch.name}</div>
+                  <div className="truncate font-heading text-sm font-bold text-ink">{activeBranch.name}</div>
                   <div className="truncate text-xs text-ink-muted">{activeBranch.address}</div>
                 </div>
                 <a

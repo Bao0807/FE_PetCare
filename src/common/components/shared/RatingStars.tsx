@@ -15,12 +15,12 @@ export function RatingStars({ rating, count, className }: RatingStarsProps) {
         {[1, 2, 3, 4, 5].map((star) => (
           <Star
             key={star}
-            className={cn('w-3.5 h-3.5', star <= fullCount ? 'fill-amber-400 text-amber-500' : 'text-slate-300')}
+            className={cn('w-3.5 h-3.5', star <= fullCount ? 'fill-amber-400 text-amber-500' : 'text-zinc-300')}
             aria-hidden="true"
           />
         ))}
       </div>
-      <span className="font-bold text-ink">{rating.toFixed(1)}</span>
+      <span className="font-semibold text-ink">{rating.toFixed(1)}</span>
       {typeof count === 'number' && <span className="text-ink-muted">({count})</span>}
     </div>
   );

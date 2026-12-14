@@ -18,8 +18,8 @@ export default function ServiceListPage() {
       />
       <Container className="py-8 space-y-6">
         <Breadcrumb items={[{ label: 'Dịch vụ chăm sóc' }]} />
-        <div>
-          <h1 className="font-heading text-2xl sm:text-3xl font-extrabold text-ink">
+        <div className="space-y-1">
+          <h1 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight text-ink">
             Dịch vụ Spa &amp; Thú y Chuyên nghiệp
           </h1>
           <p className="text-sm text-ink-muted">

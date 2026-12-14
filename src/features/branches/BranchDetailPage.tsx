@@ -58,24 +58,30 @@ export default function BranchDetailPage() {
         ogImage={branch.imageUrl}
       />
       <JsonLd data={buildLocalBusinessJsonLd(branch)} />
-      <Container className="py-8 space-y-8">
+      <Container className="py-8 space-y-10">
         <Breadcrumb items={[{ label: 'Chi nhánh', path: ROUTES.BRANCHES }, { label: branch.name }]} />
         <Card className="grid gap-6 lg:grid-cols-12">
           <div className="lg:col-span-5">
-            <img src={branch.imageUrl} alt={branch.name} width={640} height={400} className="aspect-[16/10] w-full rounded-2xl object-cover" />
+            <img
+              src={branch.imageUrl}
+              alt={branch.name}
+              width={640}
+              height={400}
+              className="aspect-[16/10] w-full rounded-2xl border border-surface-border object-cover bg-surface-subtle"
+            />
           </div>
           <div className="space-y-4 lg:col-span-7">
-            <h1 className="font-heading text-2xl sm:text-3xl font-extrabold text-ink">{branch.name}</h1>
+            <h1 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight text-ink">{branch.name}</h1>
             <RatingStars rating={branch.ratingAvg} count={branch.reviewCount} />
             <div className="space-y-2 text-sm text-ink-body">
-              <p className="flex items-start gap-2"><MapPin className="w-4 h-4 text-primary mt-0.5" /> {branch.address}</p>
-              <p className="flex items-center gap-2"><Phone className="w-4 h-4 text-primary" /> Hotline chi nhánh: {branch.phone}</p>
-              <p className="flex items-center gap-2"><Clock className="w-4 h-4 text-primary" /> Giờ mở cửa: {branch.openHours}</p>
+              <p className="flex items-start gap-2"><MapPin className="w-4 h-4 text-ink-muted mt-0.5 shrink-0" /> {branch.address}</p>
+              <p className="flex items-center gap-2"><Phone className="w-4 h-4 text-ink-muted shrink-0" /> Hotline chi nhánh: {branch.phone}</p>
+              <p className="flex items-center gap-2"><Clock className="w-4 h-4 text-ink-muted shrink-0" /> Giờ mở cửa: {branch.openHours}</p>
             </div>
             <div className="flex flex-wrap gap-3 pt-2">
               <Link to={routeHelpers.bookingWithBranch(branch.id)}>
                 <Button variant="cta" size="lg">
-                  <CalendarCheck className="w-5 h-5" /> Đặt lịch tại chi nhánh này
+                  <CalendarCheck className="w-4 h-4" /> Đặt lịch tại chi nhánh này
                 </Button>
               </Link>
               <a href={buildGoogleMapsDirectionsUrl(branch.lat, branch.lng)} target="_blank" rel="noreferrer">
@@ -88,7 +94,7 @@ export default function BranchDetailPage() {
         </Card>
 
         <section className="space-y-4">
-          <h2 className="font-heading text-xl font-extrabold text-ink">
+          <h2 className="font-heading text-xl font-bold tracking-tight text-ink">
             Dịch vụ có sẵn tại {branch.district}
           </h2>
           <div className="grid gap-6 md:grid-cols-3">

@@ -15,9 +15,9 @@ export function Card({
   return (
     <div
       className={cn(
-        'rounded-2xl border border-teal-100 bg-white shadow-card',
+        'rounded-2xl border border-surface-border bg-white',
         padded && 'p-5 sm:p-6',
-        interactive && 'transition-shadow duration-200 hover:shadow-card-hover hover:border-primary/40 cursor-pointer',
+        interactive && 'transition-colors duration-200 hover:border-ink/40 cursor-pointer',
         className
       )}
       {...props}

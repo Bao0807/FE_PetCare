@@ -44,19 +44,19 @@ export default function LoginPage() {
       <Container className="py-12">
         <Card className="mx-auto max-w-md space-y-6">
           <div className="text-center space-y-1">
-            <h1 className="font-heading text-2xl font-extrabold text-ink">Đăng nhập PetCare</h1>
+            <h1 className="font-heading text-2xl font-bold tracking-tight text-ink">Đăng nhập PetCare</h1>
             <p className="text-sm text-ink-muted">Theo dõi lịch hẹn Spa, mã QR check-in và hoa hồng Affiliate.</p>
           </div>
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <Input label="Email" type="email" {...register('email')} error={errors.email?.message} />
             <Input label="Mật khẩu" type="password" {...register('password')} error={errors.password?.message} />
-            <Button type="submit" variant="cta" fullWidth isLoading={isSubmitting}>
+            <Button type="submit" variant="primary" fullWidth isLoading={isSubmitting}>
               Đăng nhập
             </Button>
           </form>
           <p className="text-center text-sm text-ink-muted">
             Chưa có tài khoản?{' '}
-            <Link to={ROUTES.REGISTER} className="font-bold text-primary hover:underline">
+            <Link to={ROUTES.REGISTER} className="font-semibold text-primary hover:underline">
               Đăng ký ngay
             </Link>
           </p>

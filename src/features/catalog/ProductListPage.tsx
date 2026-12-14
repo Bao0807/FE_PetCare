@@ -57,8 +57,8 @@ export default function ProductListPage() {
       />
       <Container className="py-8 space-y-6">
         <Breadcrumb items={[{ label: 'Phụ kiện & Thức ăn' }]} />
-        <div>
-          <h1 className="font-heading text-2xl sm:text-3xl font-extrabold text-ink">
+        <div className="space-y-1">
+          <h1 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight text-ink">
             Thức ăn &amp; Phụ kiện Thú cưng
           </h1>
           <p className="text-sm text-ink-muted">
@@ -69,7 +69,7 @@ export default function ProductListPage() {
         <Card className="space-y-4">
           <div className="grid gap-3 md:grid-cols-12">
             <div className="relative md:col-span-5">
-              <Search className="pointer-events-none absolute left-3.5 top-3.5 w-4 h-4 text-slate-400" />
+              <Search className="pointer-events-none absolute left-3.5 top-3.5 w-4 h-4 text-zinc-400" />
               <Input
                 placeholder="Tìm hạt Royal Canin, sữa tắm, cát mèo..."
                 value={search}
@@ -87,7 +87,7 @@ export default function ProductListPage() {
                 setPetType(e.target.value as PetType);
                 setPage(1);
               }}
-              className="h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-ink md:col-span-3"
+              className="h-11 rounded-xl border border-surface-strong bg-white px-3 text-sm font-medium text-ink focus:border-ink focus:outline-none md:col-span-3"
             >
               <option value="ALL">Tất cả thú cưng</option>
               <option value="DOG">Dành cho Chó</option>
@@ -97,7 +97,7 @@ export default function ProductListPage() {
               aria-label="Sắp xếp sản phẩm"
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-              className="h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-ink md:col-span-4"
+              className="h-11 rounded-xl border border-surface-strong bg-white px-3 text-sm font-medium text-ink focus:border-ink focus:outline-none md:col-span-4"
             >
               <option value="featured">Sắp xếp: Nổi bật</option>
               <option value="price_asc">Giá tăng dần</option>
@@ -110,7 +110,7 @@ export default function ProductListPage() {
               <Button
                 key={cat.value}
                 size="sm"
-                variant={category === cat.value ? 'primary' : 'ghost'}
+                variant={category === cat.value ? 'primary' : 'secondary'}
                 onClick={() => {
                   setCategory(cat.value);
                   setPage(1);
@@ -144,7 +144,7 @@ export default function ProductListPage() {
                 <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
                   Trang trước
                 </Button>
-                <span className="px-3 text-sm font-bold text-ink">
+                <span className="px-3 text-sm font-semibold text-ink">
                   Trang {data.page} / {data.totalPages}
                 </span>
                 <Button variant="secondary" size="sm" disabled={page >= data.totalPages} onClick={() => setPage((p) => p + 1)}>

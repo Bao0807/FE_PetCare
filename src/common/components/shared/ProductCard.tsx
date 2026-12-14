@@ -41,8 +41,14 @@ export function ProductCard({ product, isCrossSell = false }: ProductCardProps) 
   };
 
   return (
-    <Card padded={false} className="flex flex-col overflow-hidden transition-shadow duration-200 hover:shadow-card-hover">
-      <Link to={routeHelpers.productDetail(product.slug)} className="relative block aspect-[4/3] overflow-hidden bg-primary-soft cursor-pointer">
+    <Card
+      padded={false}
+      className="flex flex-col overflow-hidden transition-colors duration-200 hover:border-zinc-400"
+    >
+      <Link
+        to={routeHelpers.productDetail(product.slug)}
+        className="relative block aspect-[4/3] overflow-hidden bg-surface-subtle cursor-pointer"
+      >
         <img
           src={product.imageUrl}
           alt={product.name}
@@ -60,12 +66,12 @@ export function ProductCard({ product, isCrossSell = false }: ProductCardProps) 
       </Link>
       <div className="flex flex-1 flex-col p-4 space-y-2.5">
         <div className="flex items-center justify-between gap-2 text-xs text-ink-muted">
-          <span className="font-semibold text-primary">{product.brand}</span>
+          <span className="font-semibold uppercase tracking-wider">{product.brand}</span>
           <span>{product.petType === 'DOG' ? 'Cho Chó' : product.petType === 'CAT' ? 'Cho Mèo' : 'Chó & Mèo'}</span>
         </div>
         <Link
           to={routeHelpers.productDetail(product.slug)}
-          className="line-clamp-2 font-heading text-base font-bold text-ink hover:text-primary transition-colors cursor-pointer"
+          className="line-clamp-2 font-heading text-sm sm:text-base font-semibold text-ink hover:text-primary transition-colors cursor-pointer"
         >
           {product.name}
         </Link>
@@ -73,11 +79,12 @@ export function ProductCard({ product, isCrossSell = false }: ProductCardProps) 
         <div className="mt-auto pt-2 space-y-3">
           <PriceDisplay price={product.price} originalPrice={product.originalPrice} size="md" />
           <Button
-            variant="primary"
+            variant="secondary"
             size="sm"
             fullWidth
             onClick={handleAdd}
             disabled={product.stock <= 0}
+            className="hover:bg-ink hover:text-white hover:border-ink"
           >
             <ShoppingCart className="w-4 h-4" aria-hidden="true" />
             {product.stock > 0 ? 'Thêm vào giỏ' : 'Tạm hết hàng'}

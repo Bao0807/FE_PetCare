@@ -219,7 +219,7 @@ PetCare/
 
 ### Quy ước phát triển
 1. **Phân tách rõ tầng code:** Dùng từ 2 tính năng trở lên đặt tại `src/common/`; logic riêng từng nghiệp vụ đặt trong `src/features/<feature>/`. Không import chéo giữa các thư mục `features/` (dùng `src/stores/` cho state toàn cục).
-2. **Design System nhất quán:** Tham chiếu [`design-system/petcare/MASTER.md`](./design-system/petcare/MASTER.md) — bảng màu Primary `#0D9488`, CTA `#F97316`, Background `#F0FDFA`, Text `#134E4A`, phông chữ `Nunito` / `Nunito Sans`.
+2. **Design System nhất quán:** Tham chiếu [`design-system/petcare/MASTER.md`](./design-system/petcare/MASTER.md) — phong cách tối giản hiện đại (Nền trắng `#FFFFFF`, chữ & nút chính đen `#111111`, viền mảnh `#E5E7EB`, điểm nhấn Xanh Google `#1A73E8`, phông chữ `Be Vietnam Pro`).
 3. **Path Aliases:** Sử dụng alias gọn (`@common/*`, `@features/*`, `@services/*`, `@stores/*`, `@lib/*`, `@mocks/*`) đã cấu hình đồng bộ giữa `tsconfig.app.json` và `vite.config.ts`.
 
 ---

@@ -5,7 +5,6 @@ import {
   MapPin,
   QrCode,
   ShieldCheck,
-  Sparkles,
   Zap,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -50,37 +49,37 @@ export default function HomePage() {
         canonicalPath={ROUTES.HOME}
       />
 
-      <section className="bg-gradient-to-br from-primary via-primary-hover to-ink text-white">
-        <Container className="py-12 sm:py-16 lg:py-20">
+      <section className="border-b border-surface-border bg-white">
+        <Container className="py-12 sm:py-16 lg:py-24">
           <div className="grid items-center gap-10 lg:grid-cols-12">
             <div className="space-y-6 lg:col-span-7">
-              <Badge variant="cta" className="bg-white/15 text-white border-white/25">
-                <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-                Hệ thống Spa, Thú y &amp; Phụ kiện Thú cưng
-              </Badge>
-              <h1 className="font-heading text-3xl sm:text-5xl font-extrabold leading-tight text-white">
-                Đặt lịch chăm sóc thú cưng chuẩn khung giờ, nhận phụ kiện ngay tại cửa hàng
+              <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-ink-muted">
+                <span className="h-2 w-2 rounded-full bg-primary" aria-hidden="true" />
+                <span>PetCare O2O · TP.HCM &amp; Hà Nội</span>
+              </div>
+              <h1 className="font-heading text-3xl sm:text-5xl font-bold tracking-tight leading-[1.12] text-ink">
+                Đặt lịch chăm sóc thú cưng chuẩn khung giờ, nhận phụ kiện tại cửa hàng.
               </h1>
-              <p className="max-w-xl text-base sm:text-lg text-teal-50/90 leading-relaxed">
-                Chọn chi nhánh gần nhất, giữ lịch Spa hoặc tiêm phòng theo thời gian thực, check-in bằng mã QR và tiết kiệm thêm 10% khi mua kèm thức ăn chính hãng.
+              <p className="max-w-xl text-base sm:text-lg text-ink-muted leading-relaxed">
+                Chọn chi nhánh gần nhất, giữ lịch Spa hoặc tiêm phòng theo thời gian thực, check-in QR trong 5 giây và giảm thêm 10% khi mua kèm thức ăn chính hãng.
               </p>
               <div className="flex flex-wrap gap-3 pt-1">
                 <Link to={ROUTES.BOOKING}>
-                  <Button variant="cta" size="lg">
-                    <CalendarCheck className="w-5 h-5" aria-hidden="true" />
-                    Đặt lịch Spa &amp; Khám ngay
+                  <Button variant="primary" size="lg">
+                    <CalendarCheck className="w-4 h-4" aria-hidden="true" />
+                    Đặt lịch Spa &amp; Khám
                   </Button>
                 </Link>
                 <Link to={ROUTES.PRODUCTS}>
-                  <Button variant="secondary" size="lg" className="border-white bg-white text-ink hover:bg-teal-50">
-                    Mua phụ kiện &amp; thức ăn
+                  <Button variant="secondary" size="lg">
+                    Xem phụ kiện &amp; thức ăn
                   </Button>
                 </Link>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-4 border-t border-white/15 text-xs sm:text-sm">
-                <div className="flex items-center gap-2"><QrCode className="w-4 h-4 text-cta-light shrink-0" /> Check-in QR chỉ 5 giây</div>
-                <div className="flex items-center gap-2"><MapPin className="w-4 h-4 text-cta-light shrink-0" /> 4 chi nhánh TP.HCM &amp; HN</div>
-                <div className="flex items-center gap-2"><ShieldCheck className="w-4 h-4 text-cta-light shrink-0" /> Thanh toán VNPay an toàn</div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-6 border-t border-surface-border text-xs sm:text-sm text-ink-muted">
+                <div className="flex items-center gap-2"><QrCode className="w-4 h-4 text-ink shrink-0" aria-hidden="true" /> Check-in QR 5 giây</div>
+                <div className="flex items-center gap-2"><MapPin className="w-4 h-4 text-ink shrink-0" aria-hidden="true" /> 4 chi nhánh TP.HCM &amp; HN</div>
+                <div className="flex items-center gap-2"><ShieldCheck className="w-4 h-4 text-ink shrink-0" aria-hidden="true" /> Thanh toán VNPay an toàn</div>
               </div>
             </div>
             <div className="lg:col-span-5">
@@ -89,23 +88,26 @@ export default function HomePage() {
                 alt="Thú cưng được chăm sóc tại PetCare Spa"
                 width={800}
                 height={600}
-                className="aspect-[4/3] w-full rounded-3xl object-cover shadow-xl ring-4 ring-white/20"
+                className="aspect-[4/3] w-full rounded-2xl border border-surface-border object-cover bg-surface-subtle"
               />
             </div>
           </div>
         </Container>
       </section>
 
-      <Container className="py-12 space-y-14">
-        <section className="space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-3">
-              <h2 className="inline-flex items-center gap-2 font-heading text-2xl font-extrabold text-ink">
-                <Zap className="w-6 h-6 text-cta" aria-hidden="true" /> Flash Sale Thú Cưng
-              </h2>
-              <CountdownTimer targetIso={FLASH_SALE_END} />
+      <Container className="py-14 space-y-16">
+        <section className="space-y-6">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center gap-3">
+                <h2 className="inline-flex items-center gap-2 font-heading text-2xl font-bold tracking-tight text-ink">
+                  <Zap className="w-5 h-5 text-primary" aria-hidden="true" /> Flash Sale Thú Cưng
+                </h2>
+                <CountdownTimer targetIso={FLASH_SALE_END} />
+              </div>
+              <p className="text-sm text-ink-muted">Sản phẩm chính hãng chọn lọc — giảm thêm 10% khi mua kèm lịch dịch vụ.</p>
             </div>
-            <Link to={ROUTES.PRODUCTS} className="inline-flex items-center gap-1 text-sm font-bold text-primary hover:underline">
+            <Link to={ROUTES.PRODUCTS} className="inline-flex items-center gap-1 text-sm font-semibold text-ink hover:text-primary transition-colors">
               Xem tất cả sản phẩm <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
@@ -122,13 +124,15 @@ export default function HomePage() {
           )}
         </section>
 
-        <section className="space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="font-heading text-2xl font-extrabold text-ink">Dịch vụ Spa &amp; Thú y đặt lịch nhiều nhất</h2>
+        <section className="space-y-6 border-t border-surface-border pt-14">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div className="space-y-1">
+              <h2 className="font-heading text-2xl font-bold tracking-tight text-ink">
+                Dịch vụ Spa &amp; Thú y đặt lịch nhiều nhất
+              </h2>
               <p className="text-sm text-ink-muted">Kiểm tra khung giờ trống thực tế tại từng chi nhánh, không phải chờ đợi.</p>
             </div>
-            <Link to={ROUTES.SERVICES} className="inline-flex items-center gap-1 text-sm font-bold text-primary hover:underline">
+            <Link to={ROUTES.SERVICES} className="inline-flex items-center gap-1 text-sm font-semibold text-ink hover:text-primary transition-colors">
               Tất cả dịch vụ <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
@@ -145,13 +149,15 @@ export default function HomePage() {
           )}
         </section>
 
-        <section className="space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="font-heading text-2xl font-extrabold text-ink">Gói Combo Dịch vụ + Thức ăn (Tiết kiệm tới 15%)</h2>
-              <p className="text-sm text-ink-muted">Đặt lịch Spa và nhận luôn thức ăn chính hãng tại quầy check-in, miễn phí giao hàng.</p>
+        <section className="space-y-6 border-t border-surface-border pt-14">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div className="space-y-1">
+              <h2 className="font-heading text-2xl font-bold tracking-tight text-ink">
+                Gói Combo Dịch vụ + Thức ăn
+              </h2>
+              <p className="text-sm text-ink-muted">Đặt lịch Spa và nhận luôn thức ăn chính hãng tại quầy check-in, tiết kiệm tới 15%.</p>
             </div>
-            <Link to={ROUTES.CAMPAIGN_COMBO} className="inline-flex items-center gap-1 text-sm font-bold text-primary hover:underline">
+            <Link to={ROUTES.CAMPAIGN_COMBO} className="inline-flex items-center gap-1 text-sm font-semibold text-ink hover:text-primary transition-colors">
               Xem tất cả Combo <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
@@ -164,11 +170,11 @@ export default function HomePage() {
                   width={200}
                   height={160}
                   loading="lazy"
-                  className="h-40 w-full sm:w-44 rounded-xl object-cover shrink-0"
+                  className="h-40 w-full sm:w-44 rounded-xl object-cover bg-surface-subtle shrink-0"
                 />
                 <div className="flex-1 space-y-2">
                   <Badge variant="cta">{combo.badgeText}</Badge>
-                  <h3 className="font-heading text-lg font-extrabold text-ink">{combo.name}</h3>
+                  <h3 className="font-heading text-base sm:text-lg font-bold text-ink">{combo.name}</h3>
                   <p className="text-sm text-ink-muted">{combo.tagline}</p>
                   <PriceDisplay price={combo.comboPrice} originalPrice={combo.originalTotal} />
                   <Link to={`${ROUTES.BOOKING}?serviceId=${combo.serviceId}&comboId=${combo.id}`} className="inline-block pt-1">

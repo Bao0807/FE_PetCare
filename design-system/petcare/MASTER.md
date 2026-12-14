@@ -6,197 +6,60 @@
 
 ---
 
-**Project:** PetCare
-**Generated:** 2026-12-08 08:34:00
-**Category:** Veterinary Clinic
+**Project:** PetCare O2O
+**Updated:** 2026-12-12
+**Category:** E-Commerce & O2O Pet Care
+**Style:** Minimalism & Swiss Style (`ui-ux-pro-max`)
 
 ---
 
 ## Global Rules
 
-### Color Palette
+### Color Palette (90% Monochrome Neutral + 10% Single Accent)
 
-| Role | Hex | CSS Variable |
-|------|-----|--------------|
-| Primary | `#0D9488` | `--color-primary` |
-| Secondary | `#14B8A6` | `--color-secondary` |
-| CTA/Accent | `#F97316` | `--color-cta` |
-| Background | `#F0FDFA` | `--color-background` |
-| Text | `#134E4A` | `--color-text` |
+| Role | Hex | CSS Variable | Tailwind Token |
+|------|-----|--------------|----------------|
+| Background / Canvas | `#FFFFFF` | `--color-background` | `surface` / `white` |
+| Subtle Neutral Surface | `#F7F7F8` | `--color-surface-subtle` | `surface-subtle` |
+| Hairline Border | `#E5E7EB` | `--color-border` | `surface-border` |
+| Strong Border | `#D4D4D8` | `--color-border-strong` | `surface-strong` |
+| Primary Ink & Main Button | `#111111` | `--color-ink` | `ink` |
+| Body Text | `#27272A` | `--color-text-body` | `ink-body` |
+| Muted Text | `#52525B` | `--color-text-muted` | `ink-muted` |
+| Single Accent / CTA | `#1A73E8` | `--color-primary` / `--color-cta` | `primary` / `cta` |
+| Accent Hover | `#1557B0` | `--color-primary-hover` / `--color-cta-hover` | `primary-hover` / `cta-hover` |
 
-**Color Notes:** Caring teal + warm orange
+**Color Discipline:**
+- Default surfaces stay pure white `#FFFFFF` with `1px solid #E5E7EB` borders.
+- **No pastel washes** (`#F0FDFA`, `bg-teal-50`, `bg-primary-soft`, `bg-emerald-100`).
+- Where color is used (primary actions, selected states, sale prices, badges), use **solid high-contrast fills** (`#111111` or `#1A73E8` with `#FFFFFF` text, contrast >= 4.5:1).
 
 ### Typography
 
-- **Heading Font:** Nunito (tương đương độ bo tròn thân thiện của Varela Round nhưng hỗ trợ đầy đủ dấu tiếng Việt)
-- **Body Font:** Nunito Sans (hỗ trợ đầy đủ dấu tiếng Việt)
-- **Mood:** soft, rounded, friendly, approachable, warm, gentle
-- **Google Fonts:** [Nunito + Nunito Sans](https://fonts.google.com/share?selection.family=Nunito+Sans:wght@400;500;600;700|Nunito:wght@600;700;800)
-
-**CSS Import:**
-```css
-@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&family=Nunito+Sans:wght@400;500;600;700&display=swap');
-```
-
-### Spacing Variables
-
-| Token | Value | Usage |
-|-------|-------|-------|
-| `--space-xs` | `4px` / `0.25rem` | Tight gaps |
-| `--space-sm` | `8px` / `0.5rem` | Icon gaps, inline spacing |
-| `--space-md` | `16px` / `1rem` | Standard padding |
-| `--space-lg` | `24px` / `1.5rem` | Section padding |
-| `--space-xl` | `32px` / `2rem` | Large gaps |
-| `--space-2xl` | `48px` / `3rem` | Section margins |
-| `--space-3xl` | `64px` / `4rem` | Hero padding |
-
-### Shadow Depths
-
-| Level | Value | Usage |
-|-------|-------|-------|
-| `--shadow-sm` | `0 1px 2px rgba(0,0,0,0.05)` | Subtle lift |
-| `--shadow-md` | `0 4px 6px rgba(0,0,0,0.1)` | Cards, buttons |
-| `--shadow-lg` | `0 10px 15px rgba(0,0,0,0.1)` | Modals, dropdowns |
-| `--shadow-xl` | `0 20px 25px rgba(0,0,0,0.15)` | Hero images, featured cards |
+- **Heading & Body Font:** `Be Vietnam Pro` (bundled locally via `@fontsource/be-vietnam-pro` weights `400`, `500`, `600`, `700`, `800` for zero font flicker and crisp Vietnamese diacritics).
+- **Heading Tracking:** `-0.02em` (`tracking-tight`) on `h1`–`h3`.
 
 ---
 
 ## Component Specs
 
-### Buttons
-
-```css
-/* Primary Button */
-.btn-primary {
-  background: #F97316;
-  color: white;
-  padding: 12px 24px;
-  border-radius: 8px;
-  font-weight: 600;
-  transition: all 200ms ease;
-  cursor: pointer;
-}
-
-.btn-primary:hover {
-  opacity: 0.9;
-  transform: translateY(-1px);
-}
-
-/* Secondary Button */
-.btn-secondary {
-  background: transparent;
-  color: #0D9488;
-  border: 2px solid #0D9488;
-  padding: 12px 24px;
-  border-radius: 8px;
-  font-weight: 600;
-  transition: all 200ms ease;
-  cursor: pointer;
-}
-```
-
-### Cards
-
-```css
-.card {
-  background: #F0FDFA;
-  border-radius: 12px;
-  padding: 24px;
-  box-shadow: var(--shadow-md);
-  transition: all 200ms ease;
-  cursor: pointer;
-}
-
-.card:hover {
-  box-shadow: var(--shadow-lg);
-  transform: translateY(-2px);
-}
-```
-
-### Inputs
-
-```css
-.input {
-  padding: 12px 16px;
-  border: 1px solid #E2E8F0;
-  border-radius: 8px;
-  font-size: 16px;
-  transition: border-color 200ms ease;
-}
-
-.input:focus {
-  border-color: #0D9488;
-  outline: none;
-  box-shadow: 0 0 0 3px #0D948820;
-}
-```
-
-### Modals
-
-```css
-.modal-overlay {
-  background: rgba(0, 0, 0, 0.5);
-  backdrop-filter: blur(4px);
-}
-
-.modal {
-  background: white;
-  border-radius: 16px;
-  padding: 32px;
-  box-shadow: var(--shadow-xl);
-  max-width: 500px;
-  width: 90%;
-}
-```
-
----
-
-## Style Guidelines
-
-**Style:** Accessible & Ethical
-
-**Keywords:** High contrast, large text (16px+), keyboard navigation, screen reader friendly, WCAG compliant, focus state, semantic
-
-**Best For:** Government, healthcare, education, inclusive products, large audience, legal compliance, public
-
-**Key Effects:** Clear focus rings (3-4px), ARIA labels, skip links, responsive design, reduced motion, 44x44px touch targets
-
-### Page Pattern
-
-**Pattern Name:** Social Proof-Focused + Trust
-
-- **CTA Placement:** Above fold
-- **Section Order:** Hero > Features > CTA
-
----
-
-## Anti-Patterns (Do NOT Use)
-
-- ❌ Generic design
-- ❌ Hidden services
-
-### Additional Forbidden Patterns
-
-- ❌ **Emojis as icons** — Use SVG icons (Heroicons, Lucide, Simple Icons)
-- ❌ **Missing cursor:pointer** — All clickable elements must have cursor:pointer
-- ❌ **Layout-shifting hovers** — Avoid scale transforms that shift layout
-- ❌ **Low contrast text** — Maintain 4.5:1 minimum contrast ratio
-- ❌ **Instant state changes** — Always use transitions (150-300ms)
-- ❌ **Invisible focus states** — Focus states must be visible for a11y
+- **Header Navigation:** White background with hairline bottom border (`#E5E7EB`). Plain text links (`#52525B`, hover `#111111`), active state uses `#111111` font-semibold + solid `2px` bottom bar — **never** a tinted pill box.
+- **Buttons (`rounded-full`):**
+  - `primary`: `bg-ink text-white hover:bg-zinc-800`
+  - `cta`: `bg-primary text-white hover:bg-primary-hover`
+  - `secondary`: `bg-white text-ink border border-surface-strong hover:border-ink hover:bg-surface-subtle`
+  - `ghost`: `bg-transparent text-ink-muted hover:text-ink hover:bg-surface-subtle`
+- **Badges (`rounded-md`):** Solid high-contrast (`primary`/`cta` `#1A73E8`, `dark` `#111111`, `success` `#047857`, `warning` `#D97706`, `danger` `#DC2626`) or crisp outlined white (`neutral`).
+- **Cards:** Flat white `rounded-2xl border border-surface-border bg-white` — no colored shadows.
 
 ---
 
 ## Pre-Delivery Checklist
 
-Before delivering any UI code, verify:
-
-- [ ] No emojis used as icons (use SVG instead)
-- [ ] All icons from consistent icon set (Heroicons/Lucide)
-- [ ] `cursor-pointer` on all clickable elements
-- [ ] Hover states with smooth transitions (150-300ms)
-- [ ] Light mode: text contrast 4.5:1 minimum
-- [ ] Focus states visible for keyboard navigation
-- [ ] `prefers-reduced-motion` respected
-- [ ] Responsive: 375px, 768px, 1024px, 1440px
-- [ ] No content hidden behind fixed navbars
-- [ ] No horizontal scroll on mobile
+- [x] No emojis used as UI icons (consistent Lucide SVG icons)
+- [x] Zero pastel background washes or hardcoded `teal-*` classes
+- [x] `cursor-pointer` on all interactive elements
+- [x] Smooth transitions (`150-300ms`) with `prefers-reduced-motion` support
+- [x] WCAG AA+ contrast (`>= 4.5:1`) across light surfaces and solid fills
+- [x] Visible keyboard `:focus-visible` outline (`#1A73E8`)
+- [x] Responsive across `375px`, `768px`, `1024px`, `1440px`

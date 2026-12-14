@@ -33,25 +33,25 @@ export function TimeSlotGrid({ slots, loading, selectedSlotId, onSelect }: TimeS
             className={cn(
               'min-w-0 flex flex-col items-start rounded-xl border p-3 text-left transition-colors duration-200',
               isSelected
-                ? 'border-primary bg-primary text-white shadow-sm cursor-pointer'
+                ? 'border-ink bg-ink text-white cursor-pointer'
                 : slot.available
-                  ? 'border-slate-200 bg-white hover:border-primary hover:bg-primary-soft cursor-pointer'
-                  : 'border-slate-200 bg-slate-100 text-slate-600 cursor-not-allowed'
+                  ? 'border-surface-border bg-white text-ink hover:border-ink cursor-pointer'
+                  : 'border-surface-border bg-surface-subtle text-zinc-400 cursor-not-allowed'
             )}
           >
-            <span className={cn('inline-flex items-center gap-1.5 font-heading text-xs sm:text-sm font-extrabold', !slot.available && 'line-through')}>
+            <span className={cn('inline-flex items-center gap-1.5 font-heading text-xs sm:text-sm font-bold', !slot.available && 'line-through')}>
               <Clock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span className="truncate">{slot.startTime} - {slot.endTime}</span>
             </span>
             <span
               className={cn(
-                'mt-1 text-xs font-semibold',
+                'mt-1 text-xs font-medium',
                 isSelected
-                  ? 'text-teal-50'
+                  ? 'text-zinc-300'
                   : !slot.available
-                    ? 'text-slate-600'
+                    ? 'text-zinc-400'
                     : remaining <= 1
-                      ? 'text-cta'
+                      ? 'text-primary font-semibold'
                       : 'text-ink-muted'
               )}
             >

@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query';
-import { Sparkles } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import {
   Badge,
@@ -29,17 +28,26 @@ export default function CampaignLandingPage() {
       <Container className="py-8 space-y-8">
         <Breadcrumb items={[{ label: 'Combo Ưu đãi' }]} />
 
-        <Card className="bg-gradient-to-r from-primary to-ink text-white space-y-4">
-          <Badge variant="cta" className="bg-white/15 text-white border-white/25">
-            <Sparkles className="w-3.5 h-3.5" /> Ưu đãi Combo Độc quyền
-          </Badge>
-          <h1 className="font-heading text-2xl sm:text-4xl font-extrabold text-white">
+        <div className="rounded-2xl bg-ink p-6 sm:p-10 text-white space-y-4">
+          <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-zinc-300">
+            <span className="h-2 w-2 rounded-full bg-primary" aria-hidden="true" />
+            <span>Ưu đãi Combo Độc quyền</span>
+          </div>
+          <h1 className="font-heading text-2xl sm:text-4xl font-bold tracking-tight text-white">
             Combo Spa + Thức ăn: Chăm bé sạch thơm, tiết kiệm ngay 15%
           </h1>
-          <p className="max-w-2xl text-teal-50/90 text-sm sm:text-base">
-            Nhập thêm mã <strong className="text-cta-light">PETCARE15</strong> hoặc <strong className="text-cta-light">COMBO50K</strong> ở bước thanh toán để nhận ưu đãi kép và miễn phí nhận hàng tại quầy check-in.
+          <p className="max-w-2xl text-zinc-300 text-sm sm:text-base leading-relaxed">
+            Nhập thêm mã{' '}
+            <strong className="rounded border border-white/25 bg-white/10 px-2 py-0.5 font-mono text-white">
+              PETCARE15
+            </strong>{' '}
+            hoặc{' '}
+            <strong className="rounded border border-white/25 bg-white/10 px-2 py-0.5 font-mono text-white">
+              COMBO50K
+            </strong>{' '}
+            ở bước thanh toán để nhận ưu đãi kép và miễn phí nhận hàng tại quầy check-in.
           </p>
-        </Card>
+        </div>
 
         <div className="grid gap-6 md:grid-cols-2">
           {combos.map((combo) => (
@@ -50,11 +58,11 @@ export default function CampaignLandingPage() {
                 width={200}
                 height={160}
                 loading="lazy"
-                className="h-40 w-full sm:w-44 rounded-xl object-cover shrink-0"
+                className="h-40 w-full sm:w-44 rounded-xl object-cover bg-surface-subtle shrink-0"
               />
               <div className="flex-1 space-y-2">
                 <Badge variant="cta">{combo.badgeText}</Badge>
-                <h2 className="font-heading text-lg font-extrabold text-ink">{combo.name}</h2>
+                <h2 className="font-heading text-base sm:text-lg font-bold text-ink">{combo.name}</h2>
                 <p className="text-sm text-ink-muted">{combo.tagline}</p>
                 <PriceDisplay price={combo.comboPrice} originalPrice={combo.originalTotal} />
                 <Link to={`${ROUTES.BOOKING}?serviceId=${combo.serviceId}&comboId=${combo.id}`} className="inline-block pt-1">

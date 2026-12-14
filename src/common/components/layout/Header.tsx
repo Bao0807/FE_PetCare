@@ -1,15 +1,5 @@
 import { useState } from 'react';
-import {
-  CalendarCheck,
-  MapPin,
-  Menu,
-  PawPrint,
-  QrCode,
-  Share2,
-  ShoppingCart,
-  User,
-  X,
-} from 'lucide-react';
+import { Menu, PawPrint, QrCode, ShoppingCart, User, X } from 'lucide-react';
 import { Link, NavLink } from 'react-router-dom';
 import { ROUTES } from '@common/constants';
 import { cn } from '@common/utils';
@@ -19,11 +9,11 @@ import { Button } from '../ui/Button';
 import { Container } from './Container';
 
 const navLinks = [
-  { to: ROUTES.BOOKING, label: 'Đặt lịch Spa & Khám' },
-  { to: ROUTES.PRODUCTS, label: 'Phụ kiện & Thức ăn' },
+  { to: ROUTES.BOOKING, label: 'Đặt lịch' },
+  { to: ROUTES.PRODUCTS, label: 'Sản phẩm' },
   { to: ROUTES.SERVICES, label: 'Dịch vụ' },
   { to: ROUTES.BRANCHES, label: 'Chi nhánh' },
-  { to: ROUTES.CAMPAIGN_COMBO, label: 'Combo Ưu đãi' },
+  { to: ROUTES.CAMPAIGN_COMBO, label: 'Combo' },
   { to: ROUTES.AFFILIATE, label: 'Affiliate' },
 ];
 
@@ -38,28 +28,29 @@ export function Header() {
   );
 
   return (
-    <header className="sticky top-0 z-40 border-b border-teal-100 bg-white/95 backdrop-blur-md">
+    <header className="sticky top-0 z-40 border-b border-surface-border bg-white/95 backdrop-blur-md">
       <Container>
         <div className="flex h-16 items-center justify-between gap-4">
           <Link to={ROUTES.HOME} className="inline-flex items-center gap-2.5 cursor-pointer">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-white shadow-sm">
-              <PawPrint className="w-5 h-5" aria-hidden="true" />
+            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-ink text-white">
+              <PawPrint className="w-4 h-4" aria-hidden="true" />
             </span>
-            <div className="leading-tight">
-              <span className="block font-heading text-lg font-extrabold text-ink">PetCare</span>
-              <span className="block text-[11px] font-semibold text-primary">O2O Spa &amp; Shop</span>
-            </div>
+            <span className="font-heading text-base sm:text-lg font-bold tracking-tight text-ink">
+              PetCare
+            </span>
           </Link>
 
-          <nav aria-label="Điều hướng chính" className="hidden lg:flex items-center gap-1">
+          <nav aria-label="Điều hướng chính" className="hidden lg:flex h-16 items-center gap-6">
             {navLinks.map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
                 className={({ isActive }) =>
                   cn(
-                    'rounded-lg px-3 py-2 text-sm font-bold transition-colors cursor-pointer',
-                    isActive ? 'bg-primary-soft text-primary' : 'text-ink-body hover:bg-primary-soft hover:text-primary'
+                    'inline-flex h-full items-center border-b-2 text-sm transition-colors duration-200 cursor-pointer',
+                    isActive
+                      ? 'border-ink font-semibold text-ink'
+                      : 'border-transparent font-medium text-ink-muted hover:text-ink'
                   )
                 }
               >
@@ -68,15 +59,15 @@ export function Header() {
             ))}
           </nav>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             <Link
               to={ROUTES.CART}
               aria-label={`Giỏ hàng có ${totalCount} mục`}
-              className="relative inline-flex h-11 w-11 items-center justify-center rounded-xl border border-teal-100 bg-primary-soft text-ink hover:border-primary transition-colors cursor-pointer"
+              className="relative inline-flex h-10 w-10 items-center justify-center rounded-full border border-surface-strong bg-white text-ink hover:border-ink transition-colors duration-200 cursor-pointer"
             >
-              <ShoppingCart className="w-5 h-5" aria-hidden="true" />
+              <ShoppingCart className="w-4 h-4" aria-hidden="true" />
               {totalCount > 0 && (
-                <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-cta px-1 text-[11px] font-extrabold text-white">
+                <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[11px] font-bold text-white">
                   {totalCount}
                 </span>
               )}
@@ -102,7 +93,7 @@ export function Header() {
               onClick={() => setMobileOpen((v) => !v)}
               aria-label="Mở menu điều hướng"
               aria-expanded={mobileOpen}
-              className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 text-ink lg:hidden cursor-pointer"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-surface-strong text-ink hover:border-ink lg:hidden transition-colors cursor-pointer"
             >
               {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
@@ -112,7 +103,7 @@ export function Header() {
         {mobileOpen && (
           <nav
             aria-label="Điều hướng di động"
-            className="border-t border-teal-100 py-4 space-y-1 lg:hidden"
+            className="border-t border-surface-border py-4 space-y-1 lg:hidden"
           >
             {navLinks.map((item) => (
               <NavLink
@@ -121,17 +112,17 @@ export function Header() {
                 onClick={() => setMobileOpen(false)}
                 className={({ isActive }) =>
                   cn(
-                    'block rounded-xl px-4 py-2.5 text-sm font-bold',
-                    isActive ? 'bg-primary-soft text-primary' : 'text-ink-body hover:bg-primary-soft'
+                    'block rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors cursor-pointer',
+                    isActive ? 'bg-ink text-white' : 'text-ink-body hover:bg-surface-subtle'
                   )
                 }
               >
                 {item.label}
               </NavLink>
             ))}
-            <div className="grid grid-cols-2 gap-2 pt-3 border-t border-teal-100">
+            <div className="grid grid-cols-2 gap-2 pt-3 border-t border-surface-border">
               <Link to={ROUTES.STAFF_CHECKIN} onClick={() => setMobileOpen(false)}>
-                <Button variant="ghost" size="sm" fullWidth>
+                <Button variant="secondary" size="sm" fullWidth>
                   <QrCode className="w-4 h-4" /> Check-in QR
                 </Button>
               </Link>
@@ -150,5 +141,3 @@ export function Header() {
     </header>
   );
 }
-
-export const quickActionIcons = { CalendarCheck, MapPin, Share2 };

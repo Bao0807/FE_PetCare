@@ -6,7 +6,7 @@
 
 @layer base {
   html {
-    font-family: 'Nunito Sans', system-ui, sans-serif;
+    font-family: 'Be Vietnam Pro', system-ui, sans-serif;
     scroll-behavior: smooth;
     color: var(--color-text-body);
     background-color: var(--color-background);
@@ -18,12 +18,18 @@
   h4,
   h5,
   h6 {
-    font-family: 'Nunito', system-ui, sans-serif;
-    color: var(--color-text);
+    font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+    color: var(--color-ink);
+  }
+
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.02em;
   }
 
   :focus-visible {
-    outline: 3px solid var(--color-primary);
+    outline: 2px solid var(--color-primary);
     outline-offset: 2px;
   }
 }

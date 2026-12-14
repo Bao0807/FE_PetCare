@@ -105,12 +105,12 @@ export default function CheckoutPage() {
       <SeoHead title="Thanh toán VNPay Sandbox" description="Thanh toán đơn hàng PetCare O2O." noIndex />
       <Container className="py-8 space-y-6">
         <Breadcrumb items={[{ label: 'Giỏ hàng', path: ROUTES.CART }, { label: 'Thanh toán' }]} />
-        <h1 className="font-heading text-2xl sm:text-3xl font-extrabold text-ink">
+        <h1 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight text-ink">
           Xác nhận thông tin &amp; Thanh toán VNPay
         </h1>
         <form onSubmit={handleSubmit(onSubmit)} className="grid gap-6 lg:grid-cols-12">
           <Card className="space-y-4 lg:col-span-7">
-            <h2 className="font-heading text-lg font-extrabold text-ink">Thông tin khách hàng &amp; nhận Email QR</h2>
+            <h2 className="font-heading text-lg font-bold text-ink">Thông tin khách hàng &amp; nhận Email QR</h2>
             <Input label="Họ và tên *" {...register('customerName')} error={errors.customerName?.message} />
             <Input
               label="Email nhận xác nhận + mã QR Check-in *"
@@ -126,7 +126,7 @@ export default function CheckoutPage() {
           </Card>
 
           <Card className="space-y-4 lg:col-span-5 h-fit">
-            <h2 className="font-heading text-lg font-extrabold text-ink">Chi tiết thanh toán</h2>
+            <h2 className="font-heading text-lg font-bold text-ink">Chi tiết thanh toán</h2>
             <div className="space-y-2 text-sm">
               <div className="flex justify-between"><span>Tổng số mục</span><span>{items.length}</span></div>
               <div className="flex justify-between"><span>Tạm tính</span><span>{formatCurrency(totals.subtotal)}</span></div>
@@ -135,13 +135,13 @@ export default function CheckoutPage() {
                 <span>-{formatCurrency(totals.crossSellSavings + totals.voucherDiscount)}</span>
               </div>
               <div className="flex justify-between"><span>Phí vận chuyển</span><span>{totals.shippingFee === 0 ? 'Miễn phí' : formatCurrency(totals.shippingFee)}</span></div>
-              <div className="flex justify-between border-t border-slate-100 pt-3 font-heading text-xl font-extrabold text-ink">
+              <div className="flex justify-between border-t border-surface-border pt-3 font-heading text-xl font-bold text-ink">
                 <span>Thanh toán VNPay</span>
-                <span className="text-cta">{formatCurrency(totals.finalTotal)}</span>
+                <span className="text-primary">{formatCurrency(totals.finalTotal)}</span>
               </div>
             </div>
             <Button type="submit" variant="cta" size="lg" fullWidth isLoading={isSubmitting}>
-              <ShieldCheck className="w-5 h-5" /> Thanh toán qua VNPay Sandbox
+              <ShieldCheck className="w-4 h-4" /> Thanh toán qua VNPay Sandbox
             </Button>
           </Card>
         </form>

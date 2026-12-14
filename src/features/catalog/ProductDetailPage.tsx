@@ -109,39 +109,39 @@ export default function ProductDetailPage() {
               alt={product.name}
               width={640}
               height={480}
-              className="aspect-[4/3] w-full rounded-2xl object-cover bg-primary-soft"
+              className="aspect-[4/3] w-full rounded-2xl border border-surface-border object-cover bg-surface-subtle"
             />
           </div>
           <div className="space-y-4 lg:col-span-7">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="primary">{product.brand}</Badge>
+              <Badge variant="dark">{product.brand}</Badge>
               <Badge variant="neutral">SKU: {product.sku}</Badge>
               {product.stock > 0 && <Badge variant="success">Còn {product.stock} sản phẩm</Badge>}
             </div>
-            <h1 className="font-heading text-2xl sm:text-3xl font-extrabold text-ink">{product.name}</h1>
+            <h1 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight text-ink">{product.name}</h1>
             <RatingStars rating={product.ratingAvg} count={product.reviewCount} />
             <PriceDisplay price={product.price} originalPrice={product.originalPrice} size="lg" />
             <p className="text-sm sm:text-base text-ink-body leading-relaxed">{product.description}</p>
-            <div className="rounded-xl bg-primary-soft p-4 text-sm text-ink space-y-1.5">
-              <div className="flex items-center gap-2 font-bold">
-                <CheckCircle2 className="w-4 h-4 text-primary" /> Ưu đãi khi mua kèm lịch dịch vụ
+            <div className="rounded-xl border border-surface-border bg-surface-subtle p-4 text-sm text-ink space-y-1.5">
+              <div className="flex items-center gap-2 font-semibold">
+                <CheckCircle2 className="w-4 h-4 text-primary shrink-0" /> Ưu đãi khi mua kèm lịch dịch vụ
               </div>
               <p className="text-ink-muted">
                 Giảm tự động 10% giá sản phẩm này và miễn phí vận chuyển khi đặt kèm bất kỳ lịch hẹn Spa/Khám thú y nào trong cùng giỏ hàng.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3 pt-2">
-              <div className="inline-flex items-center rounded-xl border border-slate-200 bg-white">
-                <button type="button" onClick={() => setQuantity((q) => Math.max(1, q - 1))} className="h-11 w-10 font-bold cursor-pointer">-</button>
-                <span className="w-10 text-center font-bold">{quantity}</span>
-                <button type="button" onClick={() => setQuantity((q) => Math.min(product.stock, q + 1))} className="h-11 w-10 font-bold cursor-pointer">+</button>
+              <div className="inline-flex items-center rounded-full border border-surface-strong bg-white px-1">
+                <button type="button" onClick={() => setQuantity((q) => Math.max(1, q - 1))} className="h-10 w-9 font-semibold cursor-pointer">-</button>
+                <span className="w-9 text-center text-sm font-semibold">{quantity}</span>
+                <button type="button" onClick={() => setQuantity((q) => Math.min(product.stock, q + 1))} className="h-10 w-9 font-semibold cursor-pointer">+</button>
               </div>
               <Button variant="cta" size="lg" onClick={handleAdd}>
-                <ShoppingCart className="w-5 h-5" /> Thêm vào giỏ hàng
+                <ShoppingCart className="w-4 h-4" /> Thêm vào giỏ hàng
               </Button>
               <Link to={ROUTES.BOOKING}>
                 <Button variant="secondary" size="lg">
-                  <CalendarCheck className="w-5 h-5" /> Đặt lịch kèm sản phẩm
+                  <CalendarCheck className="w-4 h-4" /> Đặt lịch kèm sản phẩm
                 </Button>
               </Link>
             </div>

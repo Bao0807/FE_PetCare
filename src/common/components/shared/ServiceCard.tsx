@@ -14,8 +14,14 @@ export function ServiceCard({ service, branchId }: { service: PetService; branch
     : `${ROUTES.BOOKING}?serviceId=${service.id}`;
 
   return (
-    <Card padded={false} className="flex flex-col overflow-hidden transition-shadow duration-200 hover:shadow-card-hover">
-      <Link to={routeHelpers.serviceDetail(service.slug)} className="relative block aspect-[16/10] overflow-hidden bg-primary-soft cursor-pointer">
+    <Card
+      padded={false}
+      className="flex flex-col overflow-hidden transition-colors duration-200 hover:border-zinc-400"
+    >
+      <Link
+        to={routeHelpers.serviceDetail(service.slug)}
+        className="relative block aspect-[16/10] overflow-hidden bg-surface-subtle cursor-pointer"
+      >
         <img
           src={service.imageUrl}
           alt={service.name}
@@ -24,7 +30,7 @@ export function ServiceCard({ service, branchId }: { service: PetService; branch
           loading="lazy"
           className="h-full w-full object-cover"
         />
-        <Badge variant="primary" className="absolute left-3 top-3">
+        <Badge variant="dark" className="absolute left-3 top-3">
           <Clock className="w-3 h-3" aria-hidden="true" />
           {service.durationMinutes} phút
         </Badge>
@@ -32,7 +38,7 @@ export function ServiceCard({ service, branchId }: { service: PetService; branch
       <div className="flex flex-1 flex-col p-5 space-y-2.5">
         <Link
           to={routeHelpers.serviceDetail(service.slug)}
-          className="line-clamp-2 font-heading text-lg font-extrabold text-ink hover:text-primary transition-colors cursor-pointer"
+          className="line-clamp-2 font-heading text-base sm:text-lg font-bold text-ink hover:text-primary transition-colors cursor-pointer"
         >
           {service.name}
         </Link>
@@ -41,7 +47,7 @@ export function ServiceCard({ service, branchId }: { service: PetService; branch
         <div className="mt-auto pt-3 space-y-3">
           <PriceDisplay price={service.price} originalPrice={service.originalPrice} size="md" />
           <Link to={bookingUrl} className="block">
-            <Button variant="cta" size="sm" fullWidth>
+            <Button variant="primary" size="sm" fullWidth>
               <CalendarCheck className="w-4 h-4" aria-hidden="true" />
               Đặt lịch khung giờ
             </Button>

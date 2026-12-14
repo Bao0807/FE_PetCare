@@ -43,7 +43,7 @@ export default function RegisterPage() {
       <Container className="py-12">
         <Card className="mx-auto max-w-md space-y-6">
           <div className="text-center space-y-1">
-            <h1 className="font-heading text-2xl font-extrabold text-ink">Tạo tài khoản PetCare</h1>
+            <h1 className="font-heading text-2xl font-bold tracking-tight text-ink">Tạo tài khoản PetCare</h1>
             <p className="text-sm text-ink-muted">Nhận ngay mã giảm giá NEWPET30K và link giới thiệu Affiliate.</p>
           </div>
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
@@ -51,13 +51,13 @@ export default function RegisterPage() {
             <Input label="Email" type="email" {...register('email')} error={errors.email?.message} />
             <Input label="Số điện thoại" {...register('phone')} error={errors.phone?.message} />
             <Input label="Mật khẩu" type="password" {...register('password')} error={errors.password?.message} />
-            <Button type="submit" variant="cta" fullWidth isLoading={isSubmitting}>
+            <Button type="submit" variant="primary" fullWidth isLoading={isSubmitting}>
               Đăng ký tài khoản
             </Button>
           </form>
           <p className="text-center text-sm text-ink-muted">
             Đã có tài khoản?{' '}
-            <Link to={ROUTES.LOGIN} className="font-bold text-primary hover:underline">
+            <Link to={ROUTES.LOGIN} className="font-semibold text-primary hover:underline">
               Đăng nhập
             </Link>
           </p>
