@@ -11,7 +11,7 @@ export const affiliateService = {
     }
 
     await delay();
-    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://petcare-o2o.vercel.app';
+    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://fe-pet-care.vercel.app';
     return {
       referralCode,
       referralUrl: `${origin}/?ref=${referralCode}&utm_source=affiliate&utm_medium=referral`,

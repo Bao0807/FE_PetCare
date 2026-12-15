@@ -4,6 +4,13 @@ import { Container, Skeleton } from '@common/components';
 import { ROUTES } from '@common/constants';
 import { AppLayout } from './AppLayout';
 
+const AdminGuard = lazy(() =>
+  import('@features/admin-portal/components/AdminGuard').then((m) => ({ default: m.AdminGuard }))
+);
+const AdminLayout = lazy(() =>
+  import('@features/admin-portal/components/AdminLayout').then((m) => ({ default: m.AdminLayout }))
+);
+
 const HomePage = lazy(() => import('@features/home/HomePage'));
 const ProductListPage = lazy(() => import('@features/catalog/ProductListPage'));
 const ProductDetailPage = lazy(() => import('@features/catalog/ProductDetailPage'));
@@ -21,7 +28,12 @@ const AccountOrdersPage = lazy(() => import('@features/account/AccountOrdersPage
 const AffiliatePage = lazy(() => import('@features/affiliate/AffiliatePage'));
 const CampaignLandingPage = lazy(() => import('@features/campaigns/CampaignLandingPage'));
 const StaffCheckinPage = lazy(() => import('@features/staff-checkin/StaffCheckinPage'));
-const AdminDashboardPage = lazy(() => import('@features/admin-portal/AdminDashboardPage'));
+const AdminOverviewPage = lazy(() => import('@features/admin-portal/pages/AdminOverviewPage'));
+const AdminOrdersPage = lazy(() => import('@features/admin-portal/pages/AdminOrdersPage'));
+const AdminProductsPage = lazy(() => import('@features/admin-portal/pages/AdminProductsPage'));
+const AdminServicesPage = lazy(() => import('@features/admin-portal/pages/AdminServicesPage'));
+const AdminVouchersPage = lazy(() => import('@features/admin-portal/pages/AdminVouchersPage'));
+const AdminMarketingPage = lazy(() => import('@features/admin-portal/pages/AdminMarketingPage'));
 
 function PageFallback() {
   return (
@@ -61,7 +73,23 @@ export const router = createBrowserRouter([
       { path: ROUTES.AFFILIATE, element: withSuspense(<AffiliatePage />) },
       { path: ROUTES.CAMPAIGN_COMBO, element: withSuspense(<CampaignLandingPage />) },
       { path: ROUTES.STAFF_CHECKIN, element: withSuspense(<StaffCheckinPage />) },
-      { path: ROUTES.ADMIN_DASHBOARD, element: withSuspense(<AdminDashboardPage />) },
+    ],
+  },
+  {
+    path: ROUTES.ADMIN_DASHBOARD,
+    element: withSuspense(<AdminGuard />),
+    children: [
+      {
+        element: withSuspense(<AdminLayout />),
+        children: [
+          { index: true, element: withSuspense(<AdminOverviewPage />) },
+          { path: 'orders', element: withSuspense(<AdminOrdersPage />) },
+          { path: 'products', element: withSuspense(<AdminProductsPage />) },
+          { path: 'services', element: withSuspense(<AdminServicesPage />) },
+          { path: 'vouchers', element: withSuspense(<AdminVouchersPage />) },
+          { path: 'marketing', element: withSuspense(<AdminMarketingPage />) },
+        ],
+      },
     ],
   },
 ]);

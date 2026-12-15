@@ -3,3 +3,4 @@ export * from './branch.service';
 export * from './order.service';
 export * from './auth.service';
 export * from './affiliate.service';
+export * from './admin.service';

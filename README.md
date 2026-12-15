@@ -158,7 +158,7 @@ Xem mẫu đầy đủ tại [`.env.example`](./.env.example):
 | :--- | :---: | :--- | :--- |
 | `VITE_USE_MOCK` | Có | `true` | `true`: chạy dữ liệu giả lập cục bộ; `false`: gọi REST API thật |
 | `VITE_API_BASE_URL` | Khi `USE_MOCK=false` | `http://localhost:8080/api` | Base URL của Backend Spring Boot |
-| `VITE_SITE_URL` | Khuyến nghị | `https://petcare-o2o.vercel.app` | Domain production dùng cho Canonical URL, Open Graph và `sitemap.xml` |
+| `VITE_SITE_URL` | Khuyến nghị | `https://fe-pet-care.vercel.app` | Domain production dùng cho Canonical URL, Open Graph và `sitemap.xml` |
 | `VITE_GOOGLE_MAPS_API_KEY` | Tùy chọn | *(trống)* | Google Maps JS API Key (nên giới hạn HTTP Referrer trên Google Cloud) |
 | `VITE_DASHBOARD_URL` | Tùy chọn | *(trống)* | URL Analytics Dashboard nhúng trong trang `/admin` |
 | `VITE_GA4_MEASUREMENT_ID` | Tùy chọn | *(trống)* | Mã đo lường Google Analytics 4 (`G-XXXXXXXXXX`) |

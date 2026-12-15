@@ -7,4 +7,4 @@ Disallow: /payment/
 Disallow: /staff/
 Disallow: /admin
 
-Sitemap: https://petcare-o2o.vercel.app/sitemap.xml
+Sitemap: https://fe-pet-care.vercel.app/sitemap.xml

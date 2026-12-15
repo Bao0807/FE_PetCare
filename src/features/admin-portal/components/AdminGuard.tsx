@@ -1,0 +1,90 @@
+import { useState } from 'react';
+import { ArrowLeft, LogIn, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { Link, Outlet } from 'react-router-dom';
+import { toast } from 'sonner';
+import { Button, Card, Container, SeoHead } from '@common/components';
+import { ROUTES } from '@common/constants';
+import { USE_MOCK } from '@lib/apiClient';
+import { authService } from '@services/auth.service';
+import { useAuthStore } from '@stores/auth.store';
+
+export function AdminGuard() {
+  const user = useAuthStore((s) => s.user);
+  const setAuth = useAuthStore((s) => s.setAuth);
+  const [signingIn, setSigningIn] = useState(false);
+
+  if (user?.role === 'ADMIN') {
+    return <Outlet />;
+  }
+
+  const handleQuickDemoAdmin = async () => {
+    setSigningIn(true);
+    try {
+      const res = await authService.login({
+        email: 'admin@petcare.vn',
+        password: 'password123',
+      });
+      setAuth(res.user, res.accessToken);
+      toast.success('Đã vào nhanh bằng tài khoản Quản trị viên demo!');
+    } finally {
+      setSigningIn(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-surface-subtle flex items-center justify-center p-4">
+      <SeoHead
+        title="Xác thực quyền Quản trị viên"
+        description="Khu vực quản trị nội bộ dành cho Quản trị viên PetCare."
+        noIndex
+      />
+      <Container className="max-w-md">
+        <Card className="space-y-5 text-center">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-ink text-white">
+            <ShieldAlert className="w-6 h-6" aria-hidden="true" />
+          </div>
+          <div className="space-y-1.5">
+            <h1 className="font-heading text-xl font-bold tracking-tight text-ink">
+              Khu vực Quản trị Hệ thống
+            </h1>
+            <p className="text-sm text-ink-muted leading-relaxed">
+              {user
+                ? `Tài khoản hiện tại (${user.email} · quyền ${user.role}) không có quyền truy cập khu vực Quản trị viên.`
+                : 'Vui lòng đăng nhập bằng tài khoản có quyền Quản trị viên (ADMIN) để truy cập bảng điều khiển và quản trị kho/đơn hàng.'}
+            </p>
+          </div>
+
+          <div className="space-y-2.5 pt-1">
+            {USE_MOCK && (
+              <Button
+                variant="cta"
+                size="lg"
+                fullWidth
+                onClick={handleQuickDemoAdmin}
+                isLoading={signingIn}
+              >
+                <ShieldCheck className="w-4 h-4" /> Vào nhanh Admin demo (1 click)
+              </Button>
+            )}
+            <Link to={ROUTES.LOGIN} className="block">
+              <Button variant={USE_MOCK ? 'secondary' : 'primary'} size="lg" fullWidth>
+                <LogIn className="w-4 h-4" /> Đăng nhập tài khoản Quản trị
+              </Button>
+            </Link>
+            <Link to={ROUTES.HOME} className="block">
+              <Button variant="ghost" size="sm" fullWidth>
+                <ArrowLeft className="w-4 h-4" /> Quay lại cửa hàng PetCare
+              </Button>
+            </Link>
+          </div>
+
+          {USE_MOCK && (
+            <p className="border-t border-surface-border pt-3 text-xs text-ink-muted">
+              Chế độ Mock Demo đang bật · Khi ghép Backend thật (<code className="font-mono">VITE_USE_MOCK=false</code>), hệ thống sẽ khóa chặt bắt buộc xác thực JWT quyền <strong className="text-ink">ADMIN</strong>.
+            </p>
+          )}
+        </Card>
+      </Container>
+    </div>
+  );
+}

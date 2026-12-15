@@ -17,6 +17,11 @@ export const ROUTES = {
   CAMPAIGN_COMBO: '/chien-dich/combo-spa-tiet-kiem',
   STAFF_CHECKIN: '/staff/check-in',
   ADMIN_DASHBOARD: '/admin',
+  ADMIN_ORDERS: '/admin/orders',
+  ADMIN_PRODUCTS: '/admin/products',
+  ADMIN_SERVICES: '/admin/services',
+  ADMIN_VOUCHERS: '/admin/vouchers',
+  ADMIN_MARKETING: '/admin/marketing',
 } as const;
 
 export const routeHelpers = {

@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
 const distDir = path.join(rootDir, 'dist');
-const siteUrl = (process.env.VITE_SITE_URL || 'https://petcare-o2o.vercel.app').replace(/\/$/, '');
+const siteUrl = (process.env.VITE_SITE_URL || 'https://fe-pet-care.vercel.app').replace(/\/$/, '');
 const today = new Date().toISOString().split('T')[0];
 
 function extractSlugs(filePath) {

@@ -7,9 +7,8 @@ import type {
   Product,
 } from '@common/types';
 import { apiRequest, USE_MOCK } from '@lib/apiClient';
+import { mockAdminStore } from '@mocks/adminStore.mock';
 import { MOCK_COMBOS } from '@mocks/combos.mock';
-import { MOCK_PRODUCTS } from '@mocks/products.mock';
-import { MOCK_SERVICES } from '@mocks/services.mock';
 
 const delay = (ms = 180) => new Promise((r) => setTimeout(r, ms));
 
@@ -24,7 +23,7 @@ export const catalogService = {
     }
 
     await delay();
-    let list = [...MOCK_PRODUCTS];
+    let list = [...mockAdminStore.getProducts()];
 
     if (query.search) {
       const q = query.search.toLowerCase().trim();
@@ -70,7 +69,7 @@ export const catalogService = {
       return apiRequest<Product>(API_ENDPOINTS.CATALOG.PRODUCT_BY_SLUG(slug));
     }
     await delay(120);
-    return MOCK_PRODUCTS.find((p) => p.slug === slug) ?? null;
+    return mockAdminStore.getProducts().find((p) => p.slug === slug) ?? null;
   },
 
   async getServices(): Promise<PetService[]> {
@@ -78,7 +77,7 @@ export const catalogService = {
       return apiRequest<PetService[]>(API_ENDPOINTS.CATALOG.SERVICES);
     }
     await delay(150);
-    return MOCK_SERVICES;
+    return mockAdminStore.getServices();
   },
 
   async getServiceBySlug(slug: string): Promise<PetService | null> {
@@ -86,7 +85,7 @@ export const catalogService = {
       return apiRequest<PetService>(API_ENDPOINTS.CATALOG.SERVICE_BY_SLUG(slug));
     }
     await delay(120);
-    return MOCK_SERVICES.find((s) => s.slug === slug) ?? null;
+    return mockAdminStore.getServices().find((s) => s.slug === slug) ?? null;
   },
 
   async getCombos(): Promise<ComboPackage[]> {
