@@ -10,9 +10,9 @@ export const MOCK_COMBOS: ComboPackage[] = [
     productId: 'prod_01',
     comboPrice: 499000,
     originalTotal: 585000,
-    badgeText: 'Tiết kiệm 15%',
-    badgeVariant: 'success',
-    imageUrl: '/images/shop-combo.jpg',
+    badgeText: 'Bán chạy',
+    badgeVariant: 'warning',
+    imageUrl: '/images/shop-combo.webp',
   },
   {
     id: 'combo_cat_indoor',
@@ -23,9 +23,7 @@ export const MOCK_COMBOS: ComboPackage[] = [
     productId: 'prod_02',
     comboPrice: 619000,
     originalTotal: 725000,
-    badgeText: 'Best Seller · -15%',
-    badgeVariant: 'success',
-    imageUrl: '/images/prod-cat-carrier.jpg',
+    imageUrl: '/images/prod-cat-carrier.webp',
   },
   {
     id: 'combo_vaccine_boost',
@@ -37,8 +35,8 @@ export const MOCK_COMBOS: ComboPackage[] = [
     comboPrice: 435000,
     originalTotal: 485000,
     badgeText: 'Bác sĩ khuyên dùng',
-    badgeVariant: 'dark',
-    imageUrl: 'https://images.unsplash.com/photo-1576201836106-db1758fd1c97?auto=format&fit=crop&w=640&q=75',
+    badgeVariant: 'primary',
+    imageUrl: '/images/srv-puppy-care.webp',
   },
   {
     id: 'combo_groom_herbal',
@@ -49,9 +47,7 @@ export const MOCK_COMBOS: ComboPackage[] = [
     productId: 'prod_03',
     comboPrice: 449000,
     originalTotal: 525000,
-    badgeText: 'Tiết kiệm 14%',
-    badgeVariant: 'success',
-    imageUrl: '/images/srv-grooming-korean.jpg',
+    imageUrl: '/images/srv-grooming-korean.webp',
   },
 ];
 

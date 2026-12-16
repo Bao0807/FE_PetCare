@@ -17,9 +17,8 @@ import {
 } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
-import { Button } from '@common/components';
 import { ROUTES } from '@common/constants';
-import { cn } from '@common/utils';
+import { cn, performLogoutCleanup } from '@common/utils';
 import { USE_MOCK } from '@lib/apiClient';
 import { adminService } from '@services/admin.service';
 import { useAuthStore } from '@stores/auth.store';
@@ -39,7 +38,6 @@ export function AdminLayout() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
-  const logout = useAuthStore((s) => s.logout);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
@@ -53,11 +51,11 @@ export function AdminLayout() {
   const handleResetDemo = async () => {
     adminService.resetMockDatabase();
     await queryClient.invalidateQueries();
-    toast.success('Đã khôi phục toàn bộ dữ liệu mẫu (360 đơn lịch sử, 44 sản phẩm, 10 dịch vụ, 3 voucher).');
+    toast.success('Đã khôi phục toàn bộ dữ liệu mẫu mặc định.');
   };
 
   const handleLogout = () => {
-    logout();
+    performLogoutCleanup(queryClient);
     toast.info('Đã đăng xuất tài khoản quản trị.');
     navigate(ROUTES.HOME);
   };
@@ -70,7 +68,7 @@ export function AdminLayout() {
             <PawPrint className="w-4 h-4" aria-hidden="true" />
           </span>
           <div className="min-w-0 leading-tight">
-            <div className="font-heading text-sm font-bold tracking-tight text-ink">PetCare Admin</div>
+            <div className="font-serif text-base font-semibold tracking-tight text-ink">PetCare Admin</div>
             <div className="text-[11px] font-medium text-ink-muted">Quản trị &amp; BI O2O</div>
           </div>
         </Link>
@@ -99,7 +97,7 @@ export function AdminLayout() {
                 cn(
                   'flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors cursor-pointer',
                   isActive
-                    ? 'bg-ink text-white font-semibold'
+                    ? 'bg-surface-subtle text-primary font-semibold'
                     : 'text-ink-body hover:bg-surface-subtle hover:text-ink'
                 )
               }
@@ -109,24 +107,6 @@ export function AdminLayout() {
             </NavLink>
           );
         })}
-
-        <div className="pt-5 px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-          Lối tắt nhanh
-        </div>
-        <Link
-          to={ROUTES.STAFF_CHECKIN}
-          className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-ink-body hover:bg-surface-subtle hover:text-ink transition-colors cursor-pointer"
-        >
-          <QrCode className="w-4 h-4 shrink-0" aria-hidden="true" />
-          <span>Check-in QR Quầy</span>
-        </Link>
-        <Link
-          to={ROUTES.HOME}
-          className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-ink-body hover:bg-surface-subtle hover:text-ink transition-colors cursor-pointer"
-        >
-          <ExternalLink className="w-4 h-4 shrink-0" aria-hidden="true" />
-          <span>Xem cửa hàng</span>
-        </Link>
       </nav>
 
       <div className="border-t border-surface-border p-3 space-y-2">
@@ -169,7 +149,7 @@ export function AdminLayout() {
       {drawerOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
-            className="fixed inset-0 bg-black/50 backdrop-blur-xs"
+            className="fixed inset-0 bg-black/50 backdrop-blur-sm"
             onClick={() => setDrawerOpen(false)}
             aria-hidden="true"
           />
@@ -192,7 +172,7 @@ export function AdminLayout() {
               <Menu className="w-5 h-5" />
             </button>
             <div className="min-w-0">
-              <div className="truncate font-heading text-base sm:text-lg font-bold tracking-tight text-ink">
+              <div className="truncate font-serif text-lg sm:text-xl font-semibold tracking-tight text-ink">
                 {activeNav.label}
               </div>
               <div className="hidden sm:block text-xs text-ink-muted">
@@ -202,15 +182,19 @@ export function AdminLayout() {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <Link to={ROUTES.STAFF_CHECKIN} className="hidden sm:block">
-              <Button variant="secondary" size="sm">
-                <QrCode className="w-4 h-4" /> Check-in QR
-              </Button>
+            <Link
+              to={ROUTES.STAFF_CHECKIN}
+              className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full border border-surface-strong bg-white px-3 sm:px-4 py-1.5 font-heading text-xs sm:text-sm font-semibold text-ink hover:border-ink hover:bg-surface-subtle active:scale-[0.98] transition-all duration-150"
+            >
+              <QrCode className="w-4 h-4" />
+              <span className="hidden sm:inline">Check-in QR</span>
+              <span className="sm:hidden">QR</span>
             </Link>
-            <Link to={ROUTES.HOME}>
-              <Button variant="primary" size="sm">
-                <ExternalLink className="w-3.5 h-3.5" /> Cửa hàng
-              </Button>
+            <Link
+              to={ROUTES.HOME}
+              className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full border border-surface-strong bg-white px-3.5 sm:px-4 py-1.5 font-heading text-xs sm:text-sm font-semibold text-ink hover:border-ink hover:bg-surface-subtle active:scale-[0.98] transition-all duration-150"
+            >
+              <ExternalLink className="w-3.5 h-3.5" /> Cửa hàng
             </Link>
           </div>
         </header>

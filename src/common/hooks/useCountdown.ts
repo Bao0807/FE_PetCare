@@ -8,6 +8,9 @@ interface CountdownParts {
 }
 
 function calcParts(targetMs: number): CountdownParts {
+  if (!Number.isFinite(targetMs)) {
+    return { hours: '00', minutes: '00', seconds: '00', expired: true };
+  }
   const diff = Math.max(0, targetMs - Date.now());
   const totalSec = Math.floor(diff / 1000);
   const h = Math.floor(totalSec / 3600);
@@ -27,9 +30,16 @@ export function useCountdown(targetIso: string): CountdownParts {
   const [parts, setParts] = useState<CountdownParts>(() => calcParts(targetMs));
 
   useEffect(() => {
-    setParts(calcParts(targetMs));
+    const initial = calcParts(targetMs);
+    setParts(initial);
+    if (initial.expired) return;
+
     const interval = window.setInterval(() => {
-      setParts(calcParts(targetMs));
+      const next = calcParts(targetMs);
+      setParts(next);
+      if (next.expired) {
+        window.clearInterval(interval);
+      }
     }, 1000);
     return () => window.clearInterval(interval);
   }, [targetMs]);

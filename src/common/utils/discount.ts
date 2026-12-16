@@ -1,4 +1,5 @@
-import type { CartItem, DeliveryMethod } from '@common/types';
+import type { CartItem, ComboPackage, DeliveryMethod } from '@common/types';
+import { MOCK_COMBOS } from '@mocks/combos.mock';
 
 export const STANDARD_SHIPPING_FEE = 25000;
 export const FREE_SHIPPING_THRESHOLD = 499000;
@@ -8,7 +9,9 @@ export interface CartTotals {
   productSubtotal: number;
   bookingSubtotal: number;
   subtotal: number;
+  comboSavings: number;
   crossSellSavings: number;
+  hasActiveCombo: boolean;
   shippingFee: number;
   voucherDiscount: number;
   finalTotal: number;
@@ -17,29 +20,78 @@ export interface CartTotals {
   isCrossSellOrder: boolean;
 }
 
+export function computeComboProductSavings(
+  combo: ComboPackage,
+  servicePrice: number,
+  productPrice: number
+): number {
+  const grossSavings = servicePrice + productPrice - combo.comboPrice;
+  const standardCrossSellSavings = Math.round(productPrice * CROSS_SELL_DISCOUNT_RATE);
+  return grossSavings > standardCrossSellSavings ? grossSavings : 0;
+}
+
 export function calculateCartTotals(
   items: CartItem[],
   deliveryMethod: DeliveryMethod,
-  voucherDiscount = 0
+  voucherDiscount = 0,
+  combos: ComboPackage[] = MOCK_COMBOS
 ): CartTotals {
   let productSubtotal = 0;
   let bookingSubtotal = 0;
+  const bookingsByServiceId = new Map<string, number[]>();
 
   for (const item of items) {
     if (item.kind === 'PRODUCT') {
       productSubtotal += item.unitPrice * item.quantity;
     } else {
       bookingSubtotal += item.unitPrice;
+      const queue = bookingsByServiceId.get(item.serviceId) ?? [];
+      queue.push(item.unitPrice);
+      bookingsByServiceId.set(item.serviceId, queue);
     }
   }
 
-  const hasBooking = bookingSubtotal > 0;
-  const hasProduct = productSubtotal > 0;
+  const hasBooking = items.some((i) => i.kind === 'BOOKING');
+  const hasProduct = items.some((i) => i.kind === 'PRODUCT');
   const isCrossSellOrder = hasBooking && hasProduct;
 
-  const crossSellSavings = isCrossSellOrder
-    ? Math.round(productSubtotal * CROSS_SELL_DISCOUNT_RATE)
+  let comboSavings = 0;
+  let regularCrossSellProductSubtotal = 0;
+
+  for (const item of items) {
+    if (item.kind !== 'PRODUCT') continue;
+
+    const matchedCombo = item.comboId
+      ? combos.find((c) => c.id === item.comboId && c.productId === item.productId)
+      : undefined;
+    const serviceQueue = matchedCombo ? bookingsByServiceId.get(matchedCombo.serviceId) : undefined;
+
+    if (matchedCombo && serviceQueue && serviceQueue.length > 0) {
+      let remainingItemQty = item.quantity;
+      while (remainingItemQty > 0 && serviceQueue.length > 0) {
+        const srvPrice = serviceQueue.shift()!;
+        const pairComboSavings = computeComboProductSavings(matchedCombo, srvPrice, item.unitPrice);
+        if (pairComboSavings > 0) {
+          comboSavings += pairComboSavings;
+        } else {
+          regularCrossSellProductSubtotal += item.unitPrice;
+        }
+        remainingItemQty -= 1;
+      }
+      if (remainingItemQty > 0) {
+        regularCrossSellProductSubtotal += remainingItemQty * item.unitPrice;
+      }
+    } else {
+      regularCrossSellProductSubtotal += item.unitPrice * item.quantity;
+    }
+  }
+
+  const regularCrossSellSavings = isCrossSellOrder
+    ? Math.round(regularCrossSellProductSubtotal * CROSS_SELL_DISCOUNT_RATE)
     : 0;
+
+  const crossSellSavings = comboSavings + regularCrossSellSavings;
+  const hasActiveCombo = comboSavings > 0;
 
   const subtotal = productSubtotal + bookingSubtotal;
   const shippingFee =
@@ -54,7 +106,9 @@ export function calculateCartTotals(
     productSubtotal,
     bookingSubtotal,
     subtotal,
+    comboSavings,
     crossSellSavings,
+    hasActiveCombo,
     shippingFee,
     voucherDiscount: safeVoucher,
     finalTotal,

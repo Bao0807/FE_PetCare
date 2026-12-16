@@ -22,16 +22,11 @@ const TIER_COLORS = ['#D4D4D8', '#71717A', '#1A73E8', '#111111'];
 export function ClvSegmentChart({ data, avgClv }: ClvSegmentChartProps) {
   return (
     <Card className="space-y-4 flex flex-col justify-between">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <h2 className="font-heading text-base font-bold text-ink">
-            Giá trị Vòng đời Khách hàng (CLV)
-          </h2>
-          <p className="text-xs text-ink-muted">
-            Phân tích mức chi tiêu trọn đời theo tần suất quay lại đặt lịch &amp; mua phụ kiện.
-          </p>
-        </div>
-        <span className="rounded-md bg-ink px-2.5 py-0.5 text-xs font-semibold text-white">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-serif text-lg font-semibold tracking-tight text-ink">
+          Giá trị Vòng đời Khách hàng (CLV)
+        </h2>
+        <span className="rounded-md border border-surface-border bg-white px-2.5 py-0.5 text-xs font-semibold text-ink">
           CLV TB: {formatCurrency(avgClv)}
         </span>
       </div>

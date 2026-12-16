@@ -24,12 +24,15 @@ export function formatDateTimeVi(isoString: string): string {
   }).format(date);
 }
 
-export function getTodayIsoDate(): string {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, '0');
-  const d = String(now.getDate()).padStart(2, '0');
+export function toLocalIsoDate(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
   return `${y}-${m}-${d}`;
+}
+
+export function getTodayIsoDate(): string {
+  return toLocalIsoDate(new Date());
 }
 
 export function getNextDays(count = 7): Array<{ iso: string; dayLabel: string; dateLabel: string }> {
@@ -40,7 +43,7 @@ export function getNextDays(count = 7): Array<{ iso: string; dayLabel: string; d
   for (let i = 0; i < count; i += 1) {
     const d = new Date(base);
     d.setDate(base.getDate() + i);
-    const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const iso = toLocalIsoDate(d);
     result.push({
       iso,
       dayLabel: i === 0 ? 'Hôm nay' : days[d.getDay()],

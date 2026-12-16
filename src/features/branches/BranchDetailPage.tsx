@@ -3,7 +3,6 @@ import { CalendarCheck, Clock, ExternalLink, MapPin, Phone } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom';
 import {
   Breadcrumb,
-  Button,
   Card,
   Container,
   EmptyState,
@@ -14,6 +13,7 @@ import {
   Skeleton,
   buildLocalBusinessJsonLd,
 } from '@common/components';
+import { buttonVariants } from '@common/components/ui/Button';
 import { ROUTES, routeHelpers } from '@common/constants';
 import { buildGoogleMapsDirectionsUrl } from '@common/utils';
 import { branchService } from '@services/branch.service';
@@ -41,7 +41,11 @@ export default function BranchDetailPage() {
         <EmptyState
           title="Không tìm thấy chi nhánh"
           description="Vui lòng xem danh sách các chi nhánh đang hoạt động của PetCare."
-          action={<Link to={ROUTES.BRANCHES}><Button variant="primary">Xem tất cả chi nhánh</Button></Link>}
+          action={
+            <Link to={ROUTES.BRANCHES} className={buttonVariants({ variant: 'secondary' })}>
+              Xem tất cả chi nhánh
+            </Link>
+          }
         />
       </Container>
     );
@@ -71,7 +75,7 @@ export default function BranchDetailPage() {
             />
           </div>
           <div className="space-y-4 lg:col-span-7">
-            <h1 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight text-ink">{branch.name}</h1>
+            <h1 className="font-serif text-2xl sm:text-4xl font-semibold tracking-tight text-ink">{branch.name}</h1>
             <RatingStars rating={branch.ratingAvg} count={branch.reviewCount} />
             <div className="space-y-2 text-sm text-ink-body">
               <p className="flex items-start gap-2"><MapPin className="w-4 h-4 text-ink-muted mt-0.5 shrink-0" /> {branch.address}</p>
@@ -79,22 +83,26 @@ export default function BranchDetailPage() {
               <p className="flex items-center gap-2"><Clock className="w-4 h-4 text-ink-muted shrink-0" /> Giờ mở cửa: {branch.openHours}</p>
             </div>
             <div className="flex flex-wrap gap-3 pt-2">
-              <Link to={routeHelpers.bookingWithBranch(branch.id)}>
-                <Button variant="cta" size="lg">
-                  <CalendarCheck className="w-4 h-4" /> Đặt lịch tại chi nhánh này
-                </Button>
+              <Link
+                to={routeHelpers.bookingWithBranch(branch.id)}
+                className={buttonVariants({ variant: 'cta', size: 'lg' })}
+              >
+                <CalendarCheck className="w-4 h-4" /> Đặt lịch tại chi nhánh này
               </Link>
-              <a href={buildGoogleMapsDirectionsUrl(branch.lat, branch.lng)} target="_blank" rel="noreferrer">
-                <Button variant="secondary" size="lg">
-                  Chỉ đường Google Maps <ExternalLink className="w-4 h-4" />
-                </Button>
+              <a
+                href={buildGoogleMapsDirectionsUrl(branch.lat, branch.lng)}
+                target="_blank"
+                rel="noreferrer"
+                className={buttonVariants({ variant: 'secondary', size: 'lg' })}
+              >
+                Chỉ đường Google Maps <ExternalLink className="w-4 h-4" />
               </a>
             </div>
           </div>
         </Card>
 
         <section className="space-y-4">
-          <h2 className="font-heading text-xl font-bold tracking-tight text-ink">
+          <h2 className="font-serif text-2xl font-semibold tracking-tight text-ink">
             Dịch vụ có sẵn tại {branch.district}
           </h2>
           <div className="grid gap-6 md:grid-cols-3">

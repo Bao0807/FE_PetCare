@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { ArrowLeft, LogIn, ShieldAlert, ShieldCheck } from 'lucide-react';
-import { Link, Outlet } from 'react-router-dom';
+import { Link, Outlet, useLocation } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Button, Card, Container, SeoHead } from '@common/components';
+import { buttonVariants } from '@common/components/ui/Button';
 import { ROUTES } from '@common/constants';
 import { USE_MOCK } from '@lib/apiClient';
 import { authService } from '@services/auth.service';
@@ -11,6 +12,7 @@ import { useAuthStore } from '@stores/auth.store';
 export function AdminGuard() {
   const user = useAuthStore((s) => s.user);
   const setAuth = useAuthStore((s) => s.setAuth);
+  const location = useLocation();
   const [signingIn, setSigningIn] = useState(false);
 
   if (user?.role === 'ADMIN') {
@@ -26,10 +28,14 @@ export function AdminGuard() {
       });
       setAuth(res.user, res.accessToken);
       toast.success('Đã vào nhanh bằng tài khoản Quản trị viên demo!');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Không thể đăng nhập tài khoản Quản trị.');
     } finally {
       setSigningIn(false);
     }
   };
+
+  const loginUrl = `${ROUTES.LOGIN}?redirect=${encodeURIComponent(`${location.pathname}${location.search}`)}`;
 
   return (
     <div className="min-h-screen bg-surface-subtle flex items-center justify-center p-4">
@@ -44,7 +50,7 @@ export function AdminGuard() {
             <ShieldAlert className="w-6 h-6" aria-hidden="true" />
           </div>
           <div className="space-y-1.5">
-            <h1 className="font-heading text-xl font-bold tracking-tight text-ink">
+            <h1 className="font-serif text-2xl font-semibold tracking-tight text-ink">
               Khu vực Quản trị Hệ thống
             </h1>
             <p className="text-sm text-ink-muted leading-relaxed">
@@ -66,15 +72,21 @@ export function AdminGuard() {
                 <ShieldCheck className="w-4 h-4" /> Vào nhanh Admin demo (1 click)
               </Button>
             )}
-            <Link to={ROUTES.LOGIN} className="block">
-              <Button variant={USE_MOCK ? 'secondary' : 'primary'} size="lg" fullWidth>
-                <LogIn className="w-4 h-4" /> Đăng nhập tài khoản Quản trị
-              </Button>
+            <Link
+              to={loginUrl}
+              className={buttonVariants({
+                variant: USE_MOCK ? 'secondary' : 'primary',
+                size: 'lg',
+                fullWidth: true,
+              })}
+            >
+              <LogIn className="w-4 h-4" /> Đăng nhập tài khoản Quản trị
             </Link>
-            <Link to={ROUTES.HOME} className="block">
-              <Button variant="ghost" size="sm" fullWidth>
-                <ArrowLeft className="w-4 h-4" /> Quay lại cửa hàng PetCare
-              </Button>
+            <Link
+              to={ROUTES.HOME}
+              className="inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-full px-4 py-1.5 font-heading text-xs sm:text-sm font-semibold text-ink-muted hover:bg-surface-subtle hover:text-ink transition-colors"
+            >
+              <ArrowLeft className="w-4 h-4" /> Quay lại cửa hàng PetCare
             </Link>
           </div>
 

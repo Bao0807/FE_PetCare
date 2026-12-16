@@ -20,17 +20,40 @@ const SERVICE_CATEGORIES: Array<{ value: ServiceCategory; label: string }> = [
   { value: 'HOTEL', label: 'Khách sạn thú cưng' },
 ];
 
-const serviceSchema = z.object({
-  name: z.string().min(4, 'Tên dịch vụ tối thiểu 4 ký tự'),
-  category: z.enum(['SPA', 'GROOMING', 'VET_CHECKUP', 'VACCINATION', 'HOTEL']),
-  petType: z.enum(['DOG', 'CAT', 'ALL']),
-  durationMinutes: z.coerce.number().min(15, 'Thời lượng tối thiểu 15 phút'),
-  price: z.coerce.number().min(10000, 'Giá dịch vụ phải >= 10.000₫'),
-  originalPrice: z.coerce.number().optional(),
-  imageUrl: z.string().min(1, 'Vui lòng nhập đường dẫn ảnh'),
-  shortDescription: z.string().min(6, 'Nhập mô tả ngắn'),
-  description: z.string().min(10, 'Nhập mô tả chi tiết'),
-});
+const serviceSchema = z
+  .object({
+    name: z.string().trim().min(4, 'Tên dịch vụ tối thiểu 4 ký tự'),
+    category: z.enum(['SPA', 'GROOMING', 'VET_CHECKUP', 'VACCINATION', 'HOTEL']),
+    petType: z.enum(['DOG', 'CAT', 'ALL']),
+    durationMinutes: z.coerce
+      .number({ invalid_type_error: 'Thời lượng không hợp lệ' })
+      .int('Thời lượng phải là số nguyên')
+      .min(15, 'Thời lượng tối thiểu 15 phút'),
+    price: z.coerce
+      .number({ invalid_type_error: 'Giá dịch vụ không hợp lệ' })
+      .int('Giá dịch vụ phải là số nguyên')
+      .min(10000, 'Giá dịch vụ phải >= 10.000₫'),
+    originalPrice: z.preprocess(
+      (val) => (val === '' || val === null || val === undefined || Number(val) === 0 ? undefined : Number(val)),
+      z
+        .number({ invalid_type_error: 'Giá niêm yết gốc không hợp lệ' })
+        .int('Giá niêm yết gốc phải là số nguyên')
+        .min(10000, 'Giá niêm yết gốc phải >= 10.000₫')
+        .optional()
+    ),
+    imageUrl: z.string().trim().min(1, 'Vui lòng nhập đường dẫn ảnh'),
+    shortDescription: z.string().trim().min(6, 'Nhập mô tả ngắn'),
+    description: z.string().trim().min(10, 'Nhập mô tả chi tiết'),
+  })
+  .superRefine((data, ctx) => {
+    if (data.originalPrice !== undefined && data.originalPrice <= data.price) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['originalPrice'],
+        message: 'Giá niêm yết gốc phải lớn hơn giá dịch vụ (hoặc để 0 / trống)',
+      });
+    }
+  });
 
 type ServiceFormValues = z.infer<typeof serviceSchema>;
 
@@ -78,6 +101,7 @@ export default function AdminServicesPage() {
       toast.success('Đã xóa dịch vụ khỏi danh mục.');
       setDeleteTarget(null);
     },
+    onError: (err) => toast.error(err instanceof Error ? err.message : 'Không thể xóa dịch vụ.'),
   });
 
   const openCreateModal = () => {
@@ -90,7 +114,7 @@ export default function AdminServicesPage() {
       durationMinutes: 60,
       price: 250000,
       originalPrice: 300000,
-      imageUrl: '/images/srv-grooming-korean.jpg',
+      imageUrl: '/images/srv-grooming-korean.webp',
       shortDescription: '',
       description: '',
     });
@@ -127,20 +151,24 @@ export default function AdminServicesPage() {
       toast.error('Vui lòng chọn ít nhất 1 chi nhánh cung cấp dịch vụ này.');
       return;
     }
-    const payload: ServiceUpsertPayload = {
-      ...values,
-      originalPrice: values.originalPrice && values.originalPrice > values.price ? values.originalPrice : undefined,
-      branchIds: selectedBranchIds,
-    };
-    if (editing) {
-      await adminService.updateService(editing.id, payload);
-      toast.success(`Đã cập nhật dịch vụ "${payload.name}"`);
-    } else {
-      await adminService.createService(payload);
-      toast.success(`Đã thêm dịch vụ "${payload.name}" lên hệ thống đặt lịch`);
+    try {
+      const payload: ServiceUpsertPayload = {
+        ...values,
+        originalPrice: values.originalPrice && values.originalPrice > values.price ? values.originalPrice : undefined,
+        branchIds: selectedBranchIds,
+      };
+      if (editing) {
+        await adminService.updateService(editing.id, payload);
+        toast.success(`Đã cập nhật dịch vụ "${payload.name}"`);
+      } else {
+        await adminService.createService(payload);
+        toast.success(`Đã thêm dịch vụ "${payload.name}" lên hệ thống đặt lịch`);
+      }
+      await invalidateAll();
+      setModalOpen(false);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Không thể lưu dịch vụ.');
     }
-    await invalidateAll();
-    setModalOpen(false);
   };
 
   const filtered =
@@ -154,22 +182,30 @@ export default function AdminServicesPage() {
 
       <Card className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2">
-          <Button
-            size="sm"
-            variant={categoryFilter === 'ALL' ? 'primary' : 'secondary'}
+          <button
+            type="button"
             onClick={() => setCategoryFilter('ALL')}
+            className={
+              categoryFilter === 'ALL'
+                ? 'inline-flex min-h-9 items-center justify-center rounded-full border border-primary bg-white px-4 py-1.5 font-heading text-xs sm:text-sm font-semibold text-primary ring-1 ring-primary shadow-sm transition-all duration-150 cursor-pointer active:scale-[0.98]'
+                : 'inline-flex min-h-9 items-center justify-center rounded-full border border-surface-strong bg-white px-4 py-1.5 font-heading text-xs sm:text-sm font-semibold text-ink hover:border-primary hover:text-primary transition-all duration-150 cursor-pointer active:scale-[0.98]'
+            }
           >
             Tất cả ({services.length})
-          </Button>
+          </button>
           {SERVICE_CATEGORIES.map((c) => (
-            <Button
+            <button
               key={c.value}
-              size="sm"
-              variant={categoryFilter === c.value ? 'primary' : 'secondary'}
+              type="button"
               onClick={() => setCategoryFilter(c.value)}
+              className={
+                categoryFilter === c.value
+                  ? 'inline-flex min-h-9 items-center justify-center rounded-full border border-primary bg-white px-4 py-1.5 font-heading text-xs sm:text-sm font-semibold text-primary ring-1 ring-primary shadow-sm transition-all duration-150 cursor-pointer active:scale-[0.98]'
+                  : 'inline-flex min-h-9 items-center justify-center rounded-full border border-surface-strong bg-white px-4 py-1.5 font-heading text-xs sm:text-sm font-semibold text-ink hover:border-primary hover:text-primary transition-all duration-150 cursor-pointer active:scale-[0.98]'
+              }
             >
               {c.label}
-            </Button>
+            </button>
           ))}
         </div>
         <Button variant="cta" onClick={openCreateModal}>
@@ -199,22 +235,22 @@ export default function AdminServicesPage() {
                   />
                   <div className="min-w-0 flex-1 space-y-1.5">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <Badge variant="dark">
+                      <Badge variant="neutral">
                         {SERVICE_CATEGORIES.find((c) => c.value === srv.category)?.label ?? srv.category}
                       </Badge>
-                      <Badge variant="neutral">
-                        <Clock className="w-3 h-3" /> {srv.durationMinutes} phút
+                      <Badge variant="neutral" className="rounded-full text-ink">
+                        <Clock className="w-3 h-3 text-ink-muted" /> {srv.durationMinutes} phút
                       </Badge>
                       <Badge variant="neutral">
                         {srv.petType === 'DOG' ? 'Cho Chó' : srv.petType === 'CAT' ? 'Cho Mèo' : 'Chó & Mèo'}
                       </Badge>
                     </div>
-                    <h2 className="font-heading text-sm sm:text-base font-bold text-ink">{srv.name}</h2>
+                    <h2 className="font-serif text-base sm:text-[17px] font-semibold leading-snug text-ink">{srv.name}</h2>
                     <div className="flex items-baseline gap-2">
                       <span className="font-heading text-base font-bold text-ink">
                         {formatCurrency(srv.price)}
                       </span>
-                      {srv.originalPrice && srv.originalPrice > srv.price && (
+                      {srv.originalPrice !== undefined && srv.originalPrice > srv.price && (
                         <span className="text-xs text-ink-muted line-through">
                           {formatCurrency(srv.originalPrice)}
                         </span>
@@ -223,7 +259,7 @@ export default function AdminServicesPage() {
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-surface-border pt-3">
+                <div className="flex flex-col gap-3 border-t border-surface-border pt-3">
                   <div className="flex flex-wrap items-center gap-1.5 text-xs text-ink-muted">
                     <MapPin className="w-3.5 h-3.5 text-ink shrink-0" />
                     {activeBranches.length > 0 ? (
@@ -236,10 +272,10 @@ export default function AdminServicesPage() {
                         </span>
                       ))
                     ) : (
-                      <span className="text-amber-600 font-medium">Chưa gán chi nhánh</span>
+                      <span className="text-amber-700 font-medium">Chưa gán chi nhánh</span>
                     )}
                   </div>
-                  <div className="flex items-center gap-1.5 shrink-0">
+                  <div className="flex items-center justify-end gap-1.5">
                     <Button variant="secondary" size="sm" onClick={() => openEditModal(srv)}>
                       <Pencil className="w-3.5 h-3.5" /> Sửa
                     </Button>

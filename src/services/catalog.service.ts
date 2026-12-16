@@ -46,6 +46,9 @@ export const catalogService = {
     if (typeof query.maxPrice === 'number') {
       list = list.filter((p) => p.price <= query.maxPrice!);
     }
+    if (query.isFlashSale) {
+      list = list.filter((p) => Boolean(p.isFlashSale));
+    }
 
     if (query.sortBy === 'price_asc') list.sort((a, b) => a.price - b.price);
     if (query.sortBy === 'price_desc') list.sort((a, b) => b.price - a.price);

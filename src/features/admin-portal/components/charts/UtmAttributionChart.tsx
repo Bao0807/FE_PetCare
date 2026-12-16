@@ -25,16 +25,9 @@ export function UtmAttributionChart({
 }: UtmAttributionChartProps) {
   return (
     <Card className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <h2 className="font-heading text-base font-bold text-ink">
-            Hiệu quả Kênh Tiếp thị số (UTM &amp; Affiliate Attribution)
-          </h2>
-          <p className="text-xs text-ink-muted">
-            Bấm vào từng thanh kênh để lọc chéo (Cross-filter) doanh thu, Heatmap và CLV theo nguồn traffic.
-          </p>
-        </div>
-      </div>
+      <h2 className="font-serif text-lg font-semibold tracking-tight text-ink">
+        Hiệu quả Kênh Tiếp thị số (UTM &amp; Affiliate)
+      </h2>
 
       <div className="h-64 w-full">
         <ResponsiveContainer width="100%" height="100%">

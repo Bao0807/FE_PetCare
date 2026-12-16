@@ -26,7 +26,7 @@ function writeJson<T>(key: string, value: T): void {
 export const mockAdminStore = {
   getProducts(): Product[] {
     const stored = readJson<Product[]>(STORAGE_KEYS.MOCK_PRODUCTS);
-    if (stored && Array.isArray(stored) && stored.length > 0) return stored;
+    if (stored !== null && Array.isArray(stored)) return stored;
     return MOCK_PRODUCTS.map((p) => ({ ...p }));
   },
 
@@ -36,7 +36,7 @@ export const mockAdminStore = {
 
   getServices(): PetService[] {
     const stored = readJson<PetService[]>(STORAGE_KEYS.MOCK_SERVICES);
-    if (stored && Array.isArray(stored) && stored.length > 0) return stored;
+    if (stored !== null && Array.isArray(stored)) return stored;
     return MOCK_SERVICES.map((s) => ({ ...s }));
   },
 
@@ -46,7 +46,7 @@ export const mockAdminStore = {
 
   getBranches(): Branch[] {
     const stored = readJson<Branch[]>(STORAGE_KEYS.MOCK_BRANCHES);
-    if (stored && Array.isArray(stored) && stored.length > 0) return stored;
+    if (stored !== null && Array.isArray(stored)) return stored;
     return MOCK_BRANCHES.map((b) => ({
       ...b,
       servicesAvailable: [...b.servicesAvailable],
@@ -135,5 +135,20 @@ export const mockAdminStore = {
     localStorage.removeItem(STORAGE_KEYS.MOCK_BRANCHES);
     localStorage.removeItem(STORAGE_KEYS.MOCK_VOUCHERS);
     localStorage.removeItem(STORAGE_KEYS.MOCK_ADMIN_SEEDED);
+    localStorage.removeItem(STORAGE_KEYS.MOCK_ORDERS);
+    localStorage.removeItem(STORAGE_KEYS.MOCK_EVENTS);
+    localStorage.removeItem(STORAGE_KEYS.MOCK_NOTIFICATIONS);
+    try {
+      const keysToRemove: string[] = [];
+      for (let i = 0; i < localStorage.length; i += 1) {
+        const key = localStorage.key(i);
+        if (key && key.startsWith(`${STORAGE_KEYS.MOCK_NOTIFICATIONS}_`)) {
+          keysToRemove.push(key);
+        }
+      }
+      keysToRemove.forEach((k) => localStorage.removeItem(k));
+    } catch {
+      // Ignore storage access errors
+    }
   },
 };

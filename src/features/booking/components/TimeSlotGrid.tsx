@@ -31,11 +31,11 @@ export function TimeSlotGrid({ slots, loading, selectedSlotId, onSelect }: TimeS
             disabled={!slot.available}
             onClick={() => onSelect(slot)}
             className={cn(
-              'min-w-0 flex flex-col items-start rounded-xl border p-3 text-left transition-colors duration-200',
+              'min-w-0 flex flex-col items-start rounded-xl border p-3 text-left transition-all duration-150',
               isSelected
-                ? 'border-ink bg-ink text-white cursor-pointer'
+                ? 'border-primary bg-white text-primary ring-1 ring-primary shadow-sm cursor-pointer active:scale-[0.98]'
                 : slot.available
-                  ? 'border-surface-border bg-white text-ink hover:border-ink cursor-pointer'
+                  ? 'border-surface-border bg-white text-ink hover:border-primary cursor-pointer active:scale-[0.98]'
                   : 'border-surface-border bg-surface-subtle text-zinc-400 cursor-not-allowed'
             )}
           >
@@ -49,15 +49,17 @@ export function TimeSlotGrid({ slots, loading, selectedSlotId, onSelect }: TimeS
                 !slot.available
                   ? 'text-zinc-400'
                   : remaining <= 1
-                    ? isSelected
-                      ? 'text-red-400 font-semibold'
-                      : 'text-red-600 font-semibold'
+                    ? 'text-red-600 font-semibold'
                     : isSelected
-                      ? 'text-zinc-300'
+                      ? 'text-primary/80'
                       : 'text-ink-muted'
               )}
             >
-              {slot.available ? `Còn ${remaining}/${slot.capacity} chỗ` : 'Hết chỗ'}
+              {slot.available
+                ? `Còn ${remaining}/${slot.capacity} chỗ`
+                : slot.isPast
+                  ? 'Đã qua giờ'
+                  : 'Hết chỗ'}
             </span>
           </button>
         );

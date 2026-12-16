@@ -17,8 +17,10 @@ import {
   Skeleton,
   buildProductJsonLd,
 } from '@common/components';
+import { buttonVariants } from '@common/components/ui/Button';
 import { EVENT_NAMES, ROUTES } from '@common/constants';
 import { useTrackEvent } from '@common/hooks';
+import type { ProductCartItem } from '@common/types';
 import { catalogService } from '@services/catalog.service';
 import { useCartStore } from '@stores/cart.store';
 import { ProductExtraSections } from './components/ProductExtraSections';
@@ -27,8 +29,13 @@ export default function ProductDetailPage() {
   const { slug = '' } = useParams();
   const navigate = useNavigate();
   const [quantity, setQuantity] = useState(1);
+  const items = useCartStore((s) => s.items);
   const addProduct = useCartStore((s) => s.addProduct);
   const track = useTrackEvent();
+
+  useEffect(() => {
+    setQuantity(1);
+  }, [slug]);
 
   const { data: product, isLoading } = useQuery({
     queryKey: ['product', slug],
@@ -68,11 +75,20 @@ export default function ProductDetailPage() {
         <EmptyState
           title="Không tìm thấy sản phẩm"
           description="Sản phẩm có thể đã ngừng kinh doanh hoặc đường dẫn không chính xác."
-          action={<Link to={ROUTES.PRODUCTS}><Button variant="primary">Quay lại cửa hàng</Button></Link>}
+          action={
+            <Link to={ROUTES.PRODUCTS} className={buttonVariants({ variant: 'secondary' })}>
+              Quay lại cửa hàng
+            </Link>
+          }
         />
       </Container>
     );
   }
+
+  const inCartQty = items
+    .filter((i): i is ProductCartItem => i.kind === 'PRODUCT' && i.productId === product.id)
+    .reduce((sum, i) => sum + i.quantity, 0);
+  const remainingStock = Math.max(0, product.stock - inCartQty);
 
   const candidates = (relatedData?.items ?? []).filter((item) => item.id !== product.id);
   const scoredCandidates = [...candidates].sort((a, b) => {
@@ -85,27 +101,39 @@ export default function ProductDetailPage() {
   const relatedProducts = scoredCandidates.slice(0, 4);
 
   const handleAdd = (goToBooking = false) => {
-    addProduct({
-      productId: product.id,
-      slug: product.slug,
-      name: product.name,
-      imageUrl: product.imageUrl,
-      unitPrice: product.price,
-      quantity,
-      isCrossSell: goToBooking,
-    });
+    if (product.stock <= 0 || remainingStock <= 0) {
+      toast.error(
+        inCartQty > 0
+          ? `Bạn đã thêm tối đa ${product.stock} sản phẩm hiện có trong kho vào giỏ hàng.`
+          : 'Sản phẩm hiện đang tạm hết hàng.'
+      );
+      return;
+    }
+    const addedQty = Math.min(quantity, remainingStock);
+    addProduct(
+      {
+        productId: product.id,
+        slug: product.slug,
+        name: product.name,
+        imageUrl: product.imageUrl,
+        unitPrice: product.price,
+        quantity: addedQty,
+        isCrossSell: goToBooking,
+      },
+      product.stock
+    );
     track({
       eventName: goToBooking ? EVENT_NAMES.CLICK_CROSS_SELL : EVENT_NAMES.ADD_TO_CART,
       entityType: 'PRODUCT',
       entityId: product.id,
-      value: product.price * quantity,
-      metadata: { quantity, goToBooking },
+      value: product.price * addedQty,
+      metadata: { quantity: addedQty, goToBooking },
     });
     if (goToBooking) {
       toast.success('Đã thêm sản phẩm vào giỏ — chọn khung giờ Spa để nhận giảm 10%!');
       navigate(ROUTES.BOOKING);
     } else {
-      toast.success(`Đã thêm ${quantity} sản phẩm vào giỏ hàng`, {
+      toast.success(`Đã thêm ${addedQty} sản phẩm vào giỏ hàng`, {
         action: {
           label: 'Xem giỏ',
           onClick: () => navigate(ROUTES.CART),
@@ -143,17 +171,20 @@ export default function ProductDetailPage() {
           </div>
           <div className="space-y-4 lg:col-span-7">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="dark">{product.brand}</Badge>
+              <Badge variant="neutral">{product.brand}</Badge>
               <Badge variant="neutral">SKU: {product.sku}</Badge>
               {product.stock <= 0 ? (
                 <Badge variant="danger">Tạm hết hàng</Badge>
               ) : product.stock <= 5 ? (
                 <Badge variant="warning">Chỉ còn {product.stock} sản phẩm</Badge>
               ) : (
-                <Badge variant="success">Còn {product.stock} sản phẩm</Badge>
+                <span className="inline-flex items-center gap-1.5 rounded-md border border-surface-border bg-white px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-700" aria-hidden="true" />
+                  Còn {product.stock} sản phẩm
+                </span>
               )}
             </div>
-            <h1 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight text-ink">{product.name}</h1>
+            <h1 className="font-serif text-2xl sm:text-4xl font-semibold tracking-tight leading-tight text-ink">{product.name}</h1>
             <RatingStars rating={product.ratingAvg} count={product.reviewCount} />
             <PriceDisplay price={product.price} originalPrice={product.originalPrice} size="lg" />
             <p className="text-sm sm:text-base text-ink-body leading-relaxed">{product.description}</p>
@@ -169,15 +200,33 @@ export default function ProductDetailPage() {
               <div className="inline-flex items-center rounded-full border border-surface-strong bg-white px-1">
                 <button type="button" onClick={() => setQuantity((q) => Math.max(1, q - 1))} aria-label="Giảm số lượng" className="h-10 w-9 font-semibold cursor-pointer">-</button>
                 <span className="w-9 text-center text-sm font-semibold">{quantity}</span>
-                <button type="button" onClick={() => setQuantity((q) => Math.min(Math.max(1, product.stock), q + 1))} disabled={product.stock <= 0} aria-label="Tăng số lượng" className="h-10 w-9 font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">+</button>
+                <button
+                  type="button"
+                  onClick={() => setQuantity((q) => Math.min(Math.max(1, remainingStock), q + 1))}
+                  disabled={product.stock <= 0 || quantity >= remainingStock}
+                  aria-label="Tăng số lượng"
+                  className="h-10 w-9 font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  +
+                </button>
               </div>
-              <Button variant="cta" size="lg" onClick={() => handleAdd(false)} disabled={product.stock <= 0}>
-                <ShoppingCart className="w-4 h-4" /> {product.stock > 0 ? 'Thêm vào giỏ hàng' : 'Tạm hết hàng'}
+              <Button variant="cta" size="lg" onClick={() => handleAdd(false)} disabled={product.stock <= 0 || remainingStock <= 0}>
+                <ShoppingCart className="w-4 h-4" />
+                {product.stock <= 0
+                  ? 'Tạm hết hàng'
+                  : remainingStock <= 0
+                    ? `Đã đạt tối đa trong giỏ (${product.stock})`
+                    : 'Thêm vào giỏ hàng'}
               </Button>
-              <Button variant="secondary" size="lg" onClick={() => handleAdd(true)} disabled={product.stock <= 0}>
+              <Button variant="secondary" size="lg" onClick={() => handleAdd(true)} disabled={product.stock <= 0 || remainingStock <= 0}>
                 <CalendarCheck className="w-4 h-4" /> Đặt lịch kèm sản phẩm
               </Button>
             </div>
+            {inCartQty > 0 && product.stock > 0 && (
+              <p className="text-xs text-ink-muted">
+                Giỏ hàng hiện có <strong className="text-ink">{inCartQty}</strong> sản phẩm này (tồn kho khả dụng: {product.stock}).
+              </p>
+            )}
           </div>
         </Card>
 

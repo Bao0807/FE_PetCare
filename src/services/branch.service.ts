@@ -29,6 +29,8 @@ export const branchService = {
       return apiRequest<TimeSlot[]>(`${API_ENDPOINTS.BRANCHES.SLOTS(branchId)}?${params.toString()}`);
     }
     await delay(180);
-    return buildMockTimeSlots(branchId, dateIso);
+    const branch = mockAdminStore.getBranches().find((b) => b.id === branchId);
+    const allOrders = mockAdminStore.getAllOrders();
+    return buildMockTimeSlots(branchId, dateIso, allOrders, branch?.name);
   },
 };

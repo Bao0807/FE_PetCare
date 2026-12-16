@@ -32,15 +32,10 @@ export function RevenueTrendChart({
 }: RevenueTrendChartProps) {
   return (
     <Card className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <h2 className="font-heading text-base font-bold text-ink">
-            Xu hướng Doanh thu &amp; Số lượng Đơn hàng
-          </h2>
-          <p className="text-xs text-ink-muted">
-            Bấm trực tiếp vào cột tháng để lọc chéo (Cross-filter) toàn bộ Dashboard.
-          </p>
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-serif text-lg font-semibold tracking-tight text-ink">
+          Xu hướng Doanh thu &amp; Số lượng Đơn hàng
+        </h2>
         <div className="flex items-center gap-3 text-xs text-ink-muted">
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-sm bg-ink" /> Doanh thu

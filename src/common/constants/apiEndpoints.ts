@@ -3,6 +3,16 @@ export const API_ENDPOINTS = {
     LOGIN: '/auth/login',
     REGISTER: '/auth/register',
     ME: '/auth/me',
+    CHANGE_PASSWORD: '/auth/password',
+  },
+  PETS: {
+    LIST: '/pets',
+    BY_ID: (id: string) => `/pets/${id}`,
+  },
+  NOTIFICATIONS: {
+    LIST: '/notifications',
+    MARK_READ: (id: string) => `/notifications/${id}/read`,
+    MARK_ALL_READ: '/notifications/read-all',
   },
   CATALOG: {
     PRODUCTS: '/products',
@@ -21,6 +31,7 @@ export const API_ENDPOINTS = {
     VALIDATE_VOUCHER: '/vouchers/validate',
     CHECKOUT: '/orders/checkout',
     MY_ORDERS: '/orders/me',
+    CANCEL: (orderId: string) => `/orders/${orderId}/cancel`,
     INVOICE_PDF: (orderId: string) => `/orders/${orderId}/invoice.pdf`,
   },
   PAYMENTS: {

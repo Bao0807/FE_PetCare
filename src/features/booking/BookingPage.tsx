@@ -1,5 +1,8 @@
-import { CalendarCheck, Check, Gift, MapPin, Plus } from 'lucide-react';
+import { useMemo } from 'react';
+import { CalendarCheck, Check, Gift, MapPin, PawPrint, Plus } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import {
+  Badge,
   Breadcrumb,
   Button,
   Card,
@@ -9,15 +12,14 @@ import {
   SeoHead,
 } from '@common/components';
 import { ROUTES } from '@common/constants';
-import { cn, formatCurrency, formatDateVi, getNextDays } from '@common/utils';
+import { cn, computeComboProductSavings, formatCurrency, formatDateVi, getNextDays } from '@common/utils';
 import { TimeSlotGrid } from './components/TimeSlotGrid';
 import { useBookingFlow } from './hooks/useBookingFlow';
 
-const NEXT_DAYS = getNextDays(7);
-
 export default function BookingPage() {
   const flow = useBookingFlow();
-  const estimatedTotal = (flow.selectedService?.price ?? 0) + flow.estimatedAddOnTotal;
+  const nextDays = useMemo(() => getNextDays(7), []);
+  const estimatedTotal = flow.estimatedTotal;
 
   return (
     <>
@@ -28,19 +30,35 @@ export default function BookingPage() {
       />
       <Container className="py-8 pb-24 lg:pb-8 space-y-6">
         <Breadcrumb items={[{ label: 'Đặt lịch dịch vụ' }]} />
-        <div className="space-y-1">
-          <h1 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight text-ink">
-            Đặt lịch Spa &amp; Khám định kỳ
-          </h1>
-          <p className="text-sm text-ink-muted">
-            Chọn chi nhánh, ngày và khung giờ trống theo thời gian thực. Check-in nhanh bằng mã QR tại quầy.
-          </p>
-        </div>
+        <h1 className="inline-flex items-center gap-3 font-serif text-3xl sm:text-4xl font-semibold tracking-tight text-ink">
+          <CalendarCheck className="w-7 h-7 sm:w-8 sm:h-8 text-ink shrink-0" strokeWidth={1.75} aria-hidden="true" />
+          <span>Đặt lịch Spa &amp; Khám định kỳ</span>
+        </h1>
+
+        {flow.activeCombo && flow.selectedService?.id === flow.activeCombo.serviceId && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-ink bg-white px-4 py-3 text-xs sm:text-sm">
+            <div className="flex items-center gap-2 text-ink">
+              <Gift className="w-4 h-4 text-emerald-700 shrink-0" />
+              <span>
+                Đang đặt gói <strong>{flow.activeCombo.name}</strong> — trọn gói chỉ{' '}
+                <strong className="text-emerald-700">{formatCurrency(flow.activeCombo.comboPrice)}</strong>{' '}
+                {flow.isComboPairActive
+                  ? '(đã áp dụng kèm sản phẩm & nhận miễn phí tại quầy).'
+                  : '(chọn lại sản phẩm trong gói ở cột bên phải để hưởng đúng giá Combo).'}
+              </span>
+            </div>
+            {flow.activeCombo.badgeText && (
+              <Badge variant={flow.activeCombo.badgeVariant ?? 'warning'} className="shrink-0">
+                {flow.activeCombo.badgeText}
+              </Badge>
+            )}
+          </div>
+        )}
 
         <div className="grid gap-6 lg:grid-cols-12">
           <div className="min-w-0 space-y-6 lg:col-span-8">
             <Card className="min-w-0 space-y-4">
-              <h2 className="font-heading text-lg font-bold text-ink">1. Chọn Chi nhánh &amp; Dịch vụ</h2>
+              <h2 className="font-serif text-xl font-semibold text-ink">1. Chọn Chi nhánh &amp; Dịch vụ</h2>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="min-w-0 space-y-1.5">
                   <label htmlFor="branch-select" className="block text-sm font-medium text-ink">
@@ -78,21 +96,28 @@ export default function BookingPage() {
             </Card>
 
             <Card className="min-w-0 overflow-hidden space-y-4">
-              <h2 className="font-heading text-lg font-bold text-ink">2. Chọn Ngày &amp; Khung giờ trống</h2>
-              <div className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
-                {NEXT_DAYS.map((d) => (
+              <h2 className="font-serif text-xl font-semibold text-ink">2. Chọn Ngày &amp; Khung giờ trống</h2>
+              <div className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 py-1">
+                {nextDays.map((d) => (
                   <button
                     key={d.iso}
                     type="button"
                     onClick={() => flow.setBookingDate(d.iso)}
                     className={cn(
-                      'shrink-0 min-w-[76px] rounded-xl border px-3 py-2 text-center transition-colors cursor-pointer',
+                      'shrink-0 min-w-[76px] rounded-xl border px-3 py-2 text-center transition-all duration-150 cursor-pointer active:scale-[0.98]',
                       flow.bookingDate === d.iso
-                        ? 'border-ink bg-ink text-white'
-                        : 'border-surface-border bg-white text-ink hover:border-ink'
+                        ? 'border-primary bg-white text-primary ring-1 ring-primary shadow-sm'
+                        : 'border-surface-border bg-white text-ink hover:border-primary'
                     )}
                   >
-                    <div className="text-xs font-medium">{d.dayLabel}</div>
+                    <div
+                      className={cn(
+                        'text-xs font-medium',
+                        flow.bookingDate === d.iso ? 'text-primary' : 'text-ink-muted'
+                      )}
+                    >
+                      {d.dayLabel}
+                    </div>
                     <div className="font-heading text-sm font-bold">{d.dateLabel}</div>
                   </button>
                 ))}
@@ -106,7 +131,53 @@ export default function BookingPage() {
             </Card>
 
             <Card className="min-w-0 space-y-4">
-              <h2 className="font-heading text-lg font-bold text-ink">3. Thông tin Thú cưng</h2>
+              <h2 className="font-serif text-xl font-semibold text-ink">3. Thông tin Thú cưng</h2>
+
+              {flow.savedPets.length > 0 && (
+                <div className="space-y-2.5 rounded-xl border border-surface-border bg-surface-subtle p-3.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="inline-flex items-center gap-1.5 font-semibold text-ink">
+                      <PawPrint className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
+                      Chọn nhanh thú cưng đã lưu
+                    </span>
+                    <Link
+                      to={ROUTES.ACCOUNT_PETS}
+                      className="font-medium text-primary hover:underline"
+                    >
+                      Quản lý thú cưng
+                    </Link>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {flow.savedPets.map((pet) => {
+                      const isSelected = flow.selectedPetId === pet.id;
+                      return (
+                        <button
+                          key={pet.id}
+                          type="button"
+                          onClick={() => flow.applySavedPet(pet)}
+                          className={cn(
+                            'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-all duration-150 cursor-pointer active:scale-[0.98]',
+                            isSelected
+                              ? 'border-primary bg-white text-primary ring-1 ring-primary shadow-sm'
+                              : 'border-surface-strong bg-white text-ink hover:border-primary'
+                          )}
+                        >
+                          <span>{pet.name}</span>
+                          <span
+                            className={cn(
+                              'font-normal',
+                              isSelected ? 'text-primary/80' : 'text-ink-muted'
+                            )}
+                          >
+                            · {pet.petType === 'DOG' ? 'Chó' : 'Mèo'} · {pet.weightKg}kg
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
               <div className="grid gap-4 sm:grid-cols-3">
                 <Input
                   id="booking-pet-name"
@@ -136,12 +207,18 @@ export default function BookingPage() {
                   name="weightKg"
                   label="Cân nặng (kg)"
                   type="number"
-                  min="1"
-                  max="50"
+                  step="0.1"
+                  min="0.5"
+                  max="80"
                   value={flow.weightKg}
                   onChange={(e) => flow.setWeightKg(e.target.value)}
                 />
               </div>
+              {flow.petTypeMismatch && (
+                <p className="rounded-xl border border-amber-700/30 bg-surface-subtle px-3.5 py-2 text-xs font-medium text-amber-700">
+                  Lưu ý: Dịch vụ đang chọn được thiết kế riêng cho {flow.selectedService?.petType === 'DOG' ? 'Chó' : 'Mèo'}. Vui lòng kiểm tra lại dịch vụ hoặc thông tin loài thú cưng.
+                </p>
+              )}
               <p className="text-xs text-ink-muted">
                 Giá niêm yết áp dụng cho bé dưới 5kg; phụ thu hạng cân lớn hơn sẽ được báo rõ khi kiểm tra tại quầy.
               </p>
@@ -158,7 +235,7 @@ export default function BookingPage() {
 
           <div className="min-w-0 space-y-5 lg:col-span-4">
             <Card className="lg:sticky lg:top-20 space-y-4">
-              <h2 className="font-heading text-lg font-bold text-ink">Tóm tắt Lịch hẹn</h2>
+              <h2 className="font-serif text-xl font-semibold text-ink">Tóm tắt Lịch hẹn</h2>
               {flow.selectedBranch && (
                 <div className="flex items-start gap-2 text-sm text-ink-muted">
                   <MapPin className="w-4 h-4 text-ink shrink-0 mt-0.5" />
@@ -167,7 +244,7 @@ export default function BookingPage() {
               )}
               {flow.selectedService && (
                 <div className="rounded-xl border border-surface-border bg-surface-subtle p-3.5 space-y-1.5">
-                  <div className="font-heading font-semibold text-ink">{flow.selectedService.name}</div>
+                  <div className="font-serif text-base font-semibold text-ink">{flow.selectedService.name}</div>
                   <div className="text-xs text-ink-muted">
                     {formatDateVi(flow.bookingDate)} · {flow.selectedSlot ? `${flow.selectedSlot.startTime} - ${flow.selectedSlot.endTime}` : 'Chưa chọn khung giờ'}
                   </div>
@@ -176,38 +253,74 @@ export default function BookingPage() {
               )}
 
               <div className="border-t border-surface-border pt-4 space-y-3">
-                <div className="flex items-center gap-2 text-sm font-semibold text-ink">
-                  <Gift className="w-4 h-4 text-emerald-700 shrink-0" /> Chọn thêm sản phẩm nhận tại quầy (-10%)
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-sm font-semibold text-ink">
+                    <Gift className="w-4 h-4 text-ink shrink-0" aria-hidden="true" />
+                    <span>Mua kèm nhận tại quầy</span>
+                  </div>
+                  <Badge variant="danger">{flow.isComboPairActive ? 'Combo O2O' : '-10%'}</Badge>
                 </div>
                 <div className="space-y-2.5">
                   {flow.crossSellProducts.map((p) => {
-                    const selected = flow.selectedAddOnIds.includes(p.id);
+                    const outOfStock = p.stock <= 0;
+                    const selected = !outOfStock && flow.selectedAddOnIds.includes(p.id);
+                    const comboSavings =
+                      flow.isComboPairActive && flow.activeCombo?.productId === p.id && flow.selectedService
+                        ? computeComboProductSavings(flow.activeCombo, flow.selectedService.price, p.price)
+                        : 0;
+                    const discountedPrice =
+                      comboSavings > 0 ? Math.max(0, p.price - comboSavings) : Math.round(p.price * 0.9);
                     return (
-                      <div
+                      <button
                         key={p.id}
+                        type="button"
+                        disabled={outOfStock}
+                        aria-pressed={selected}
+                        onClick={() => flow.toggleAddOn(p.id)}
                         className={cn(
-                          'flex items-center justify-between gap-2.5 rounded-xl border p-2.5 text-xs transition-colors',
-                          selected ? 'border-ink bg-surface-subtle' : 'border-surface-border bg-white'
+                          'w-full flex items-center gap-3 rounded-xl border p-2.5 text-left transition-all duration-150',
+                          outOfStock
+                            ? 'border-surface-border bg-surface-subtle opacity-60 cursor-not-allowed'
+                            : selected
+                              ? 'border-primary bg-white ring-1 ring-primary shadow-sm cursor-pointer active:scale-[0.99]'
+                              : 'border-surface-border bg-white hover:border-primary cursor-pointer active:scale-[0.99]'
                         )}
                       >
-                        <div className="min-w-0">
-                          <div className="truncate font-semibold text-ink">{p.name}</div>
-                          <div className="mt-1 flex items-baseline gap-2">
-                            <span className="text-sm font-bold text-emerald-700">
-                              {formatCurrency(Math.round(p.price * 0.9))}
+                        <img
+                          src={p.imageUrl}
+                          alt={p.name}
+                          width={44}
+                          height={44}
+                          loading="lazy"
+                          className="h-11 w-11 rounded-lg border border-surface-border bg-surface-subtle object-cover shrink-0"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <div className="truncate font-serif text-sm font-semibold text-ink">{p.name}</div>
+                          <div className="mt-0.5 flex items-baseline gap-1.5">
+                            <span className="font-heading text-sm font-bold text-ink">
+                              {formatCurrency(discountedPrice)}
                             </span>
-                            <span className="text-[11px] text-ink-muted line-through">{formatCurrency(p.price)}</span>
+                            <span className="text-[11px] text-ink-muted line-through">
+                              {formatCurrency(p.price)}
+                            </span>
                           </div>
                         </div>
-                        <Button
-                          variant={selected ? 'primary' : 'secondary'}
-                          size="sm"
-                          onClick={() => flow.toggleAddOn(p.id)}
-                          className="shrink-0 whitespace-nowrap"
-                        >
-                          {selected ? <><Check className="w-3.5 h-3.5 shrink-0" /> Đã chọn</> : <><Plus className="w-3.5 h-3.5 shrink-0" /> Chọn</>}
-                        </Button>
-                      </div>
+                        {outOfStock ? (
+                          <Badge variant="danger">Hết hàng</Badge>
+                        ) : (
+                          <span
+                            className={cn(
+                              'inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border transition-colors',
+                              selected
+                                ? 'border-primary bg-primary text-white'
+                                : 'border-surface-strong bg-white text-ink'
+                            )}
+                            aria-hidden="true"
+                          >
+                            {selected ? <Check className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
+                          </span>
+                        )}
+                      </button>
                     );
                   })}
                 </div>
@@ -215,7 +328,7 @@ export default function BookingPage() {
 
               <div className="flex items-center justify-between border-t border-surface-border pt-3 font-heading text-base font-bold text-ink">
                 <span>Tạm tính ({1 + flow.selectedAddOnIds.length} mục)</span>
-                <span className="text-lg text-primary">{formatCurrency(estimatedTotal)}</span>
+                <span className="text-lg text-ink">{formatCurrency(estimatedTotal)}</span>
               </div>
 
               <Button variant="cta" size="lg" fullWidth onClick={flow.handleConfirmBooking}>
@@ -232,7 +345,7 @@ export default function BookingPage() {
             <div className="text-[11px] font-medium text-ink-muted">
               Tạm tính ({1 + flow.selectedAddOnIds.length} mục)
             </div>
-            <div className="font-heading text-base font-bold text-primary">
+            <div className="font-heading text-base font-bold text-ink">
               {formatCurrency(estimatedTotal)}
             </div>
           </div>

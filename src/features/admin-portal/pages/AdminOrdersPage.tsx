@@ -1,9 +1,12 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarCheck, Eye, Search, ShoppingBag } from 'lucide-react';
+import { CalendarCheck, Download, Eye, Search, ShoppingBag } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Badge, Button, Card, Input, Modal, SeoHead, Skeleton } from '@common/components';
 import {
+  ALLOWED_BOOKING_TRANSITIONS,
+  ALLOWED_ORDER_TRANSITIONS,
   BOOKING_STATUS_META,
   ORDER_STATUS_META,
   type BookingStatus,
@@ -13,6 +16,7 @@ import type { AdminOrderRecord } from '@common/types';
 import { cn, formatCurrency, formatDateTimeVi, formatDateVi } from '@common/utils';
 import { adminService } from '@services/admin.service';
 import { branchService } from '@services/branch.service';
+import { downloadCsv } from '../utils/csvExport';
 
 const ORDER_STATUSES: Array<OrderStatus | 'ALL'> = [
   'ALL',
@@ -24,24 +28,30 @@ const ORDER_STATUSES: Array<OrderStatus | 'ALL'> = [
   'FAILED',
 ];
 
-const BOOKING_STATUSES: BookingStatus[] = [
-  'CONFIRMED',
-  'CHECKED_IN',
-  'IN_SERVICE',
-  'COMPLETED',
-  'CANCELLED',
-];
-
 const PAGE_SIZE = 12;
 
 export default function AdminOrdersPage() {
   const queryClient = useQueryClient();
+  const [searchParams] = useSearchParams();
+  const initialStatusParam = searchParams.get('status') as OrderStatus | 'ALL' | null;
+  const initialBranchParam = searchParams.get('branchId');
+
   const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState<OrderStatus | 'ALL'>('ALL');
+  const [statusFilter, setStatusFilter] = useState<OrderStatus | 'ALL'>(
+    initialStatusParam && ORDER_STATUSES.includes(initialStatusParam) ? initialStatusParam : 'ALL'
+  );
   const [paymentFilter, setPaymentFilter] = useState<'ALL' | 'VNPAY' | 'PAY_AT_STORE'>('ALL');
-  const [branchFilter, setBranchFilter] = useState<string>('ALL');
+  const [branchFilter, setBranchFilter] = useState<string>(initialBranchParam || 'ALL');
   const [page, setPage] = useState(1);
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const paramSt = searchParams.get('status') as OrderStatus | 'ALL' | null;
+    setStatusFilter(paramSt && ORDER_STATUSES.includes(paramSt) ? paramSt : 'ALL');
+    const paramBr = searchParams.get('branchId');
+    setBranchFilter(paramBr || 'ALL');
+    setPage(1);
+  }, [searchParams]);
 
   const { data: branches = [] } = useQuery({
     queryKey: ['branches'],
@@ -57,7 +67,11 @@ export default function AdminOrdersPage() {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ['admin-orders'] }),
       queryClient.invalidateQueries({ queryKey: ['admin-analytics'] }),
+      queryClient.invalidateQueries({ queryKey: ['admin-products'] }),
+      queryClient.invalidateQueries({ queryKey: ['products'] }),
+      queryClient.invalidateQueries({ queryKey: ['time-slots'] }),
       queryClient.invalidateQueries({ queryKey: ['my-orders'] }),
+      queryClient.invalidateQueries({ queryKey: ['my-notifications'] }),
     ]);
   };
 
@@ -128,6 +142,41 @@ export default function AdminOrdersPage() {
   const selectedOrder: AdminOrderRecord | null =
     allOrders.find((o) => o.orderId === selectedOrderId) ?? null;
 
+  const handleExportOrdersCsv = () => {
+    downloadCsv(
+      `petcare-don-hang-${new Date().toISOString().slice(0, 10)}.csv`,
+      [
+        'Mã đơn',
+        'Thời gian',
+        'Khách hàng',
+        'Số điện thoại',
+        'Địa chỉ giao hàng',
+        'Chi nhánh',
+        'Nguồn UTM',
+        'Thanh toán',
+        'Trạng thái',
+        'Tạm tính (VNĐ)',
+        'Giảm giá (VNĐ)',
+        'Tổng thanh toán (VNĐ)',
+      ],
+      filteredOrders.map((o) => [
+        `#${o.orderCode}`,
+        formatDateTimeVi(o.createdAt),
+        o.customerName,
+        o.customerPhone,
+        o.shippingAddress ?? (o.deliveryMethod === 'PICKUP_AT_BRANCH' ? 'Nhận tại chi nhánh' : ''),
+        o.branchName ?? '',
+        o.utmSource ?? 'direct',
+        o.paymentMethod === 'PAY_AT_STORE' ? 'Tại quầy/COD' : 'VNPay',
+        ORDER_STATUS_META[o.status].label,
+        o.subtotal,
+        o.discountAmount,
+        o.totalAmount,
+      ])
+    );
+    toast.success(`Đã xuất ${filteredOrders.length} đơn hàng ra file CSV!`);
+  };
+
   return (
     <div className="space-y-5">
       <SeoHead title="Quản lý Đơn hàng & Lịch hẹn — PetCare Admin" description="Quản lý đơn hàng PetCare." noIndex />
@@ -146,17 +195,17 @@ export default function AdminOrdersPage() {
                 setPage(1);
               }}
               className={cn(
-                'inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer',
+                'inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all duration-150 cursor-pointer active:scale-[0.98]',
                 active
-                  ? 'border-ink bg-ink text-white'
-                  : 'border-surface-border bg-white text-ink-body hover:border-ink'
+                  ? 'border-primary bg-white text-primary ring-1 ring-primary shadow-sm'
+                  : 'border-surface-border bg-white text-ink-body hover:border-primary hover:text-primary'
               )}
             >
               <span>{label}</span>
               <span
                 className={cn(
                   'rounded-full px-1.5 py-0.5 text-[11px]',
-                  active ? 'bg-white/20 text-white' : 'bg-surface-subtle text-ink-muted'
+                  active ? 'bg-surface-subtle text-primary' : 'bg-surface-subtle text-ink-muted'
                 )}
               >
                 {statusCounts[st] ?? 0}
@@ -167,8 +216,8 @@ export default function AdminOrdersPage() {
       </div>
 
       {/* Filter Bar */}
-      <Card className="grid gap-3 md:grid-cols-12">
-        <div className="relative md:col-span-5">
+      <Card className="grid gap-3 md:grid-cols-12 items-center">
+        <div className="relative md:col-span-4">
           <Search className="pointer-events-none absolute left-3.5 top-3.5 w-4 h-4 text-zinc-400" />
           <Input
             id="admin-orders-search"
@@ -192,7 +241,7 @@ export default function AdminOrdersPage() {
             setBranchFilter(e.target.value);
             setPage(1);
           }}
-          className="h-11 rounded-xl border border-surface-strong bg-white px-3 text-sm font-medium text-ink focus:border-ink focus:outline-none md:col-span-4"
+          className="h-11 rounded-xl border border-surface-strong bg-white px-3 text-sm font-medium text-ink focus:border-ink focus:outline-none md:col-span-3"
         >
           <option value="ALL">Tất cả chi nhánh</option>
           {branches.map((b) => (
@@ -216,6 +265,14 @@ export default function AdminOrdersPage() {
           <option value="VNPAY">VNPay Online</option>
           <option value="PAY_AT_STORE">Tại quầy / COD</option>
         </select>
+        <Button
+          variant="secondary"
+          onClick={handleExportOrdersCsv}
+          disabled={filteredOrders.length === 0}
+          className="md:col-span-2 whitespace-nowrap"
+        >
+          <Download className="w-4 h-4" /> Xuất CSV
+        </Button>
       </Card>
 
       {/* Orders Table */}
@@ -270,7 +327,11 @@ export default function AdminOrdersPage() {
                               <ShoppingBag className="w-3.5 h-3.5 text-ink-muted" /> {ord.productItems.length} SP
                             </span>
                           )}
-                          {isCrossSell && <Badge variant="success">Cross-sell</Badge>}
+                          {isCrossSell && (
+                            <span className="inline-flex items-center rounded-md border border-emerald-700/40 bg-white px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
+                              Cross-sell
+                            </span>
+                          )}
                         </div>
                         {ord.branchName && (
                           <div className="truncate max-w-[200px] text-[11px] text-ink-muted mt-0.5">
@@ -298,16 +359,19 @@ export default function AdminOrdersPage() {
                           <select
                             aria-label={`Đổi trạng thái đơn ${ord.orderCode}`}
                             value={ord.status}
-                            disabled={orderStatusMutation.isPending}
+                            disabled={
+                              orderStatusMutation.isPending ||
+                              ALLOWED_ORDER_TRANSITIONS[ord.status].length === 0
+                            }
                             onChange={(e) =>
                               orderStatusMutation.mutate({
                                 orderId: ord.orderId,
                                 status: e.target.value as OrderStatus,
                               })
                             }
-                            className="h-8 rounded-lg border border-surface-strong bg-white px-2 text-xs font-medium text-ink focus:border-ink focus:outline-none cursor-pointer"
+                            className="h-8 rounded-lg border border-surface-strong bg-white px-2 text-xs font-medium text-ink focus:border-ink focus:outline-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                           >
-                            {ORDER_STATUSES.filter((s): s is OrderStatus => s !== 'ALL').map((s) => (
+                            {[ord.status, ...ALLOWED_ORDER_TRANSITIONS[ord.status]].map((s) => (
                               <option key={s} value={s}>
                                 {ORDER_STATUS_META[s].label}
                               </option>
@@ -388,6 +452,11 @@ export default function AdminOrdersPage() {
                   {selectedOrder.refCode ? ` · Affiliate: ${selectedOrder.refCode}` : ''}
                   {selectedOrder.voucherCode ? ` · Mã: ${selectedOrder.voucherCode}` : ''}
                 </div>
+                {selectedOrder.shippingAddress && (
+                  <div className="text-ink-muted">
+                    Địa chỉ giao: <strong className="text-ink">{selectedOrder.shippingAddress}</strong>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -417,6 +486,10 @@ export default function AdminOrdersPage() {
                       <select
                         aria-label={`Đổi trạng thái lịch hẹn ${bk.bookingId}`}
                         value={bk.status}
+                        disabled={
+                          bookingStatusMutation.isPending ||
+                          ALLOWED_BOOKING_TRANSITIONS[bk.status].length === 0
+                        }
                         onChange={(e) =>
                           bookingStatusMutation.mutate({
                             orderId: selectedOrder.orderId,
@@ -424,9 +497,9 @@ export default function AdminOrdersPage() {
                             status: e.target.value as BookingStatus,
                           })
                         }
-                        className="h-8 rounded-lg border border-surface-strong bg-white px-2 text-xs font-medium text-ink focus:border-ink focus:outline-none cursor-pointer"
+                        className="h-8 rounded-lg border border-surface-strong bg-white px-2 text-xs font-medium text-ink focus:border-ink focus:outline-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                       >
-                        {BOOKING_STATUSES.map((st) => (
+                        {[bk.status, ...ALLOWED_BOOKING_TRANSITIONS[bk.status]].map((st) => (
                           <option key={st} value={st}>
                             {BOOKING_STATUS_META[st].label}
                           </option>
@@ -444,8 +517,8 @@ export default function AdminOrdersPage() {
                   Sản phẩm mua kèm ({selectedOrder.productItems.length})
                 </div>
                 <div className="divide-y divide-surface-border rounded-xl border border-surface-border">
-                  {selectedOrder.productItems.map((it) => (
-                    <div key={it.productId} className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-xs">
+                  {selectedOrder.productItems.map((it, idx) => (
+                    <div key={`${it.productId}-${idx}`} className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-xs">
                       <span className="text-ink">
                         {it.name} <strong className="text-ink-muted">×{it.quantity}</strong>
                       </span>

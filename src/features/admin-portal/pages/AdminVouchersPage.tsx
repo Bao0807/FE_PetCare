@@ -10,19 +10,50 @@ import type { VoucherRule, VoucherUpsertPayload } from '@common/types';
 import { formatCurrency, formatDateVi } from '@common/utils';
 import { adminService } from '@services/admin.service';
 
-const voucherSchema = z.object({
-  code: z
-    .string()
-    .min(3, 'Mã voucher tối thiểu 3 ký tự')
-    .regex(/^[A-Za-z0-9_-]+$/, 'Chỉ dùng chữ cái, số, dấu - hoặc _'),
-  description: z.string().min(6, 'Vui lòng nhập mô tả điều kiện ngắn gọn'),
-  minSubtotal: z.coerce.number().min(0, 'Đơn tối thiểu không được âm'),
-  discountType: z.enum(['PERCENT', 'FLAT']),
-  discountValue: z.coerce.number().min(1, 'Mức giảm phải > 0'),
-  maxDiscount: z.coerce.number().optional(),
-  active: z.boolean(),
-  expiresAt: z.string().optional(),
-});
+const voucherSchema = z
+  .object({
+    code: z
+      .string()
+      .trim()
+      .min(3, 'Mã voucher tối thiểu 3 ký tự')
+      .regex(/^[A-Za-z0-9_-]+$/, 'Chỉ dùng chữ cái, số, dấu - hoặc _'),
+    description: z.string().trim().min(6, 'Vui lòng nhập mô tả điều kiện ngắn gọn'),
+    minSubtotal: z.coerce
+      .number({ invalid_type_error: 'Vui lòng nhập số hợp lệ' })
+      .int('Đơn tối thiểu phải là số nguyên')
+      .min(0, 'Đơn tối thiểu không được âm'),
+    discountType: z.enum(['PERCENT', 'FLAT']),
+    discountValue: z.coerce
+      .number({ invalid_type_error: 'Vui lòng nhập số hợp lệ' })
+      .int('Mức giảm phải là số nguyên')
+      .min(1, 'Mức giảm phải > 0'),
+    maxDiscount: z.preprocess(
+      (val) => (val === '' || val === null || val === undefined ? undefined : Number(val)),
+      z
+        .number({ invalid_type_error: 'Giảm tối đa phải là số hợp lệ' })
+        .int('Giảm tối đa phải là số nguyên')
+        .min(1000, 'Giảm tối đa phải từ 1.000₫ trở lên (hoặc để trống)')
+        .optional()
+    ),
+    active: z.boolean(),
+    expiresAt: z.string().optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.discountType === 'PERCENT' && data.discountValue > 80) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['discountValue'],
+        message: 'Mức giảm theo phần trăm không được vượt quá 80%',
+      });
+    }
+    if (data.discountType === 'FLAT' && data.discountValue < 1000) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['discountValue'],
+        message: 'Số tiền giảm cố định tối thiểu 1.000₫',
+      });
+    }
+  });
 
 type VoucherFormValues = z.infer<typeof voucherSchema>;
 
@@ -104,7 +135,7 @@ export default function AdminVouchersPage() {
       minSubtotal: v.minSubtotal,
       discountType: v.flatDiscount ? 'FLAT' : 'PERCENT',
       discountValue: v.flatDiscount ?? v.discountPercent ?? 10,
-      maxDiscount: v.maxDiscount ?? 100000,
+      maxDiscount: v.maxDiscount,
       active: v.active,
       expiresAt: v.expiresAt ?? '',
     });
@@ -112,22 +143,22 @@ export default function AdminVouchersPage() {
   };
 
   const onSubmit = async (values: VoucherFormValues) => {
-    if (values.discountType === 'PERCENT' && values.discountValue > 80) {
-      toast.error('Mức giảm theo phần trăm không nên vượt quá 80%.');
-      return;
+    try {
+      const payload: VoucherUpsertPayload = {
+        ...values,
+        maxDiscount: values.discountType === 'PERCENT' ? values.maxDiscount : undefined,
+      };
+      await adminService.upsertVoucher(payload, editing?.code);
+      await invalidateVouchers();
+      toast.success(
+        editing
+          ? `Đã cập nhật mã ${payload.code.toUpperCase()}`
+          : `Đã tạo mã ${payload.code.toUpperCase()} — hiển thị ngay tại Giỏ hàng!`
+      );
+      setModalOpen(false);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Không thể lưu mã giảm giá.');
     }
-    const payload: VoucherUpsertPayload = {
-      ...values,
-      maxDiscount: values.discountType === 'PERCENT' ? values.maxDiscount : undefined,
-    };
-    await adminService.upsertVoucher(payload, editing?.code);
-    await invalidateVouchers();
-    toast.success(
-      editing
-        ? `Đã cập nhật mã ${payload.code.toUpperCase()}`
-        : `Đã tạo mã ${payload.code.toUpperCase()} — hiển thị ngay tại Giỏ hàng!`
-    );
-    setModalOpen(false);
   };
 
   const activeCount = vouchers.filter((v) => v.active).length;
@@ -153,11 +184,9 @@ export default function AdminVouchersPage() {
       </div>
 
       <Card className="flex flex-wrap items-center justify-between gap-3">
-        <div className="space-y-0.5">
-          <h2 className="font-heading text-base font-bold text-ink">Danh sách Voucher khuyến mãi</h2>
-          <p className="text-xs text-ink-muted">
-            Mọi thay đổi trạng thái hoặc điều kiện đơn tối thiểu sẽ đồng bộ trực tiếp vào trang Giỏ hàng.
-          </p>
+        <div className="flex items-center gap-2">
+          <Tag className="w-5 h-5 text-ink shrink-0" aria-hidden="true" />
+          <h2 className="font-serif text-lg font-semibold tracking-tight text-ink">Danh sách Voucher khuyến mãi</h2>
         </div>
         <Button variant="cta" onClick={openCreateModal}>
           <Plus className="w-4 h-4" /> Tạo mã giảm giá
@@ -177,14 +206,14 @@ export default function AdminVouchersPage() {
               <div className="flex items-start justify-between gap-3">
                 <div className="space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-flex items-center gap-1.5 rounded-lg bg-ink px-2.5 py-1 font-mono text-xs font-bold text-white">
-                      <Tag className="w-3.5 h-3.5" /> {v.code}
+                    <span className="inline-flex items-center gap-1.5 rounded-lg border border-surface-strong bg-surface-subtle px-2.5 py-1 font-mono text-xs font-bold text-ink">
+                      <Tag className="w-3.5 h-3.5 text-primary" /> {v.code}
                     </span>
                     <Badge variant={v.active ? 'success' : 'neutral'}>
                       {v.active ? 'Đang hoạt động' : 'Tạm dừng'}
                     </Badge>
                   </div>
-                  <div className="font-heading text-base font-bold text-emerald-700">
+                  <div className="font-heading text-base font-bold text-ink">
                     {v.flatDiscount
                       ? `Giảm thẳng ${formatCurrency(v.flatDiscount)}`
                       : `Giảm ${v.discountPercent}%${v.maxDiscount ? ` (tối đa ${formatCurrency(v.maxDiscount)})` : ''}`}

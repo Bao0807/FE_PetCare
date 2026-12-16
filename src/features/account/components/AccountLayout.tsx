@@ -1,0 +1,185 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  BarChart3,
+  Bell,
+  CalendarCheck,
+  LogIn,
+  LogOut,
+  PawPrint,
+  QrCode,
+  Share2,
+  ShoppingBag,
+  User,
+} from 'lucide-react';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
+import { Badge, Breadcrumb, Card, Container } from '@common/components';
+import { ROUTES } from '@common/constants';
+import { cn, performLogoutCleanup } from '@common/utils';
+import { notificationService } from '@services/notification.service';
+import { useAuthStore } from '@stores/auth.store';
+
+const ACCOUNT_TABS = [
+  { to: ROUTES.ACCOUNT, label: 'Hồ sơ & Bảo mật', icon: User, end: true },
+  { to: ROUTES.ACCOUNT_NOTIFICATIONS, label: 'Thông báo', icon: Bell, end: false },
+  { to: ROUTES.ACCOUNT_PETS, label: 'Thú cưng của tôi', icon: PawPrint, end: false },
+  { to: ROUTES.ACCOUNT_ORDERS, label: 'Đơn hàng của tôi', icon: ShoppingBag, end: false },
+  { to: ROUTES.ACCOUNT_BOOKINGS, label: 'Lịch hẹn & Vé QR', icon: CalendarCheck, end: false },
+  { to: ROUTES.AFFILIATE, label: 'Hoa hồng Affiliate', icon: Share2, end: false },
+];
+
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/);
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0] ?? ''}${parts[parts.length - 1][0] ?? ''}`.toUpperCase();
+}
+
+export function AccountLayout() {
+  const user = useAuthStore((s) => s.user);
+  const queryClient = useQueryClient();
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const { data: notifications = [] } = useQuery({
+    queryKey: ['my-notifications', user?.id],
+    queryFn: () => notificationService.getMyNotifications(user?.id),
+    enabled: Boolean(user),
+  });
+
+  const unreadCount = notifications.filter((n) => !n.isRead).length;
+
+  const handleLogout = () => {
+    performLogoutCleanup(queryClient);
+    toast.info('Đã đăng xuất tài khoản.');
+    navigate(ROUTES.HOME);
+  };
+
+  if (!user) {
+    const redirectParam = encodeURIComponent(`${location.pathname}${location.search}`);
+    return (
+      <Container className="py-12">
+        <Card className="mx-auto max-w-md text-center space-y-5 py-8">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-ink text-white">
+            <User className="w-6 h-6" aria-hidden="true" />
+          </div>
+          <div className="space-y-1.5">
+            <h1 className="font-serif text-2xl font-semibold tracking-tight text-ink">
+              Đăng nhập để quản lý tài khoản
+            </h1>
+            <p className="text-sm text-ink-muted leading-relaxed">
+              Xem và chỉnh sửa hồ sơ cá nhân, sổ sức khỏe thú cưng, lịch sử đơn hàng và vé QR check-in Spa tại PetCare.
+            </p>
+          </div>
+          <div className="flex flex-col gap-2.5 pt-1">
+            <Link
+              to={`${ROUTES.LOGIN}?redirect=${redirectParam}`}
+              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-primary px-6 py-2.5 font-heading text-sm font-semibold text-white hover:bg-primary-hover transition-colors"
+            >
+              <LogIn className="w-4 h-4" /> Đăng nhập ngay
+            </Link>
+            <Link
+              to={`${ROUTES.REGISTER}?redirect=${redirectParam}`}
+              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-surface-strong bg-white px-6 py-2.5 font-heading text-sm font-semibold text-ink hover:border-ink hover:bg-surface-subtle transition-colors"
+            >
+              Tạo tài khoản mới
+            </Link>
+          </div>
+        </Card>
+      </Container>
+    );
+  }
+
+  return (
+    <Container className="py-8 space-y-6">
+      <Breadcrumb items={[{ label: 'Tài khoản của tôi' }]} />
+
+      <div className="grid gap-6 lg:grid-cols-12 items-start">
+        {/* Left Account Sidebar */}
+        <aside className="lg:col-span-3 space-y-4">
+          <Card className="space-y-4">
+            <div className="flex items-center gap-3">
+              <div className="flex h-11 w-11 items-center justify-center rounded-full bg-ink font-heading text-sm font-bold text-white shrink-0">
+                {getInitials(user.fullName)}
+              </div>
+              <div className="min-w-0">
+                <div className="truncate font-heading text-sm font-bold text-ink">{user.fullName}</div>
+                <div className="truncate text-xs text-ink-muted">{user.email}</div>
+                {user.role !== 'CUSTOMER' && (
+                  <div className="mt-1">
+                    <Badge variant="neutral">{user.role}</Badge>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <nav aria-label="Điều hướng tài khoản" className="border-t border-surface-border pt-3 space-y-1">
+              {ACCOUNT_TABS.map((item) => {
+                const Icon = item.icon;
+                const isNotifTab = item.to === ROUTES.ACCOUNT_NOTIFICATIONS;
+                return (
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    end={item.end}
+                    className={({ isActive }) =>
+                      cn(
+                        'flex items-center justify-between gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors cursor-pointer',
+                        isActive
+                          ? 'bg-surface-subtle text-primary font-semibold'
+                          : 'text-ink-body hover:bg-surface-subtle hover:text-ink'
+                      )
+                    }
+                  >
+                    <span className="flex items-center gap-2.5 min-w-0">
+                      <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      <span className="truncate">{item.label}</span>
+                    </span>
+                    {isNotifTab && unreadCount > 0 && (
+                      <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1.5 text-[11px] font-bold text-white shrink-0">
+                        {unreadCount > 99 ? '99+' : unreadCount}
+                      </span>
+                    )}
+                  </NavLink>
+                );
+              })}
+            </nav>
+
+            <div className="border-t border-surface-border pt-3 space-y-1">
+              {(user.role === 'STAFF' || user.role === 'ADMIN') && (
+                <Link
+                  to={ROUTES.STAFF_CHECKIN}
+                  className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-ink-body hover:bg-surface-subtle hover:text-ink transition-colors"
+                >
+                  <QrCode className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>Cổng Check-in QR Quầy</span>
+                </Link>
+              )}
+              {user.role === 'ADMIN' && (
+                <Link
+                  to={ROUTES.ADMIN_DASHBOARD}
+                  className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold text-primary hover:bg-surface-subtle transition-colors"
+                >
+                  <BarChart3 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>Bảng điều khiển Admin</span>
+                </Link>
+              )}
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-ink-muted hover:bg-surface-subtle hover:text-red-600 transition-colors cursor-pointer"
+              >
+                <LogOut className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>Đăng xuất</span>
+              </button>
+            </div>
+          </Card>
+        </aside>
+
+        {/* Right Active Tab Content */}
+        <section className="lg:col-span-9 min-w-0">
+          <Outlet />
+        </section>
+      </div>
+    </Container>
+  );
+}

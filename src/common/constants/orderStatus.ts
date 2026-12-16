@@ -20,12 +20,29 @@ export const ORDER_STATUS_META: Record<
   FAILED: { label: 'Thanh toán thất bại', variant: 'danger' },
 };
 
+export const ALLOWED_ORDER_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
+  PENDING_PAYMENT: ['PAID', 'PROCESSING', 'CANCELLED', 'FAILED'],
+  PAID: ['PROCESSING', 'COMPLETED', 'CANCELLED'],
+  PROCESSING: ['PAID', 'COMPLETED', 'CANCELLED'],
+  COMPLETED: [],
+  CANCELLED: [],
+  FAILED: [],
+};
+
+export const ALLOWED_BOOKING_TRANSITIONS: Record<BookingStatus, BookingStatus[]> = {
+  CONFIRMED: ['CHECKED_IN', 'CANCELLED'],
+  CHECKED_IN: ['IN_SERVICE', 'CANCELLED'],
+  IN_SERVICE: ['COMPLETED'],
+  COMPLETED: [],
+  CANCELLED: [],
+};
+
 export const BOOKING_STATUS_META: Record<
   BookingStatus,
   { label: string; variant: 'neutral' | 'primary' | 'success' | 'warning' | 'danger' }
 > = {
-  CONFIRMED: { label: 'Đã xác nhận lịch', variant: 'primary' },
-  CHECKED_IN: { label: 'Đã check-in QR', variant: 'success' },
+  CONFIRMED: { label: 'Đã xác nhận lịch', variant: 'neutral' },
+  CHECKED_IN: { label: 'Đã check-in QR', variant: 'primary' },
   IN_SERVICE: { label: 'Đang thực hiện', variant: 'primary' },
   COMPLETED: { label: 'Hoàn thành dịch vụ', variant: 'success' },
   CANCELLED: { label: 'Đã hủy lịch', variant: 'neutral' },

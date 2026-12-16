@@ -85,7 +85,7 @@ export default function AdminMarketingPage() {
       <Card className="space-y-4">
         <div className="flex items-center gap-2">
           <Link2 className="w-5 h-5 text-ink" />
-          <h2 className="font-heading text-base font-bold text-ink">
+          <h2 className="font-serif text-lg font-semibold tracking-tight text-ink">
             Trình tạo liên kết Chiến dịch UTM &amp; Affiliate
           </h2>
         </div>
@@ -154,10 +154,10 @@ export default function AdminMarketingPage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <Activity className="w-5 h-5 text-ink" />
-            <h2 className="font-heading text-base font-bold text-ink">
+            <h2 className="font-serif text-lg font-semibold tracking-tight text-ink">
               Nhật ký Sự kiện Hành vi (Realtime Event Logs)
             </h2>
-            <Badge variant="dark">{filteredEvents.length} sự kiện</Badge>
+            <Badge variant="neutral">{filteredEvents.length} sự kiện</Badge>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <select

@@ -22,6 +22,7 @@ export interface TimeSlot {
   capacity: number;
   bookedCount: number;
   available: boolean;
+  isPast?: boolean;
 }
 
 export interface PetBookingInfo {

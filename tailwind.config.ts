@@ -28,6 +28,7 @@ const config: Config = {
       fontFamily: {
         heading: ['"Be Vietnam Pro"', 'system-ui', 'sans-serif'],
         sans: ['"Be Vietnam Pro"', 'system-ui', 'sans-serif'],
+        serif: ['"Source Serif 4"', '"Times New Roman"', 'serif'],
       },
     },
   },

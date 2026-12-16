@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
 import { CreditCard, ShieldCheck, Store } from 'lucide-react';
@@ -16,43 +16,68 @@ import { orderService } from '@services/order.service';
 import { useAuthStore } from '@stores/auth.store';
 import { useCartStore } from '@stores/cart.store';
 
-const checkoutSchema = z.object({
-  customerName: z.string().min(2, 'Vui lòng nhập họ tên'),
-  customerEmail: z.string().email('Email nhận xác nhận & mã QR không hợp lệ'),
-  customerPhone: z.string().min(9, 'Số điện thoại không hợp lệ'),
-  shippingAddress: z.string().optional(),
-});
+function createCheckoutSchema(requireShippingAddress: boolean) {
+  return z
+    .object({
+      customerName: z.string().trim().min(2, 'Vui lòng nhập họ tên'),
+      customerEmail: z.string().trim().email('Email nhận xác nhận & mã QR không hợp lệ'),
+      customerPhone: z
+        .string()
+        .trim()
+        .refine((val) => /^0\d{8,10}$/.test(val.replace(/[\s.-]/g, '')), {
+          message: 'Số điện thoại Việt Nam không hợp lệ (VD: 0909123456)',
+        }),
+      shippingAddress: z.string().optional(),
+    })
+    .superRefine((data, ctx) => {
+      if (requireShippingAddress && (!data.shippingAddress || data.shippingAddress.trim().length < 10)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['shippingAddress'],
+          message: 'Vui lòng nhập địa chỉ giao hàng cụ thể (tối thiểu 10 ký tự)',
+        });
+      }
+    });
+}
 
-type CheckoutForm = z.infer<typeof checkoutSchema>;
+type CheckoutForm = {
+  customerName: string;
+  customerEmail: string;
+  customerPhone: string;
+  shippingAddress?: string;
+};
 
 export default function CheckoutPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const track = useTrackEvent();
   const user = useAuthStore((s) => s.user);
-  const { items, deliveryMethod, voucherCode, voucherDiscount } = useCartStore();
+  const { items, deliveryMethod, pickupBranchId, voucherCode, voucherDiscount, clearVoucher } = useCartStore();
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('VNPAY');
+  const [isRedirecting, setIsRedirecting] = useState(false);
 
   const totals = calculateCartTotals(items, deliveryMethod, voucherDiscount);
   const totalQuantity = items.reduce((sum, item) => sum + (item.kind === 'PRODUCT' ? item.quantity : 1), 0);
+  const requireShippingAddress = deliveryMethod === 'HOME_DELIVERY' && totals.hasProduct;
+  const schema = useMemo(() => createCheckoutSchema(requireShippingAddress), [requireShippingAddress]);
 
   const {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<CheckoutForm>({
-    resolver: zodResolver(checkoutSchema),
+    resolver: zodResolver(schema),
     defaultValues: {
       customerName: user?.fullName ?? '',
       customerEmail: user?.email ?? '',
       customerPhone: user?.phone ?? '',
-      shippingAddress: '',
+      shippingAddress: user?.defaultAddress ?? '',
     },
   });
 
   useEffect(() => {
     if (items.length === 0) {
-      navigate(ROUTES.CART);
+      navigate(ROUTES.CART, { replace: true });
       return;
     }
     track({
@@ -63,11 +88,22 @@ export default function CheckoutPage() {
   }, [items.length, navigate, totalQuantity, totals.finalTotal, totals.isCrossSellOrder, track]);
 
   const onSubmit = async (values: CheckoutForm) => {
+    if (items.length === 0 || isRedirecting) return;
     try {
+      if (voucherCode) {
+        const voucherCheck = await orderService.validateVoucher(voucherCode, totals.subtotal);
+        if (!voucherCheck.valid) {
+          clearVoucher();
+          toast.error(`Mã ${voucherCode} không còn hợp lệ: ${voucherCheck.message}`);
+          return;
+        }
+      }
+
       const attribution = getAttribution();
       const response = await orderService.checkout({
         ...values,
-        deliveryMethod,
+        deliveryMethod: totals.hasProduct ? deliveryMethod : 'PICKUP_AT_BRANCH',
+        pickupBranchId: totals.hasProduct && !totals.hasBooking && deliveryMethod === 'PICKUP_AT_BRANCH' ? pickupBranchId : undefined,
         paymentMethod,
         voucherCode: voucherCode ?? undefined,
         productItems: items
@@ -97,12 +133,21 @@ export default function CheckoutPage() {
         },
       });
 
-      await queryClient.invalidateQueries({ queryKey: ['my-orders'] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['my-orders'] }),
+        queryClient.invalidateQueries({ queryKey: ['my-notifications'] }),
+        queryClient.invalidateQueries({ queryKey: ['time-slots'] }),
+        queryClient.invalidateQueries({ queryKey: ['products'] }),
+        queryClient.invalidateQueries({ queryKey: ['admin-orders'] }),
+        queryClient.invalidateQueries({ queryKey: ['admin-analytics'] }),
+        queryClient.invalidateQueries({ queryKey: ['admin-products'] }),
+      ]);
 
+      setIsRedirecting(true);
       if (response.vnpayPaymentUrl.startsWith('http')) {
         window.location.href = response.vnpayPaymentUrl;
       } else {
-        navigate(response.vnpayPaymentUrl);
+        navigate(response.vnpayPaymentUrl, { replace: true });
       }
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Không thể khởi tạo thanh toán');
@@ -114,13 +159,14 @@ export default function CheckoutPage() {
       <SeoHead title="Thanh toán đơn hàng" description="Xác nhận thông tin và thanh toán đơn hàng PetCare." noIndex />
       <Container className="py-8 space-y-6">
         <Breadcrumb items={[{ label: 'Giỏ hàng', path: ROUTES.CART }, { label: 'Thanh toán' }]} />
-        <h1 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight text-ink">
-          Xác nhận thông tin &amp; Thanh toán
+        <h1 className="inline-flex items-center gap-3 font-serif text-3xl sm:text-4xl font-semibold tracking-tight text-ink">
+          <CreditCard className="w-7 h-7 sm:w-8 sm:h-8 text-ink shrink-0" strokeWidth={1.75} aria-hidden="true" />
+          <span>Xác nhận thông tin &amp; Thanh toán</span>
         </h1>
         <form onSubmit={handleSubmit(onSubmit)} className="grid gap-6 lg:grid-cols-12">
           <div className="space-y-6 lg:col-span-7">
             <Card className="space-y-4">
-              <h2 className="font-heading text-lg font-bold text-ink">Thông tin khách hàng &amp; nhận vé QR</h2>
+              <h2 className="font-serif text-xl font-semibold text-ink">Thông tin khách hàng &amp; nhận vé QR</h2>
               <Input
                 label="Họ và tên *"
                 placeholder="Nguyễn Minh Anh"
@@ -131,7 +177,6 @@ export default function CheckoutPage() {
                 label="Email nhận xác nhận & mã QR Check-in *"
                 type="email"
                 placeholder="email@example.com"
-                helperText="Hệ thống sẽ gửi Email tự động kèm mã QR ngay sau khi đơn được xác nhận."
                 {...register('customerEmail')}
                 error={errors.customerEmail?.message}
               />
@@ -141,17 +186,18 @@ export default function CheckoutPage() {
                 {...register('customerPhone')}
                 error={errors.customerPhone?.message}
               />
-              {deliveryMethod === 'HOME_DELIVERY' && totals.hasProduct && (
+              {requireShippingAddress && (
                 <Input
-                  label="Địa chỉ giao hàng tận nơi"
-                  placeholder="Số nhà, đường, phường/xã, quận/huyện..."
+                  label="Địa chỉ giao hàng tận nơi *"
+                  placeholder="Số nhà, tên đường, phường/xã, quận/huyện..."
                   {...register('shippingAddress')}
+                  error={errors.shippingAddress?.message}
                 />
               )}
             </Card>
 
             <Card className="space-y-3">
-              <h2 className="font-heading text-lg font-bold text-ink">Phương thức thanh toán</h2>
+              <h2 className="font-serif text-xl font-semibold text-ink">Phương thức thanh toán</h2>
               <div className="grid gap-3 sm:grid-cols-2">
                 <button
                   type="button"
@@ -190,7 +236,7 @@ export default function CheckoutPage() {
           </div>
 
           <Card className="space-y-4 lg:col-span-5 h-fit">
-            <h2 className="font-heading text-lg font-bold text-ink">
+            <h2 className="font-serif text-xl font-semibold text-ink">
               Chi tiết đơn hàng ({totalQuantity} mục)
             </h2>
             <ul className="divide-y divide-surface-border text-xs sm:text-sm max-h-64 overflow-y-auto pr-1">
@@ -222,13 +268,17 @@ export default function CheckoutPage() {
               <div className="flex justify-between gap-3">
                 <span className="text-ink-muted">Phương thức nhận hàng</span>
                 <span className="font-medium text-ink text-right">
-                  {deliveryMethod === 'PICKUP_AT_BRANCH' ? 'Nhận tại chi nhánh' : 'Giao hàng tận nơi'}
+                  {!totals.hasProduct
+                    ? 'Thực hiện tại chi nhánh đã đặt'
+                    : deliveryMethod === 'PICKUP_AT_BRANCH'
+                      ? 'Nhận tại chi nhánh'
+                      : 'Giao hàng tận nơi'}
                 </span>
               </div>
               <div className="flex justify-between"><span>Tạm tính</span><span>{formatCurrency(totals.subtotal)}</span></div>
               {totals.crossSellSavings > 0 && (
                 <div className="flex justify-between text-emerald-700 font-semibold">
-                  <span>Giảm 10% mua kèm dịch vụ</span>
+                  <span>{totals.hasActiveCombo ? 'Ưu đãi gói Combo & mua kèm' : 'Giảm 10% mua kèm dịch vụ'}</span>
                   <span>-{formatCurrency(totals.crossSellSavings)}</span>
                 </div>
               )}
@@ -244,10 +294,10 @@ export default function CheckoutPage() {
               </div>
               <div className="flex justify-between border-t border-surface-border pt-3 font-heading text-xl font-bold text-ink">
                 <span>Tổng thanh toán</span>
-                <span className="text-primary">{formatCurrency(totals.finalTotal)}</span>
+                <span>{formatCurrency(totals.finalTotal)}</span>
               </div>
             </div>
-            <Button type="submit" variant="cta" size="lg" fullWidth isLoading={isSubmitting}>
+            <Button type="submit" variant="cta" size="lg" fullWidth isLoading={isSubmitting || isRedirecting}>
               <ShieldCheck className="w-4 h-4" />
               {paymentMethod === 'VNPAY' ? 'Thanh toán qua VNPay' : 'Xác nhận đặt lịch & đơn hàng'}
             </Button>

@@ -103,12 +103,13 @@ export function captureAttributionFromUrl(search: string, pathname: string): {
     return { attribution: current, hasNewRef: false };
   }
 
+  const resolvedUtmSource = utmSource || (refCode ? 'affiliate' : current.utmSource || 'direct');
   const next: AttributionContext = {
-    utmSource: utmSource || (refCode ? 'affiliate' : current.utmSource || 'direct'),
+    utmSource: resolvedUtmSource,
     utmMedium: utmMedium || (refCode ? 'referral' : current.utmMedium),
     utmCampaign: utmCampaign || current.utmCampaign,
     utmContent: utmContent || current.utmContent,
-    refCode: refCode || current.refCode,
+    refCode: refCode ?? (resolvedUtmSource === 'affiliate' ? current.refCode : undefined),
     landingPath: pathname,
     capturedAt: new Date().toISOString(),
     expiresAt: new Date(Date.now() + ATTRIBUTION_TTL_DAYS * 86400000).toISOString(),
@@ -161,18 +162,13 @@ export function flushEvents(): void {
   const batch = [...eventQueue];
   eventQueue = [];
 
-  saveEventsLocally(batch);
-
-  if (USE_MOCK) return;
+  if (USE_MOCK) {
+    saveEventsLocally(batch);
+    return;
+  }
 
   const url = `${API_BASE_URL}${API_ENDPOINTS.EVENTS.BATCH}`;
   const payload = JSON.stringify({ events: batch });
-
-  if (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
-    const blob = new Blob([payload], { type: 'application/json' });
-    const sent = navigator.sendBeacon(url, blob);
-    if (sent) return;
-  }
 
   void fetch(url, {
     method: 'POST',

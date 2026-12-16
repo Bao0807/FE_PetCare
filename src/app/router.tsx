@@ -1,6 +1,6 @@
 import { lazy, Suspense } from 'react';
-import { createBrowserRouter } from 'react-router-dom';
-import { Container, Skeleton } from '@common/components';
+import { createBrowserRouter, Navigate } from 'react-router-dom';
+import { Container, RouteErrorFallback, Skeleton } from '@common/components';
 import { ROUTES } from '@common/constants';
 import { AppLayout } from './AppLayout';
 
@@ -12,6 +12,7 @@ const AdminLayout = lazy(() =>
 );
 
 const HomePage = lazy(() => import('@features/home/HomePage'));
+const JournalListPage = lazy(() => import('@features/journal/JournalListPage'));
 const ProductListPage = lazy(() => import('@features/catalog/ProductListPage'));
 const ProductDetailPage = lazy(() => import('@features/catalog/ProductDetailPage'));
 const ServiceListPage = lazy(() => import('@features/catalog/ServiceListPage'));
@@ -24,9 +25,19 @@ const CheckoutPage = lazy(() => import('@features/cart-checkout/CheckoutPage'));
 const VnpayReturnPage = lazy(() => import('@features/cart-checkout/VnpayReturnPage'));
 const LoginPage = lazy(() => import('@features/account/LoginPage'));
 const RegisterPage = lazy(() => import('@features/account/RegisterPage'));
-const AccountOrdersPage = lazy(() => import('@features/account/AccountOrdersPage'));
+const AccountLayout = lazy(() =>
+  import('@features/account/components/AccountLayout').then((m) => ({ default: m.AccountLayout }))
+);
+const AccountProfilePage = lazy(() => import('@features/account/pages/AccountProfilePage'));
+const AccountNotificationsPage = lazy(() => import('@features/account/pages/AccountNotificationsPage'));
+const AccountPetsPage = lazy(() => import('@features/account/pages/AccountPetsPage'));
+const AccountOrdersPage = lazy(() => import('@features/account/pages/AccountOrdersPage'));
+const AccountBookingsPage = lazy(() => import('@features/account/pages/AccountBookingsPage'));
 const AffiliatePage = lazy(() => import('@features/affiliate/AffiliatePage'));
 const CampaignLandingPage = lazy(() => import('@features/campaigns/CampaignLandingPage'));
+const StaffGuard = lazy(() =>
+  import('@features/staff-checkin/StaffGuard').then((m) => ({ default: m.StaffGuard }))
+);
 const StaffCheckinPage = lazy(() => import('@features/staff-checkin/StaffCheckinPage'));
 const AdminOverviewPage = lazy(() => import('@features/admin-portal/pages/AdminOverviewPage'));
 const AdminOrdersPage = lazy(() => import('@features/admin-portal/pages/AdminOrdersPage'));
@@ -34,6 +45,7 @@ const AdminProductsPage = lazy(() => import('@features/admin-portal/pages/AdminP
 const AdminServicesPage = lazy(() => import('@features/admin-portal/pages/AdminServicesPage'));
 const AdminVouchersPage = lazy(() => import('@features/admin-portal/pages/AdminVouchersPage'));
 const AdminMarketingPage = lazy(() => import('@features/admin-portal/pages/AdminMarketingPage'));
+const NotFoundPage = lazy(() => import('@features/not-found/NotFoundPage'));
 
 function PageFallback() {
   return (
@@ -55,12 +67,14 @@ function withSuspense(node: JSX.Element) {
 export const router = createBrowserRouter([
   {
     element: <AppLayout />,
+    errorElement: <RouteErrorFallback />,
     children: [
       { path: ROUTES.HOME, element: withSuspense(<HomePage />) },
       { path: ROUTES.PRODUCTS, element: withSuspense(<ProductListPage />) },
       { path: ROUTES.PRODUCT_DETAIL, element: withSuspense(<ProductDetailPage />) },
       { path: ROUTES.SERVICES, element: withSuspense(<ServiceListPage />) },
       { path: ROUTES.SERVICE_DETAIL, element: withSuspense(<ServiceDetailPage />) },
+      { path: ROUTES.JOURNAL, element: withSuspense(<JournalListPage />) },
       { path: ROUTES.BOOKING, element: withSuspense(<BookingPage />) },
       { path: ROUTES.BRANCHES, element: withSuspense(<StoreLocatorPage />) },
       { path: ROUTES.BRANCH_DETAIL, element: withSuspense(<BranchDetailPage />) },
@@ -69,14 +83,32 @@ export const router = createBrowserRouter([
       { path: ROUTES.VNPAY_RETURN, element: withSuspense(<VnpayReturnPage />) },
       { path: ROUTES.LOGIN, element: withSuspense(<LoginPage />) },
       { path: ROUTES.REGISTER, element: withSuspense(<RegisterPage />) },
-      { path: ROUTES.ACCOUNT_ORDERS, element: withSuspense(<AccountOrdersPage />) },
-      { path: ROUTES.AFFILIATE, element: withSuspense(<AffiliatePage />) },
+      {
+        path: ROUTES.ACCOUNT,
+        element: withSuspense(<AccountLayout />),
+        children: [
+          { index: true, element: withSuspense(<AccountProfilePage />) },
+          { path: 'thong-bao', element: withSuspense(<AccountNotificationsPage />) },
+          { path: 'thu-cung', element: withSuspense(<AccountPetsPage />) },
+          { path: 'don-hang', element: withSuspense(<AccountOrdersPage />) },
+          { path: 'lich-hen', element: withSuspense(<AccountBookingsPage />) },
+          { path: 'affiliate', element: withSuspense(<AffiliatePage />) },
+          { path: '*', element: <Navigate to={ROUTES.ACCOUNT} replace /> },
+        ],
+      },
+      { path: '/affiliate', element: <Navigate to={ROUTES.AFFILIATE} replace /> },
       { path: ROUTES.CAMPAIGN_COMBO, element: withSuspense(<CampaignLandingPage />) },
-      { path: ROUTES.STAFF_CHECKIN, element: withSuspense(<StaffCheckinPage />) },
+      {
+        path: ROUTES.STAFF_CHECKIN,
+        element: withSuspense(<StaffGuard />),
+        children: [{ index: true, element: withSuspense(<StaffCheckinPage />) }],
+      },
+      { path: '*', element: withSuspense(<NotFoundPage />) },
     ],
   },
   {
     path: ROUTES.ADMIN_DASHBOARD,
+    errorElement: <RouteErrorFallback />,
     element: withSuspense(<AdminGuard />),
     children: [
       {
@@ -88,6 +120,7 @@ export const router = createBrowserRouter([
           { path: 'services', element: withSuspense(<AdminServicesPage />) },
           { path: 'vouchers', element: withSuspense(<AdminVouchersPage />) },
           { path: 'marketing', element: withSuspense(<AdminMarketingPage />) },
+          { path: '*', element: <Navigate to={ROUTES.ADMIN_DASHBOARD} replace /> },
         ],
       },
     ],

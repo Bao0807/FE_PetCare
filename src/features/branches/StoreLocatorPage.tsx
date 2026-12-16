@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { APIProvider, Map as GoogleMap, Marker } from '@vis.gl/react-google-maps';
 import { CalendarCheck, Compass, ExternalLink, MapPin, Phone } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Badge, Breadcrumb, Button, Card, Container, RatingStars, SeoHead } from '@common/components';
+import { buttonVariants } from '@common/components/ui/Button';
 import { EVENT_NAMES, ROUTES, routeHelpers } from '@common/constants';
 import { useGeolocation, useTrackEvent } from '@common/hooks';
 import { buildGoogleMapsDirectionsUrl, haversineDistanceKm } from '@common/utils';
@@ -11,10 +12,9 @@ import { branchService } from '@services/branch.service';
 
 const GOOGLE_MAPS_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '';
 
-function buildOsmEmbedUrl(lat: number, lng: number): string {
-  const delta = 0.012;
-  const bbox = `${lng - delta},${lat - delta},${lng + delta},${lat + delta}`;
-  return `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${lat},${lng}`;
+function buildGoogleMapsEmbedUrl(lat: number, lng: number, label: string): string {
+  const query = encodeURIComponent(`${label} @${lat},${lng}`);
+  return `https://maps.google.com/maps?q=${query}&ll=${lat},${lng}&hl=vi&z=15&output=embed`;
 }
 
 export default function StoreLocatorPage() {
@@ -38,6 +38,12 @@ export default function StoreLocatorPage() {
     return withDist;
   }, [branches, coords]);
 
+  useEffect(() => {
+    if (coords && sortedBranches.length > 0) {
+      setSelectedId(sortedBranches[0].id);
+    }
+  }, [coords, sortedBranches]);
+
   const activeBranch = sortedBranches.find((b) => b.id === selectedId) ?? sortedBranches[0];
 
   const handleLocate = () => {
@@ -55,16 +61,12 @@ export default function StoreLocatorPage() {
       <Container className="py-8 space-y-6">
         <Breadcrumb items={[{ label: 'Hệ thống chi nhánh' }]} />
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="space-y-1">
-            <h1 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight text-ink">
-              Hệ thống Chi nhánh PetCare
-            </h1>
-            <p className="text-sm text-ink-muted">
-              Chọn chi nhánh gần bạn nhất để xem giờ mở cửa, chỉ đường nhanh và đặt lịch Spa cho bé.
-            </p>
-          </div>
-          <Button variant="primary" onClick={handleLocate} isLoading={geoLoading}>
-            <Compass className="w-4 h-4" /> Tìm chi nhánh gần tôi
+          <h1 className="inline-flex items-center gap-3 font-serif text-3xl sm:text-4xl font-semibold tracking-tight text-ink">
+            <MapPin className="w-7 h-7 sm:w-8 sm:h-8 text-ink shrink-0" strokeWidth={1.75} aria-hidden="true" />
+            <span>Hệ thống Chi nhánh PetCare</span>
+          </h1>
+          <Button variant="secondary" onClick={handleLocate} isLoading={geoLoading}>
+            <Compass className="w-4 h-4 text-primary" /> Tìm chi nhánh gần tôi
           </Button>
         </div>
         {geoError && <p className="text-sm font-medium text-red-600">{geoError}</p>}
@@ -106,15 +108,16 @@ export default function StoreLocatorPage() {
                       target="_blank"
                       rel="noreferrer"
                       onClick={(e) => e.stopPropagation()}
+                      className={buttonVariants({ variant: 'secondary', size: 'sm' })}
                     >
-                      <Button variant="secondary" size="sm">
-                        Chỉ đường <ExternalLink className="w-3.5 h-3.5" />
-                      </Button>
+                      Chỉ đường <ExternalLink className="w-3.5 h-3.5" />
                     </a>
-                    <Link to={routeHelpers.bookingWithBranch(branch.id)} onClick={(e) => e.stopPropagation()}>
-                      <Button variant="cta" size="sm">
-                        <CalendarCheck className="w-3.5 h-3.5" /> Đặt lịch
-                      </Button>
+                    <Link
+                      to={routeHelpers.bookingWithBranch(branch.id)}
+                      onClick={(e) => e.stopPropagation()}
+                      className={buttonVariants({ variant: 'cta', size: 'sm' })}
+                    >
+                      <CalendarCheck className="w-3.5 h-3.5" /> Đặt lịch
                     </Link>
                   </div>
                 </div>
@@ -126,8 +129,8 @@ export default function StoreLocatorPage() {
             {GOOGLE_MAPS_KEY && activeBranch ? (
               <APIProvider apiKey={GOOGLE_MAPS_KEY}>
                 <GoogleMap
+                  key={activeBranch.id}
                   defaultCenter={{ lat: activeBranch.lat, lng: activeBranch.lng }}
-                  center={{ lat: activeBranch.lat, lng: activeBranch.lng }}
                   defaultZoom={14}
                   className="h-full min-h-[420px] w-full flex-1"
                 >
@@ -144,8 +147,9 @@ export default function StoreLocatorPage() {
             ) : activeBranch ? (
               <iframe
                 title={`Bản đồ ${activeBranch.name}`}
-                src={buildOsmEmbedUrl(activeBranch.lat, activeBranch.lng)}
+                src={buildGoogleMapsEmbedUrl(activeBranch.lat, activeBranch.lng, activeBranch.address)}
                 loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
                 className="h-[460px] w-full flex-1 border-0 bg-surface-subtle"
               />
             ) : null}
@@ -159,10 +163,9 @@ export default function StoreLocatorPage() {
                   href={buildGoogleMapsDirectionsUrl(activeBranch.lat, activeBranch.lng)}
                   target="_blank"
                   rel="noreferrer"
+                  className={buttonVariants({ variant: 'secondary', size: 'sm' })}
                 >
-                  <Button variant="secondary" size="sm">
-                    Mở trên Google Maps <ExternalLink className="w-3.5 h-3.5" />
-                  </Button>
+                  Mở trên Google Maps <ExternalLink className="w-3.5 h-3.5" />
                 </a>
               </div>
             )}

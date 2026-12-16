@@ -59,8 +59,8 @@ export interface ComboPackage {
   productId: string;
   comboPrice: number;
   originalTotal: number;
-  badgeText: string;
-  badgeVariant?: 'dark' | 'success' | 'primary';
+  badgeText?: string;
+  badgeVariant?: 'dark' | 'success' | 'primary' | 'warning';
   imageUrl: string;
 }
 
@@ -70,6 +70,7 @@ export interface CatalogQuery {
   petType?: PetType;
   minPrice?: number;
   maxPrice?: number;
+  isFlashSale?: boolean;
   sortBy?: 'featured' | 'price_asc' | 'price_desc' | 'rating_desc';
   page?: number;
   pageSize?: number;

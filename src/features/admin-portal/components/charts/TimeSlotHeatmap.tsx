@@ -34,15 +34,10 @@ export function TimeSlotHeatmap({
 
   return (
     <Card className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="font-heading text-base font-bold text-ink">
-            Heatmap Công suất Lấp đầy Khung giờ (Time-slot Utilization)
-          </h2>
-          <p className="text-xs text-ink-muted">
-            Bấm vào tên chi nhánh để lọc chéo toàn Dashboard · Rê chuột vào từng ô để xem chi tiết khung giờ.
-          </p>
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="font-serif text-lg font-semibold tracking-tight text-ink">
+          Công suất Lấp đầy Khung giờ
+        </h2>
         <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium text-ink-muted">
           <span className="inline-flex items-center gap-1">
             <span className="h-3 w-3 rounded border border-surface-border bg-surface-subtle" /> &lt;35%
@@ -59,7 +54,7 @@ export function TimeSlotHeatmap({
         </div>
       </div>
 
-      <div className="overflow-x-auto pb-1">
+      <div className="overflow-x-auto px-0.5 py-1">
         <div className="min-w-[680px] space-y-2">
           <div className="grid grid-cols-[130px_repeat(9,minmax(0,1fr))] gap-1.5 text-center text-xs font-semibold text-ink-muted">
             <div className="text-left pl-1">Chi nhánh</div>
@@ -83,10 +78,10 @@ export function TimeSlotHeatmap({
                   type="button"
                   onClick={() => onSelectBranch(isSelected ? 'ALL' : br.branchId)}
                   className={cn(
-                    'truncate rounded-lg border px-2 py-2 text-left text-xs font-semibold transition-colors cursor-pointer',
+                    'truncate rounded-lg border px-2 py-2 text-left text-xs font-semibold transition-all duration-150 cursor-pointer',
                     isSelected
-                      ? 'border-ink bg-ink text-white'
-                      : 'border-surface-border bg-white text-ink hover:border-ink'
+                      ? 'border-primary bg-white text-primary ring-1 ring-primary shadow-sm'
+                      : 'border-surface-border bg-white text-ink hover:border-primary'
                   )}
                 >
                   {br.branchShortName}

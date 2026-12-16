@@ -78,8 +78,8 @@ function pickWeightedUtm(r: number): string {
 }
 
 function pickPeakSlotIndex(r: number): number {
-  // Peak demand around 09:30, 10:30, 14:30, 15:30, 16:30
-  const weights = [8, 15, 13, 9, 14, 13, 14, 9, 5];
+  // Strong peak demand at 09:30, 14:30, 16:30 vs quieter early/late hours
+  const weights = [6, 18, 13, 8, 17, 12, 16, 6, 4];
   let acc = 0;
   const target = r * 100;
   for (let i = 0; i < weights.length; i += 1) {
@@ -108,7 +108,7 @@ export function getHistoricalSeedOrders(): AdminOrderRecord[] {
     { year: 2026, month: 9, count: 58, maxDay: 30 },
     { year: 2026, month: 10, count: 64, maxDay: 31 },
     { year: 2026, month: 11, count: 72, maxDay: 30 },
-    { year: 2026, month: 12, count: 70, maxDay: 14 },
+    { year: 2026, month: 12, count: 38, maxDay: 14 },
   ];
 
   // Build 135 customers with varied repeat propensity for CLV tiers
@@ -312,43 +312,46 @@ export function getHistoricalSeedOrders(): AdminOrderRecord[] {
 
 export const MOCK_SAFETY_ALERTS: SafetyAlertItem[] = [
   {
-    id: 'al_01',
+    id: 'al_04',
     timestamp: '2026-12-14T11:42:00+07:00',
     severity: 'danger',
-    category: 'CLICK_FRAUD',
-    title: 'Chặn 18 lượt click Affiliate bất thường từ 1 IP',
-    detail: 'Mã PET_MINH99 phát sinh 18 click trong 45 giây từ cùng User-Agent — hệ thống tự động gắn cờ suspicious.',
-  },
-  {
-    id: 'al_02',
-    timestamp: '2026-12-14T09:18:00+07:00',
-    severity: 'warning',
-    category: 'PAYMENT',
-    title: 'Giao dịch VNPay #PC121349 hết hạn thanh toán',
-    detail: 'Cổng thanh toán trả mã 24 (khách hủy xác thực OTP), đã giải phóng khung giờ 10:30 tại PetCare Q.1.',
+    category: 'CANCEL',
+    branchId: 'br_pn',
+    title: 'Chi nhánh Phú Nhuận có 3 lịch hủy sát giờ (< 2 tiếng)',
+    detail: 'Nên gọi xác nhận sớm các lịch còn lại trong ngày; hệ thống đã tự mở lại 3 khung giờ trống.',
   },
   {
     id: 'al_03',
-    timestamp: '2026-12-13T19:05:00+07:00',
+    timestamp: '2026-12-14T09:18:00+07:00',
     severity: 'warning',
     category: 'AUTH',
-    title: '5 lần đăng nhập sai liên tiếp vào tài khoản nhân viên',
-    detail: 'Tài khoản staff.q1@petcare.vn bị tạm khóa 15 phút theo cơ chế chống brute-force JWT.',
+    branchId: 'br_q1',
+    title: 'Tài khoản nhân viên Q.1 nhập sai mật khẩu 5 lần',
+    detail: 'Tài khoản staff.q1@petcare.vn đã tạm khóa 15 phút để bảo vệ quyền check-in tại quầy.',
   },
   {
-    id: 'al_04',
+    id: 'al_01',
+    timestamp: '2026-12-13T19:05:00+07:00',
+    severity: 'neutral',
+    category: 'CLICK_FRAUD',
+    title: 'Chặn 18 lượt bấm trùng lặp trên link CTV PET_MINH99',
+    detail: 'Phát hiện bấm lặp bất thường trong 45 giây — đã tự động loại khỏi doanh thu tính hoa hồng.',
+  },
+  {
+    id: 'al_02',
     timestamp: '2026-12-12T16:22:00+07:00',
-    severity: 'danger',
-    category: 'CANCEL',
-    title: 'Phát hiện 3 lịch hẹn hủy sát giờ trong cùng ngày',
-    detail: 'Chi nhánh Phú Nhuận ghi nhận 3 lịch hủy trước giờ hẹn < 2 tiếng; đã gửi cảnh báo cho quản lý quầy.',
+    severity: 'neutral',
+    category: 'PAYMENT',
+    branchId: 'br_q1',
+    title: 'Khách hủy xác thực OTP trên đơn VNPay #PC121349',
+    detail: 'Giao dịch chưa trừ tiền và hệ thống đã hoàn khung giờ 10:30 tại PetCare Q.1 về trạng thái trống.',
   },
   {
     id: 'al_05',
     timestamp: '2026-12-10T14:11:00+07:00',
     severity: 'neutral',
     category: 'PAYMENT',
-    title: 'Kiểm tra chữ ký HMAC-SHA512 VNPay IPN hợp lệ 100%',
-    detail: 'Toàn bộ 70 giao dịch trong nửa đầu tháng 12 đối soát khớp hoàn toàn giữa IPN và đơn hàng.',
+    title: 'Đối soát 38 giao dịch VNPay nửa đầu tháng 12 khớp 100%',
+    detail: 'Toàn bộ số tiền giữa cổng thanh toán và đơn hàng trên hệ thống đã khớp hoàn toàn.',
   },
 ];

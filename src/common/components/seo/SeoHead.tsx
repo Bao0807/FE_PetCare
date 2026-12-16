@@ -16,7 +16,7 @@ export function SeoHead({
   title,
   description,
   canonicalPath,
-  ogImage = `${SITE_URL}/og-default.svg`,
+  ogImage = `${SITE_URL}/og-default.jpg`,
   ogType = 'website',
   noIndex = false,
 }: SeoHeadProps) {
@@ -39,6 +39,7 @@ export function SeoHead({
       <meta name="twitter:card" content="summary_large_image" />
       <meta name="twitter:title" content={fullTitle} />
       <meta name="twitter:description" content={description} />
+      <meta name="twitter:image" content={resolvedOgImage} />
     </Helmet>
   );
 }

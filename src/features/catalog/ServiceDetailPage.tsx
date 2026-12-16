@@ -5,7 +5,6 @@ import { Link, useParams } from 'react-router-dom';
 import {
   Badge,
   Breadcrumb,
-  Button,
   Card,
   Container,
   EmptyState,
@@ -17,6 +16,7 @@ import {
   Skeleton,
   buildServiceJsonLd,
 } from '@common/components';
+import { buttonVariants } from '@common/components/ui/Button';
 import { EVENT_NAMES, ROUTES } from '@common/constants';
 import { useTrackEvent } from '@common/hooks';
 import { catalogService } from '@services/catalog.service';
@@ -57,7 +57,11 @@ export default function ServiceDetailPage() {
         <EmptyState
           title="Không tìm thấy dịch vụ"
           description="Vui lòng chọn dịch vụ khác trong danh mục PetCare."
-          action={<Link to={ROUTES.SERVICES}><Button variant="primary">Xem danh mục dịch vụ</Button></Link>}
+          action={
+            <Link to={ROUTES.SERVICES} className={buttonVariants({ variant: 'secondary' })}>
+              Xem danh mục dịch vụ
+            </Link>
+          }
         />
       </Container>
     );
@@ -85,23 +89,27 @@ export default function ServiceDetailPage() {
             />
           </div>
           <div className="space-y-4 lg:col-span-7">
-            <Badge variant="dark">
-              <Clock className="w-3.5 h-3.5" /> Thời lượng dự kiến: {service.durationMinutes} phút
+            <Badge variant="neutral" className="rounded-full px-3 py-1 text-ink">
+              <Clock className="w-3.5 h-3.5 text-ink-muted" aria-hidden="true" />
+              Thời lượng dự kiến: {service.durationMinutes} phút
             </Badge>
-            <h1 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight text-ink">{service.name}</h1>
+            <h1 className="font-serif text-2xl sm:text-4xl font-semibold tracking-tight leading-tight text-ink">{service.name}</h1>
             <RatingStars rating={service.ratingAvg} count={service.reviewCount} />
             <PriceDisplay price={service.price} originalPrice={service.originalPrice} size="lg" />
             <p className="text-sm sm:text-base text-ink-body leading-relaxed">{service.description}</p>
-            <Link to={`${ROUTES.BOOKING}?serviceId=${service.id}`} className="inline-block pt-2">
-              <Button variant="cta" size="lg">
+            <div className="pt-2">
+              <Link
+                to={`${ROUTES.BOOKING}?serviceId=${service.id}`}
+                className={buttonVariants({ variant: 'cta', size: 'lg' })}
+              >
                 <CalendarCheck className="w-4 h-4" /> Chọn chi nhánh &amp; khung giờ trống
-              </Button>
-            </Link>
+              </Link>
+            </div>
           </div>
         </Card>
 
         <section className="space-y-4">
-          <h2 className="font-heading text-xl font-bold tracking-tight text-ink">
+          <h2 className="font-serif text-2xl font-semibold tracking-tight text-ink">
             Gợi ý mua kèm khi đến làm dịch vụ (Giảm thêm 10% + Freeship tại quầy)
           </h2>
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">

@@ -131,14 +131,31 @@ export interface SafetyAlertItem {
   timestamp: string;
   severity: 'danger' | 'warning' | 'neutral';
   category: 'PAYMENT' | 'CANCEL' | 'CLICK_FRAUD' | 'AUTH';
+  branchId?: string;
   title: string;
   detail: string;
+}
+
+export interface TopPerformerItem {
+  id: string;
+  name: string;
+  units: number;
+  revenue: number;
+  sharePct: number;
+}
+
+export interface AdminActionItems {
+  pendingOrders: number;
+  processingOrders: number;
+  lowStockProducts: number;
+  outOfStockProducts: number;
 }
 
 export interface AdminAnalyticsOverview {
   kpis: {
     totalRevenue: number;
     revenueGrowthPct: number;
+    revenueGrowthLabel: string;
     totalOrders: number;
     completedOrders: number;
     crossSellRatePct: number;
@@ -146,6 +163,9 @@ export interface AdminAnalyticsOverview {
     avgUtilizationPct: number;
     avgClv: number;
   };
+  actionItems: AdminActionItems;
+  topProducts: TopPerformerItem[];
+  topServices: TopPerformerItem[];
   monthlyTrend: MonthlyRevenuePoint[];
   heatmapSlots: string[];
   heatmapBranches: Array<{ branchId: string; branchShortName: string }>;

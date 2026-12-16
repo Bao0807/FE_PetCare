@@ -1,4 +1,11 @@
-import { API_ENDPOINTS, type BookingStatus, type OrderStatus } from '@common/constants';
+import {
+  ALLOWED_BOOKING_TRANSITIONS,
+  ALLOWED_ORDER_TRANSITIONS,
+  API_ENDPOINTS,
+  ROUTES,
+  type BookingStatus,
+  type OrderStatus,
+} from '@common/constants';
 import type {
   AdminAnalyticsOverview,
   AdminOrderFilter,
@@ -13,6 +20,7 @@ import type {
   SafetyMonthlyPoint,
   ServiceUpsertPayload,
   TimeSlotHeatmapCell,
+  TopPerformerItem,
   UtmAttributionItem,
   VoucherRule,
   VoucherUpsertPayload,
@@ -21,6 +29,8 @@ import { slugify } from '@common/utils';
 import { apiRequest, USE_MOCK } from '@lib/apiClient';
 import { mockAdminStore } from '@mocks/adminStore.mock';
 import { ANALYTICS_TIME_SLOTS, MOCK_SAFETY_ALERTS } from '@mocks/analyticsSeed.mock';
+import { notificationService } from './notification.service';
+import { restoreProductStock } from './order.service';
 
 const delay = (ms = 120) => new Promise((r) => setTimeout(r, ms));
 
@@ -61,15 +71,22 @@ function monthLabelOf(monthKey: string): string {
 
 function filterByRange(orders: AdminOrderRecord[], range: AnalyticsFilter['range']): AdminOrderRecord[] {
   if (range === 'all' || orders.length === 0) return orders;
-  const maxTime = orders.reduce((m, o) => Math.max(m, new Date(o.createdAt).getTime()), 0);
+  const maxOrderTime = orders.reduce((m, o) => Math.max(m, new Date(o.createdAt).getTime()), 0);
+  const anchorTime = Math.max(Date.now(), maxOrderTime);
   const days = range === '30d' ? 30 : range === '90d' ? 90 : 180;
-  const cutoff = maxTime - days * 86400000;
+  const cutoff = anchorTime - days * 86400000;
   return orders.filter((o) => new Date(o.createdAt).getTime() >= cutoff);
+}
+
+function isValidRevenueOrder(ord: AdminOrderRecord): boolean {
+  return ord.status !== 'CANCELLED' && ord.status !== 'FAILED' && ord.status !== 'PENDING_PAYMENT';
 }
 
 function computeAnalytics(filter: AnalyticsFilter): AdminAnalyticsOverview {
   const allOrders = mockAdminStore.getAllOrders();
   const branches = mockAdminStore.getBranches();
+  const products = mockAdminStore.getProducts();
+  const services = mockAdminStore.getServices();
 
   const rangeOrders = filterByRange(allOrders, filter.range);
   const baseOrders = rangeOrders.filter((o) => {
@@ -112,7 +129,7 @@ function computeAnalytics(filter: AnalyticsFilter): AdminAnalyticsOverview {
       sPt.failedPayments += 1;
     } else if (ord.status === 'CANCELLED') {
       sPt.cancelledOrders += 1;
-    } else {
+    } else if (isValidRevenueOrder(ord)) {
       pt.revenue += ord.totalAmount;
       pt.orders += 1;
       if (ord.bookings.length > 0 && ord.productItems.length > 0) {
@@ -141,18 +158,33 @@ function computeAnalytics(filter: AnalyticsFilter): AdminAnalyticsOverview {
     ? baseOrders.filter((o) => monthKeyOf(o.createdAt) === filter.selectedMonth)
     : baseOrders;
 
-  const validOrders = scopedOrders.filter((o) => o.status !== 'CANCELLED' && o.status !== 'FAILED');
+  const validOrders = scopedOrders.filter(isValidRevenueOrder);
   const completedOrders = validOrders.filter((o) => o.status === 'COMPLETED' || o.status === 'PAID').length;
   const totalRevenue = validOrders.reduce((sum, o) => sum + o.totalAmount, 0);
 
-  let revenueGrowthPct = 14.6;
-  if (monthlyTrend.length >= 2) {
-    const last = monthlyTrend[monthlyTrend.length - 1];
-    const prev = monthlyTrend[monthlyTrend.length - 2];
-    // Normalize December half-month (14 days) to full-month pace for fair comparison
-    const normalizedLast = last.monthKey.endsWith('-12') ? last.revenue * (30 / 14) : last.revenue;
+  let revenueGrowthPct = 0;
+  let revenueGrowthLabel = 'So với tháng trước';
+  if (filter.selectedMonth) {
+    const selIdx = monthlyTrend.findIndex((m) => m.monthKey === filter.selectedMonth);
+    if (selIdx > 0) {
+      const cur = monthlyTrend[selIdx];
+      const prev = monthlyTrend[selIdx - 1];
+      revenueGrowthLabel = `${cur.label} so với ${prev.label}`;
+      if (prev.revenue > 0) {
+        revenueGrowthPct = Number((((cur.revenue - prev.revenue) / prev.revenue) * 100).toFixed(1));
+      }
+    } else if (selIdx === 0) {
+      revenueGrowthLabel = `Tháng đầu kỳ (${monthlyTrend[0].label})`;
+    }
+  } else if (monthlyTrend.length >= 2) {
+    // When latest month is partial December and we have >= 3 months, compare last two full months
+    const isLatestPartial =
+      monthlyTrend.length >= 3 && monthlyTrend[monthlyTrend.length - 1].monthKey.endsWith('-12');
+    const cur = isLatestPartial ? monthlyTrend[monthlyTrend.length - 2] : monthlyTrend[monthlyTrend.length - 1];
+    const prev = isLatestPartial ? monthlyTrend[monthlyTrend.length - 3] : monthlyTrend[monthlyTrend.length - 2];
+    revenueGrowthLabel = `${cur.label} so với ${prev.label}`;
     if (prev.revenue > 0) {
-      revenueGrowthPct = Number((((normalizedLast - prev.revenue) / prev.revenue) * 100).toFixed(1));
+      revenueGrowthPct = Number((((cur.revenue - prev.revenue) / prev.revenue) * 100).toFixed(1));
     }
   }
 
@@ -199,34 +231,43 @@ function computeAnalytics(filter: AnalyticsFilter): AdminAnalyticsOverview {
         )
       : 0;
 
-  // Time-slot utilization heatmap (4 branches x 9 slots)
+  // Time-slot utilization heatmap (4 branches x 9 slots — computed BEFORE filter.branchId so non-selected rows stay populated while dimmed)
   const heatmapBranches = branches.map((b) => ({
     branchId: b.id,
     branchShortName: shortBranchLabel(b.name),
   }));
 
-  // Compute capacity scaled proportionally to active month count so % reflects real slot load
+  const heatmapValidOrders = rangeOrders.filter((o) => {
+    if (filter.utmSource !== 'ALL' && (o.utmSource ?? 'direct') !== filter.utmSource) return false;
+    if (filter.selectedMonth && monthKeyOf(o.createdAt) !== filter.selectedMonth) return false;
+    return isValidRevenueOrder(o);
+  });
+
+  // Compute capacity scaled proportionally to active months so peak slots clearly reach 85-96%
   const activeMonthsCount = Math.max(
     1,
-    filter.selectedMonth ? 1 : new Set(scopedOrders.map((o) => monthKeyOf(o.createdAt))).size
+    filter.selectedMonth
+      ? 1
+      : new Set(heatmapValidOrders.map((o) => monthKeyOf(o.createdAt))).size
   );
-  const slotWindowCapacity = Math.max(4, Math.round(activeMonthsCount * 3.4));
+  const slotWindowCapacity = Math.max(2, Math.round(activeMonthsCount * 1.9));
 
   const heatmapCells: TimeSlotHeatmapCell[] = [];
   for (const br of heatmapBranches) {
     for (const startTime of ANALYTICS_TIME_SLOTS) {
       let bookings = 0;
       let revenue = 0;
-      for (const ord of validOrders) {
+      for (const ord of heatmapValidOrders) {
         if (ord.branchId !== br.branchId) continue;
+        const perBookingRevenue = Math.round(ord.totalAmount / Math.max(1, ord.bookings.length));
         for (const bk of ord.bookings) {
           if (bk.startTime === startTime) {
             bookings += 1;
-            revenue += ord.totalAmount;
+            revenue += perBookingRevenue;
           }
         }
       }
-      const utilizationPct = Math.min(98, Math.round((bookings / slotWindowCapacity) * 100));
+      const utilizationPct = Math.min(96, Math.round((bookings / slotWindowCapacity) * 100));
       heatmapCells.push({
         branchId: br.branchId,
         branchShortName: br.branchShortName,
@@ -286,7 +327,7 @@ function computeAnalytics(filter: AnalyticsFilter): AdminAnalyticsOverview {
   const utmBaseOrders = rangeOrders.filter((o) => {
     if (filter.branchId !== 'ALL' && o.branchId !== filter.branchId) return false;
     if (filter.selectedMonth && monthKeyOf(o.createdAt) !== filter.selectedMonth) return false;
-    return o.status !== 'CANCELLED' && o.status !== 'FAILED';
+    return isValidRevenueOrder(o);
   });
 
   const utmCounts = new Map<string, { orders: number; revenue: number }>();
@@ -300,9 +341,12 @@ function computeAnalytics(filter: AnalyticsFilter): AdminAnalyticsOverview {
     cur.revenue += ord.totalAmount;
   }
 
+  const totalUtmOrders = Math.max(1, utmBaseOrders.length);
   const utmAttribution: UtmAttributionItem[] = [...utmCounts.entries()]
     .map(([utmSource, stats]) => {
-      const rate = UTM_CONVERSION_BASE[utmSource] ?? 3.5;
+      const baseRate = UTM_CONVERSION_BASE[utmSource] ?? 3.5;
+      const shareBoost = (stats.orders / totalUtmOrders) * 1.4 - 0.25;
+      const rate = Number(Math.max(1.2, Math.min(12.5, baseRate + shareBoost)).toFixed(1));
       const visits = stats.orders > 0 ? Math.round((stats.orders / rate) * 100) : 0;
       return {
         utmSource,
@@ -315,17 +359,85 @@ function computeAnalytics(filter: AnalyticsFilter): AdminAnalyticsOverview {
     })
     .sort((a, b) => b.revenue - a.revenue);
 
-  // Operational safety metrics
+  // Top 5 Products & Top 5 Services from scoped valid orders
+  const productPerf = new Map<string, { id: string; name: string; units: number; revenue: number }>();
+  const servicePerf = new Map<string, { id: string; name: string; units: number; revenue: number }>();
+  const servicePriceByName = new Map(services.map((s) => [s.name, s.price]));
+
+  for (const ord of validOrders) {
+    for (const item of ord.productItems) {
+      const cur = productPerf.get(item.productId) ?? {
+        id: item.productId,
+        name: item.name,
+        units: 0,
+        revenue: 0,
+      };
+      cur.units += item.quantity;
+      cur.revenue += item.unitPrice * item.quantity;
+      productPerf.set(item.productId, cur);
+    }
+    for (const bk of ord.bookings) {
+      const key = bk.serviceName;
+      const cur = servicePerf.get(key) ?? {
+        id: key,
+        name: bk.serviceName,
+        units: 0,
+        revenue: 0,
+      };
+      cur.units += 1;
+      cur.revenue += bk.unitPrice ?? servicePriceByName.get(bk.serviceName) ?? 250000;
+      servicePerf.set(key, cur);
+    }
+  }
+
+  const totalProdRev = Math.max(
+    1,
+    [...productPerf.values()].reduce((s, p) => s + p.revenue, 0)
+  );
+  const topProducts: TopPerformerItem[] = [...productPerf.values()]
+    .sort((a, b) => b.revenue - a.revenue)
+    .slice(0, 5)
+    .map((p) => ({
+      ...p,
+      sharePct: Number(((p.revenue / totalProdRev) * 100).toFixed(1)),
+    }));
+
+  const totalSrvRev = Math.max(
+    1,
+    [...servicePerf.values()].reduce((s, x) => s + x.revenue, 0)
+  );
+  const topServices: TopPerformerItem[] = [...servicePerf.values()]
+    .sort((a, b) => b.revenue - a.revenue)
+    .slice(0, 5)
+    .map((s) => ({
+      ...s,
+      sharePct: Number(((s.revenue / totalSrvRev) * 100).toFixed(1)),
+    }));
+
+  // Live action items for owner's daily checklist
+  const actionItems = {
+    pendingOrders: allOrders.filter((o) => o.status === 'PENDING_PAYMENT').length,
+    processingOrders: allOrders.filter((o) => o.status === 'PROCESSING').length,
+    lowStockProducts: products.filter((p) => p.stock > 0 && p.stock <= 5).length,
+    outOfStockProducts: products.filter((p) => p.stock <= 0).length,
+  };
+
+  // Operational safety metrics (filtered alerts by branch when cross-filtering)
   const totalScopedCount = Math.max(1, scopedOrders.length);
   const failedCount = scopedOrders.filter((o) => o.status === 'FAILED').length;
   const cancelledCount = scopedOrders.filter((o) => o.status === 'CANCELLED').length;
   const blockedClicks = safetyMonthlyTrend.reduce((s, m) => s + m.suspiciousClicks, 0);
   const authAnomalies = safetyMonthlyTrend.reduce((s, m) => s + m.authAlerts, 0);
+  const filteredAlerts =
+    filter.branchId === 'ALL'
+      ? MOCK_SAFETY_ALERTS
+      : MOCK_SAFETY_ALERTS.filter((a) => !a.branchId || a.branchId === filter.branchId);
 
   return {
     kpis: {
       totalRevenue,
       revenueGrowthPct,
+      revenueGrowthLabel,
       totalOrders: scopedOrders.length,
       completedOrders,
       crossSellRatePct,
@@ -333,6 +445,9 @@ function computeAnalytics(filter: AnalyticsFilter): AdminAnalyticsOverview {
       avgUtilizationPct,
       avgClv,
     },
+    actionItems,
+    topProducts,
+    topServices,
     monthlyTrend,
     heatmapSlots: [...ANALYTICS_TIME_SLOTS],
     heatmapBranches,
@@ -346,7 +461,7 @@ function computeAnalytics(filter: AnalyticsFilter): AdminAnalyticsOverview {
       blockedClicks,
       authAnomalies,
       monthlyTrend: safetyMonthlyTrend,
-      recentAlerts: MOCK_SAFETY_ALERTS,
+      recentAlerts: filteredAlerts,
     },
   };
 }
@@ -413,8 +528,71 @@ export const adminService = {
     const list = mockAdminStore.getAllOrders();
     const target = list.find((o) => o.orderId === orderId);
     if (!target) throw new Error('Không tìm thấy đơn hàng.');
-    const updated: AdminOrderRecord = { ...target, status };
+
+    if (status !== target.status && !ALLOWED_ORDER_TRANSITIONS[target.status].includes(status)) {
+      throw new Error(`Không thể chuyển đơn hàng từ trạng thái "${target.status}" sang "${status}".`);
+    }
+
+    if (
+      status === 'CANCELLED' &&
+      target.status !== 'CANCELLED' &&
+      (target.status === 'PAID' || target.status === 'PROCESSING' || target.status === 'COMPLETED')
+    ) {
+      restoreProductStock(target.productItems);
+    }
+
+    const updated: AdminOrderRecord = {
+      ...target,
+      status,
+      bookings:
+        status === 'CANCELLED'
+          ? target.bookings.map((bk) =>
+              bk.status === 'CONFIRMED' || bk.status === 'CHECKED_IN'
+                ? { ...bk, status: 'CANCELLED' as const }
+                : bk
+            )
+          : target.bookings,
+    };
     mockAdminStore.saveOrderMutation(updated);
+
+    if (status !== target.status) {
+      const orderNotifyMap: Partial<
+        Record<OrderStatus, { title: string; message: string; tone: 'info' | 'success' | 'warning' | 'danger' }>
+      > = {
+        PAID: {
+          title: `Đơn #${updated.orderCode} đã xác nhận thanh toán`,
+          message: 'Thanh toán đã được đối soát thành công. Cửa hàng đang xử lý đơn hàng của bạn.',
+          tone: 'success',
+        },
+        PROCESSING: {
+          title: `Đơn #${updated.orderCode} đang được chuẩn bị`,
+          message: 'Nhân viên chi nhánh đang đóng gói sản phẩm và kiểm tra đơn hàng cho bạn.',
+          tone: 'info',
+        },
+        COMPLETED: {
+          title: `Đơn hàng #${updated.orderCode} đã hoàn tất`,
+          message: 'Cảm ơn bạn đã tin tưởng sử dụng dịch vụ và sản phẩm tại PetCare.',
+          tone: 'success',
+        },
+        CANCELLED: {
+          title: `Đơn hàng #${updated.orderCode} đã bị hủy`,
+          message: 'Đơn hàng đã chuyển sang trạng thái hủy. Liên hệ hotline 1900 6868 nếu bạn cần hỗ trợ.',
+          tone: 'danger',
+        },
+      };
+      const meta = orderNotifyMap[status];
+      if (meta) {
+        notificationService.pushNotification({
+          userId: target.customerId,
+          category: 'ORDER',
+          tone: meta.tone,
+          title: meta.title,
+          message: meta.message,
+          actionPath: ROUTES.ACCOUNT_ORDERS,
+          orderCode: updated.orderCode,
+        });
+      }
+    }
     return updated;
   },
 
@@ -434,6 +612,13 @@ export const adminService = {
     const list = mockAdminStore.getAllOrders();
     const target = list.find((o) => o.orderId === orderId);
     if (!target) throw new Error('Không tìm thấy đơn hàng chứa lịch hẹn.');
+    const prevBk = target.bookings.find((bk) => bk.bookingId === bookingId);
+    if (!prevBk) throw new Error('Không tìm thấy lịch hẹn cần cập nhật.');
+
+    if (status !== prevBk.status && !ALLOWED_BOOKING_TRANSITIONS[prevBk.status].includes(status)) {
+      throw new Error(`Không thể chuyển lịch hẹn từ "${prevBk.status}" sang "${status}".`);
+    }
+
     const updated: AdminOrderRecord = {
       ...target,
       bookings: target.bookings.map((bk) =>
@@ -441,6 +626,46 @@ export const adminService = {
       ),
     };
     mockAdminStore.saveOrderMutation(updated);
+
+    if (prevBk.status !== status) {
+      const bookingNotifyMap: Partial<
+        Record<BookingStatus, { title: string; message: string; tone: 'info' | 'success' | 'warning' | 'danger' }>
+      > = {
+        CHECKED_IN: {
+          title: `Đã check-in cho bé ${prevBk.petName}`,
+          message: `Lễ tân đã xác nhận check-in lịch ${prevBk.serviceName} tại ${prevBk.branchName}.`,
+          tone: 'info',
+        },
+        IN_SERVICE: {
+          title: `Bé ${prevBk.petName} đang được chăm sóc`,
+          message: `Kỹ thuật viên đang thực hiện ${prevBk.serviceName} tại ${prevBk.branchName}.`,
+          tone: 'info',
+        },
+        COMPLETED: {
+          title: `Dịch vụ cho bé ${prevBk.petName} đã hoàn thành`,
+          message: `Bé ${prevBk.petName} đã làm xong ${prevBk.serviceName} tại ${prevBk.branchName} — bạn có thể đến quầy đón bé!`,
+          tone: 'success',
+        },
+        CANCELLED: {
+          title: `Lịch hẹn của bé ${prevBk.petName} đã bị hủy`,
+          message: `Lịch ${prevBk.serviceName} ngày ${prevBk.bookingDate} (${prevBk.startTime}) đã được hủy.`,
+          tone: 'danger',
+        },
+      };
+      const meta = bookingNotifyMap[status];
+      if (meta) {
+        notificationService.pushNotification({
+          userId: target.customerId,
+          category: 'BOOKING',
+          tone: meta.tone,
+          title: meta.title,
+          message: meta.message,
+          actionPath: ROUTES.ACCOUNT_BOOKINGS,
+          orderCode: updated.orderCode,
+          bookingId: prevBk.bookingId,
+        });
+      }
+    }
     return updated;
   },
 
@@ -462,13 +687,17 @@ export const adminService = {
     }
     await delay(140);
     const list = mockAdminStore.getProducts();
+    const normalizedSku = payload.sku.trim().toUpperCase();
+    if (list.some((p) => p.sku.trim().toUpperCase() === normalizedSku)) {
+      throw new Error(`Mã SKU "${normalizedSku}" đã tồn tại trong kho.`);
+    }
     const id = `prod_${Date.now()}`;
     const baseSlug = slugify(payload.name);
     const slug = list.some((p) => p.slug === baseSlug) ? `${baseSlug}-${String(Date.now()).slice(-4)}` : baseSlug;
     const created: Product = {
       id,
       slug,
-      sku: payload.sku.trim().toUpperCase(),
+      sku: normalizedSku,
       name: payload.name.trim(),
       brand: payload.brand.trim(),
       category: payload.category,
@@ -476,7 +705,7 @@ export const adminService = {
       price: payload.price,
       originalPrice: payload.originalPrice && payload.originalPrice > payload.price ? payload.originalPrice : undefined,
       stock: Math.max(0, payload.stock),
-      imageUrl: payload.imageUrl.trim() || '/images/prod-kibble-dog.jpg',
+      imageUrl: payload.imageUrl.trim() || '/images/prod-kibble-dog.webp',
       shortDescription: payload.shortDescription.trim(),
       description: payload.description.trim(),
       isFlashSale: payload.isFlashSale,
@@ -498,9 +727,13 @@ export const adminService = {
     const list = mockAdminStore.getProducts();
     const idx = list.findIndex((p) => p.id === id);
     if (idx < 0) throw new Error('Không tìm thấy sản phẩm.');
+    const normalizedSku = payload.sku.trim().toUpperCase();
+    if (list.some((p) => p.id !== id && p.sku.trim().toUpperCase() === normalizedSku)) {
+      throw new Error(`Mã SKU "${normalizedSku}" đã được sử dụng cho sản phẩm khác.`);
+    }
     const updated: Product = {
       ...list[idx],
-      sku: payload.sku.trim().toUpperCase(),
+      sku: normalizedSku,
       name: payload.name.trim(),
       brand: payload.brand.trim(),
       category: payload.category,
@@ -572,6 +805,10 @@ export const adminService = {
     }
     await delay(130);
     const list = mockAdminStore.getServices();
+    const normalizedName = payload.name.trim().toLowerCase();
+    if (list.some((s) => s.name.trim().toLowerCase() === normalizedName)) {
+      throw new Error(`Dịch vụ "${payload.name.trim()}" đã tồn tại trong danh mục.`);
+    }
     const id = `srv_${Date.now()}`;
     const baseSlug = slugify(payload.name);
     const slug = list.some((s) => s.slug === baseSlug) ? `${baseSlug}-${String(Date.now()).slice(-4)}` : baseSlug;
@@ -584,7 +821,7 @@ export const adminService = {
       durationMinutes: payload.durationMinutes,
       price: payload.price,
       originalPrice: payload.originalPrice && payload.originalPrice > payload.price ? payload.originalPrice : undefined,
-      imageUrl: payload.imageUrl.trim() || '/images/srv-grooming-korean.jpg',
+      imageUrl: payload.imageUrl.trim() || '/images/srv-grooming-korean.webp',
       shortDescription: payload.shortDescription.trim(),
       description: payload.description.trim(),
       ratingAvg: 5.0,
@@ -612,6 +849,10 @@ export const adminService = {
     const list = mockAdminStore.getServices();
     const idx = list.findIndex((s) => s.id === id);
     if (idx < 0) throw new Error('Không tìm thấy dịch vụ.');
+    const normalizedName = payload.name.trim().toLowerCase();
+    if (list.some((s) => s.id !== id && s.name.trim().toLowerCase() === normalizedName)) {
+      throw new Error(`Tên dịch vụ "${payload.name.trim()}" đã trùng với dịch vụ khác.`);
+    }
     const updated: PetService = {
       ...list[idx],
       name: payload.name.trim(),
@@ -687,8 +928,11 @@ export const adminService = {
 
     await delay(120);
     const list = mockAdminStore.getVouchers();
-    const matchCode = originalCode ?? code;
-    const existing = list.find((v) => v.code === matchCode);
+    const matchCode = originalCode ? originalCode.trim().toUpperCase() : undefined;
+    if ((!matchCode || matchCode !== code) && list.some((v) => v.code === code)) {
+      throw new Error(`Mã giảm giá "${code}" đã tồn tại.`);
+    }
+    const existing = matchCode ? list.find((v) => v.code === matchCode) : undefined;
     const nextRecord: VoucherRule = {
       ...record,
       usageCount: existing?.usageCount ?? 0,

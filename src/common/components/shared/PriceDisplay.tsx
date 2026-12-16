@@ -27,12 +27,12 @@ export function PriceDisplay({
       <span className={cn('font-heading font-bold text-ink', priceSize[size])}>
         {formatCurrency(price)}
       </span>
-      {originalPrice && originalPrice > price && (
+      {originalPrice !== undefined && originalPrice > price && (
         <>
           <span className="text-xs sm:text-sm text-ink-muted line-through">
             {formatCurrency(originalPrice)}
           </span>
-          {discount > 0 && <Badge variant="dark">-{discount}%</Badge>}
+          {discount > 0 && <Badge variant="danger">-{discount}%</Badge>}
         </>
       )}
     </div>

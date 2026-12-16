@@ -19,10 +19,10 @@ const staticRoutes = [
   { path: '/', priority: '1.0', changefreq: 'daily' },
   { path: '/san-pham', priority: '0.9', changefreq: 'daily' },
   { path: '/dich-vu', priority: '0.9', changefreq: 'weekly' },
+  { path: '/tap-chi', priority: '0.85', changefreq: 'weekly' },
   { path: '/dat-lich', priority: '0.9', changefreq: 'daily' },
   { path: '/chi-nhanh', priority: '0.9', changefreq: 'weekly' },
   { path: '/chien-dich/combo-spa-tiet-kiem', priority: '0.8', changefreq: 'weekly' },
-  { path: '/affiliate', priority: '0.7', changefreq: 'monthly' },
 ];
 
 const productSlugs = extractSlugs(path.join(rootDir, 'src/mocks/products.mock.ts'));

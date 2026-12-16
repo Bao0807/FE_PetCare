@@ -1,16 +1,16 @@
 import { useQuery } from '@tanstack/react-query';
-import { Copy } from 'lucide-react';
+import { CalendarCheck, Copy, Flame, ShieldCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import {
   Badge,
   Breadcrumb,
-  Button,
   Card,
   Container,
   PriceDisplay,
   SeoHead,
 } from '@common/components';
+import { buttonVariants } from '@common/components/ui/Button';
 import { ROUTES } from '@common/constants';
 import { catalogService } from '@services/catalog.service';
 
@@ -44,7 +44,7 @@ export default function CampaignLandingPage() {
             <span className="h-2 w-2 rounded-full bg-primary" aria-hidden="true" />
             <span>Ưu đãi Combo Độc quyền</span>
           </div>
-          <h1 className="font-heading text-2xl sm:text-4xl font-bold tracking-tight text-white">
+          <h1 className="font-serif text-3xl sm:text-4xl font-semibold tracking-tight text-white">
             Combo Spa + Thức ăn: Chăm bé sạch thơm, tiết kiệm tới 15%
           </h1>
           <p className="max-w-2xl text-zinc-300 text-sm sm:text-base leading-relaxed">
@@ -71,22 +71,45 @@ export default function CampaignLandingPage() {
         <div className="grid gap-6 md:grid-cols-2">
           {combos.map((combo) => (
             <Card key={combo.id} className="flex flex-col sm:flex-row gap-5 items-center">
-              <img
-                src={combo.imageUrl}
-                alt={combo.name}
-                width={200}
-                height={160}
-                loading="lazy"
-                className="h-40 w-full sm:w-44 rounded-xl object-cover bg-surface-subtle shrink-0"
-              />
-              <div className="flex-1 space-y-2">
-                <Badge variant={combo.badgeVariant ?? 'dark'}>{combo.badgeText}</Badge>
-                <h2 className="font-heading text-base sm:text-lg font-bold text-ink">{combo.name}</h2>
-                <p className="text-sm text-ink-muted">{combo.tagline}</p>
+              <div className="relative h-40 w-full sm:w-48 overflow-hidden rounded-xl bg-surface-subtle shrink-0">
+                <img
+                  src={combo.imageUrl}
+                  alt={combo.name}
+                  width={200}
+                  height={160}
+                  loading="lazy"
+                  className="h-full w-full object-cover"
+                />
+                {combo.badgeText && (
+                  <Badge
+                    variant={combo.badgeVariant ?? 'warning'}
+                    className="absolute left-2.5 top-2.5 shadow-sm"
+                  >
+                    {combo.badgeVariant === 'primary' ? (
+                      <ShieldCheck className="w-3 h-3" aria-hidden="true" />
+                    ) : (
+                      <Flame className="w-3 h-3" aria-hidden="true" />
+                    )}
+                    {combo.badgeText}
+                  </Badge>
+                )}
+              </div>
+              <div className="flex-1 space-y-2.5">
+                <h2 className="font-serif text-lg sm:text-xl font-semibold leading-snug text-ink">{combo.name}</h2>
                 <PriceDisplay price={combo.comboPrice} originalPrice={combo.originalTotal} />
-                <Link to={`${ROUTES.BOOKING}?serviceId=${combo.serviceId}&comboId=${combo.id}`} className="inline-block pt-1">
-                  <Button variant="cta" size="sm">Đặt Combo ngay</Button>
-                </Link>
+                <div className="pt-1">
+                  <Link
+                    to={`${ROUTES.BOOKING}?serviceId=${combo.serviceId}&comboId=${combo.id}`}
+                    className={buttonVariants({
+                      variant: 'secondary',
+                      size: 'sm',
+                      className: 'hover:bg-primary hover:text-white hover:border-primary',
+                    })}
+                  >
+                    <CalendarCheck className="w-4 h-4" aria-hidden="true" />
+                    Đặt Combo ngay
+                  </Link>
+                </div>
               </div>
             </Card>
           ))}

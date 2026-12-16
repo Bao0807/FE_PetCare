@@ -32,13 +32,23 @@ export async function apiRequest<T>(
   endpoint: string,
   options: RequestInit & { timeoutMs?: number } = {}
 ): Promise<T> {
-  const { timeoutMs = 15000, headers, ...rest } = options;
+  const { timeoutMs = 30000, headers, signal: externalSignal, ...rest } = options;
   const controller = new AbortController();
   const timer = window.setTimeout(() => controller.abort(), timeoutMs);
 
+  const onExternalAbort = () => controller.abort();
+  if (externalSignal) {
+    if (externalSignal.aborted) {
+      controller.abort();
+    } else {
+      externalSignal.addEventListener('abort', onExternalAbort, { once: true });
+    }
+  }
+
   const token = getStoredToken();
+  const isFormData = typeof FormData !== 'undefined' && rest.body instanceof FormData;
   const mergedHeaders: HeadersInit = {
-    'Content-Type': 'application/json',
+    ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
     ...headers,
   };
@@ -50,8 +60,31 @@ export async function apiRequest<T>(
       signal: controller.signal,
     });
 
+    if (response.status === 401) {
+      try {
+        localStorage.removeItem(STORAGE_KEYS.AUTH);
+      } catch {
+        // Ignore storage errors
+      }
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('petcare:unauthorized'));
+      }
+    }
+
+    if (response.status === 204) {
+      return undefined as T;
+    }
+
+    const rawText = await response.text();
     const isJson = response.headers.get('content-type')?.includes('application/json');
-    const body = isJson ? await response.json() : await response.text();
+    let body: unknown = rawText || undefined;
+    if (rawText && isJson) {
+      try {
+        body = JSON.parse(rawText);
+      } catch {
+        body = rawText;
+      }
+    }
 
     if (!response.ok) {
       const msg =
@@ -69,5 +102,8 @@ export async function apiRequest<T>(
     throw err;
   } finally {
     window.clearTimeout(timer);
+    if (externalSignal) {
+      externalSignal.removeEventListener('abort', onExternalAbort);
+    }
   }
 }

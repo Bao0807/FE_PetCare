@@ -3,6 +3,10 @@ import type { Branch, PetService, Product } from '@common/types';
 
 const SITE_URL = (import.meta.env.VITE_SITE_URL || 'https://fe-pet-care.vercel.app').replace(/\/$/, '');
 
+function toAbsoluteUrl(url: string): string {
+  return url.startsWith('http') ? url : `${SITE_URL}${url}`;
+}
+
 export function JsonLd({ data }: { data: Record<string, unknown> }) {
   return (
     <Helmet>
@@ -16,7 +20,7 @@ export function buildProductJsonLd(product: Product) {
     '@context': 'https://schema.org',
     '@type': 'Product',
     name: product.name,
-    image: product.imageUrl,
+    image: toAbsoluteUrl(product.imageUrl),
     description: product.shortDescription,
     sku: product.sku,
     brand: { '@type': 'Brand', name: product.brand },
@@ -57,7 +61,7 @@ export function buildLocalBusinessJsonLd(branch: Branch) {
     '@context': 'https://schema.org',
     '@type': 'VeterinaryCare',
     name: branch.name,
-    image: branch.imageUrl,
+    image: toAbsoluteUrl(branch.imageUrl),
     telephone: branch.phone,
     url: `${SITE_URL}/chi-nhanh/${branch.slug}`,
     address: {

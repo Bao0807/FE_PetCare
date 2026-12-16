@@ -8,7 +8,7 @@ const variantStyles: Record<BadgeVariant, string> = {
   cta: 'bg-primary text-white border-primary',
   dark: 'bg-ink text-white border-ink',
   success: 'bg-emerald-700 text-white border-emerald-700',
-  warning: 'bg-amber-600 text-white border-amber-600',
+  warning: 'bg-amber-700 text-white border-amber-700',
   danger: 'bg-red-600 text-white border-red-600',
   neutral: 'bg-white text-ink-body border-surface-border',
 };

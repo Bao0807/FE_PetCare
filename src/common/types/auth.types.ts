@@ -7,6 +7,41 @@ export interface UserProfile {
   phone: string;
   role: UserRole;
   referralCode: string;
+  defaultAddress?: string;
+  notifyVaccineEmail?: boolean;
+  notifyPromoEmail?: boolean;
+}
+
+export interface PetProfile {
+  id: string;
+  name: string;
+  petType: 'DOG' | 'CAT';
+  breed?: string;
+  weightKg: number;
+  lastVaccineDate?: string;
+  notes?: string;
+}
+
+export interface UpdateProfilePayload {
+  fullName: string;
+  phone: string;
+  defaultAddress?: string;
+  notifyVaccineEmail?: boolean;
+  notifyPromoEmail?: boolean;
+}
+
+export interface ChangePasswordPayload {
+  currentPassword: string;
+  newPassword: string;
+}
+
+export interface PetUpsertPayload {
+  name: string;
+  petType: 'DOG' | 'CAT';
+  breed?: string;
+  weightKg: number;
+  lastVaccineDate?: string;
+  notes?: string;
 }
 
 export interface AuthResponse {

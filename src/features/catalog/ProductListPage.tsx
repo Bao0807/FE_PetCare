@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Search } from 'lucide-react';
+import { Search, ShoppingBag } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import {
   Breadcrumb,
@@ -83,14 +83,10 @@ export default function ProductListPage() {
       />
       <Container className="py-8 space-y-6">
         <Breadcrumb items={[{ label: 'Phụ kiện & Thức ăn' }]} />
-        <div className="space-y-1">
-          <h1 className="font-heading text-2xl sm:text-3xl font-bold tracking-tight text-ink">
-            Thức ăn &amp; Phụ kiện Thú cưng
-          </h1>
-          <p className="text-sm text-ink-muted">
-            Chọn lọc {data?.total ?? 44} sản phẩm chính hãng — mua kèm lịch Spa giảm thêm 10% và miễn phí nhận tại chi nhánh.
-          </p>
-        </div>
+        <h1 className="inline-flex items-center gap-3 font-serif text-3xl sm:text-4xl font-semibold tracking-tight text-ink">
+          <ShoppingBag className="w-7 h-7 sm:w-8 sm:h-8 text-ink shrink-0" strokeWidth={1.75} aria-hidden="true" />
+          <span>Thức ăn &amp; Phụ kiện Thú cưng</span>
+        </h1>
 
         <Card className="space-y-4">
           <div className="grid gap-3 md:grid-cols-12">
@@ -133,7 +129,10 @@ export default function ProductListPage() {
               name="sortBy"
               aria-label="Sắp xếp sản phẩm"
               value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
+              onChange={(e) => {
+                setSortBy(e.target.value as typeof sortBy);
+                setPage(1);
+              }}
               className="h-11 rounded-xl border border-surface-strong bg-white px-3 text-sm font-medium text-ink focus:border-ink focus:outline-none md:col-span-4"
             >
               <option value="featured">Sắp xếp: Nổi bật</option>
@@ -143,19 +142,26 @@ export default function ProductListPage() {
             </select>
           </div>
           <div className="flex flex-wrap gap-2">
-            {CATEGORIES.map((cat) => (
-              <Button
-                key={cat.value}
-                size="sm"
-                variant={category === cat.value ? 'primary' : 'secondary'}
-                onClick={() => {
-                  setCategory(cat.value);
-                  setPage(1);
-                }}
-              >
-                {cat.label}
-              </Button>
-            ))}
+            {CATEGORIES.map((cat) => {
+              const active = category === cat.value;
+              return (
+                <button
+                  key={cat.value}
+                  type="button"
+                  onClick={() => {
+                    setCategory(cat.value);
+                    setPage(1);
+                  }}
+                  className={
+                    active
+                      ? 'inline-flex min-h-9 items-center justify-center rounded-full border border-primary bg-white px-4 py-1.5 font-heading text-xs sm:text-sm font-semibold text-primary ring-1 ring-primary shadow-sm transition-all duration-150 cursor-pointer active:scale-[0.98]'
+                      : 'inline-flex min-h-9 items-center justify-center rounded-full border border-surface-strong bg-white px-4 py-1.5 font-heading text-xs sm:text-sm font-semibold text-ink hover:border-primary hover:text-primary transition-all duration-150 cursor-pointer active:scale-[0.98]'
+                  }
+                >
+                  {cat.label}
+                </button>
+              );
+            })}
           </div>
         </Card>
 
@@ -167,7 +173,7 @@ export default function ProductListPage() {
           <EmptyState
             title="Không tìm thấy sản phẩm phù hợp"
             description="Hãy thử đổi từ khóa tìm kiếm hoặc bỏ bớt bộ lọc danh mục."
-            action={<Button variant="primary" onClick={handleClearFilters}>Xóa bộ lọc</Button>}
+            action={<Button variant="secondary" onClick={handleClearFilters}>Xóa bộ lọc</Button>}
           />
         ) : (
           <>

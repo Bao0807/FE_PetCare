@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { EVENT_NAMES, ROUTES, routeHelpers } from '@common/constants';
 import { useTrackEvent } from '@common/hooks';
-import type { Product } from '@common/types';
+import type { Product, ProductCartItem } from '@common/types';
 import { useCartStore } from '@stores/cart.store';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
@@ -18,19 +18,32 @@ export interface ProductCardProps {
 
 export function ProductCard({ product, isCrossSell = false }: ProductCardProps) {
   const navigate = useNavigate();
+  const items = useCartStore((s) => s.items);
   const addProduct = useCartStore((s) => s.addProduct);
   const track = useTrackEvent();
 
+  const inCartQty = items
+    .filter((i): i is ProductCartItem => i.kind === 'PRODUCT' && i.productId === product.id)
+    .reduce((sum, i) => sum + i.quantity, 0);
+  const canAddMore = product.stock > inCartQty;
+
   const handleAdd = () => {
-    addProduct({
-      productId: product.id,
-      slug: product.slug,
-      name: product.name,
-      imageUrl: product.imageUrl,
-      unitPrice: product.price,
-      quantity: 1,
-      isCrossSell,
-    });
+    if (product.stock <= 0 || !canAddMore) {
+      toast.error(`Sản phẩm "${product.name}" chỉ còn tối đa ${product.stock} sản phẩm trong kho.`);
+      return;
+    }
+    addProduct(
+      {
+        productId: product.id,
+        slug: product.slug,
+        name: product.name,
+        imageUrl: product.imageUrl,
+        unitPrice: product.price,
+        quantity: 1,
+        isCrossSell,
+      },
+      product.stock
+    );
     track({
       eventName: isCrossSell ? EVENT_NAMES.CLICK_CROSS_SELL : EVENT_NAMES.ADD_TO_CART,
       entityType: 'PRODUCT',
@@ -79,7 +92,7 @@ export function ProductCard({ product, isCrossSell = false }: ProductCardProps) 
         </div>
         <Link
           to={routeHelpers.productDetail(product.slug)}
-          className="line-clamp-2 font-heading text-xs sm:text-base font-semibold text-ink hover:text-primary transition-colors cursor-pointer"
+          className="line-clamp-2 font-serif text-sm sm:text-[17px] font-semibold leading-snug text-ink hover:text-primary transition-colors cursor-pointer"
         >
           {product.name}
         </Link>
@@ -92,7 +105,7 @@ export function ProductCard({ product, isCrossSell = false }: ProductCardProps) 
             fullWidth
             onClick={handleAdd}
             disabled={product.stock <= 0}
-            className="hover:bg-ink hover:text-white hover:border-ink px-2.5 sm:px-4"
+            className="hover:bg-primary hover:text-white hover:border-primary px-2.5 sm:px-4"
           >
             <ShoppingCart className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" aria-hidden="true" />
             <span className="truncate">{product.stock > 0 ? 'Thêm vào giỏ' : 'Tạm hết hàng'}</span>

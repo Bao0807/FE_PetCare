@@ -26,15 +26,10 @@ const SEGMENT_COLORS: Record<CrossSellBreakdownItem['segment'], string> = {
 export function CrossSellChart({ data, aovLiftPct }: CrossSellChartProps) {
   return (
     <Card className="space-y-4 flex flex-col justify-between">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <h2 className="font-heading text-base font-bold text-ink">
-            Phân tích Cross-sell (Dịch vụ + Phụ kiện)
-          </h2>
-          <p className="text-xs text-ink-muted">
-            So sánh giá trị đơn trung bình (AOV) giữa khách đặt kèm phụ kiện và mua lẻ.
-          </p>
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-serif text-lg font-semibold tracking-tight text-ink">
+          Phân tích Cross-sell (Dịch vụ + Phụ kiện)
+        </h2>
         {aovLiftPct > 0 && (
           <span className="rounded-md bg-emerald-700 px-2.5 py-0.5 text-xs font-semibold text-white">
             AOV +{aovLiftPct}%

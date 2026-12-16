@@ -1,7 +1,8 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { HelmetProvider } from 'react-helmet-async';
-import { Toaster } from 'sonner';
+import { toast, Toaster } from 'sonner';
+import { performLogoutCleanup } from '@common/utils';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -14,6 +15,15 @@ const queryClient = new QueryClient({
 });
 
 export function Providers({ children }: { children: ReactNode }) {
+  useEffect(() => {
+    const handleUnauthorized = () => {
+      performLogoutCleanup(queryClient);
+      toast.error('Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.');
+    };
+    window.addEventListener('petcare:unauthorized', handleUnauthorized);
+    return () => window.removeEventListener('petcare:unauthorized', handleUnauthorized);
+  }, []);
+
   return (
     <HelmetProvider>
       <QueryClientProvider client={queryClient}>

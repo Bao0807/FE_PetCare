@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { ROUTES, routeHelpers } from '@common/constants';
 import type { PetService } from '@common/types';
 import { Badge } from '../ui/Badge';
-import { Button } from '../ui/Button';
+import { buttonVariants } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { PriceDisplay } from './PriceDisplay';
 import { RatingStars } from './RatingStars';
@@ -30,27 +30,35 @@ export function ServiceCard({ service, branchId }: { service: PetService; branch
           loading="lazy"
           className="h-full w-full object-cover"
         />
-        <Badge variant="dark" className="absolute left-3 top-3">
-          <Clock className="w-3 h-3" aria-hidden="true" />
+        <Badge
+          variant="neutral"
+          className="absolute left-3 top-3 rounded-full bg-white/95 backdrop-blur-sm shadow-sm text-ink"
+        >
+          <Clock className="w-3 h-3 text-ink-muted" aria-hidden="true" />
           {service.durationMinutes} phút
         </Badge>
       </Link>
       <div className="flex flex-1 flex-col gap-2.5 p-5">
         <Link
           to={routeHelpers.serviceDetail(service.slug)}
-          className="line-clamp-2 font-heading text-base sm:text-lg font-bold text-ink hover:text-primary transition-colors cursor-pointer"
+          className="line-clamp-2 font-serif text-base sm:text-lg font-semibold leading-snug text-ink hover:text-primary transition-colors cursor-pointer"
         >
           {service.name}
         </Link>
-        <p className="line-clamp-2 text-sm text-ink-muted">{service.shortDescription}</p>
         <RatingStars rating={service.ratingAvg} count={service.reviewCount} />
         <div className="mt-auto flex flex-col gap-3 pt-3">
           <PriceDisplay price={service.price} originalPrice={service.originalPrice} size="md" />
-          <Link to={bookingUrl} className="block">
-            <Button variant="primary" size="sm" fullWidth>
-              <CalendarCheck className="w-4 h-4" aria-hidden="true" />
-              Đặt lịch khung giờ
-            </Button>
+          <Link
+            to={bookingUrl}
+            className={buttonVariants({
+              variant: 'secondary',
+              size: 'sm',
+              fullWidth: true,
+              className: 'hover:bg-primary hover:text-white hover:border-primary',
+            })}
+          >
+            <CalendarCheck className="w-4 h-4" aria-hidden="true" />
+            Đặt lịch khung giờ
           </Link>
         </div>
       </div>

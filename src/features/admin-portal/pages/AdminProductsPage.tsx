@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Minus, Pencil, Plus, Search, Trash2, Zap } from 'lucide-react';
 import { useForm } from 'react-hook-form';
+import { useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import { Badge, Button, Card, Input, Modal, SeoHead, Skeleton } from '@common/components';
@@ -19,43 +20,79 @@ const PRODUCT_CATEGORIES: Array<{ value: ProductCategory; label: string }> = [
 ];
 
 const PRESET_PRODUCT_IMAGES = [
-  { label: 'Hạt Royal Canin (Chó)', url: '/images/prod-kibble-dog.jpg' },
-  { label: 'Pate King Pet', url: '/images/prod-pate-kingpet.jpg' },
-  { label: 'Sữa tắm thảo dược SOS', url: '/images/prod-shampoo-sos.jpg' },
-  { label: 'Cát mèo Cature', url: '/images/prod-cat-litter.jpg' },
-  { label: 'Bánh thưởng răng miệng', url: '/images/prod-dental-chew.jpg' },
-  { label: 'Lược chải lông Petkit', url: '/images/prod-brush-petkit.jpg' },
-  { label: 'Balo vận chuyển mèo', url: '/images/prod-cat-carrier.jpg' },
-  { label: 'Súp thưởng mèo', url: '/images/prod-cat-treat.jpg' },
-  { label: 'Đồ chơi chó', url: '/images/prod-dog-toy.jpg' },
+  { label: 'Hạt Royal Canin (Chó)', url: '/images/prod-kibble-dog.webp' },
+  { label: 'Pate King Pet', url: '/images/prod-pate-kingpet.webp' },
+  { label: 'Sữa tắm thảo dược SOS', url: '/images/prod-shampoo-sos.webp' },
+  { label: 'Cát mèo Cature', url: '/images/prod-cat-litter.webp' },
+  { label: 'Bánh thưởng răng miệng', url: '/images/prod-dental-chew.webp' },
+  { label: 'Lược chải lông Petkit', url: '/images/prod-brush-petkit.webp' },
+  { label: 'Balo vận chuyển mèo', url: '/images/prod-cat-carrier.webp' },
+  { label: 'Súp thưởng mèo', url: '/images/prod-cat-treat.webp' },
+  { label: 'Đồ chơi chó', url: '/images/prod-dog-toy.webp' },
 ];
 
-const productSchema = z.object({
-  sku: z.string().min(3, 'Mã SKU tối thiểu 3 ký tự'),
-  name: z.string().min(4, 'Tên sản phẩm tối thiểu 4 ký tự'),
-  brand: z.string().min(2, 'Vui lòng nhập thương hiệu'),
-  category: z.enum(['FOOD', 'ACCESSORY', 'HYGIENE', 'HEALTH', 'TOY']),
-  petType: z.enum(['DOG', 'CAT', 'ALL']),
-  price: z.coerce.number().min(1000, 'Giá bán phải >= 1.000₫'),
-  originalPrice: z.coerce.number().optional(),
-  stock: z.coerce.number().min(0, 'Tồn kho không được âm'),
-  imageUrl: z.string().min(1, 'Vui lòng chọn hoặc nhập URL ảnh'),
-  shortDescription: z.string().min(6, 'Nhập mô tả ngắn'),
-  description: z.string().min(10, 'Nhập mô tả chi tiết'),
-  isFlashSale: z.boolean(),
-});
+const productSchema = z
+  .object({
+    sku: z.string().trim().min(3, 'Mã SKU tối thiểu 3 ký tự'),
+    name: z.string().trim().min(4, 'Tên sản phẩm tối thiểu 4 ký tự'),
+    brand: z.string().trim().min(2, 'Vui lòng nhập thương hiệu'),
+    category: z.enum(['FOOD', 'ACCESSORY', 'HYGIENE', 'HEALTH', 'TOY']),
+    petType: z.enum(['DOG', 'CAT', 'ALL']),
+    price: z.coerce
+      .number({ invalid_type_error: 'Giá bán không hợp lệ' })
+      .int('Giá bán phải là số nguyên')
+      .min(1000, 'Giá bán phải >= 1.000₫'),
+    originalPrice: z.preprocess(
+      (val) => (val === '' || val === null || val === undefined || Number(val) === 0 ? undefined : Number(val)),
+      z
+        .number({ invalid_type_error: 'Giá gốc không hợp lệ' })
+        .int('Giá gốc phải là số nguyên')
+        .min(1000, 'Giá gốc phải >= 1.000₫')
+        .optional()
+    ),
+    stock: z.coerce
+      .number({ invalid_type_error: 'Tồn kho không hợp lệ' })
+      .int('Tồn kho phải là số nguyên')
+      .min(0, 'Tồn kho không được âm'),
+    imageUrl: z.string().trim().min(1, 'Vui lòng chọn hoặc nhập URL ảnh'),
+    shortDescription: z.string().trim().min(6, 'Nhập mô tả ngắn'),
+    description: z.string().trim().min(10, 'Nhập mô tả chi tiết'),
+    isFlashSale: z.boolean(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.originalPrice !== undefined && data.originalPrice <= data.price) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['originalPrice'],
+        message: 'Giá gốc niêm yết phải lớn hơn giá bán (hoặc để 0 / trống)',
+      });
+    }
+  });
 
 type ProductFormValues = z.infer<typeof productSchema>;
 type StockFilter = 'ALL' | 'LOW' | 'OUT' | 'FLASH';
 
 export default function AdminProductsPage() {
   const queryClient = useQueryClient();
+  const [searchParams] = useSearchParams();
+  const initialStockParam = searchParams.get('stock') as StockFilter | null;
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<ProductCategory | 'ALL'>('ALL');
-  const [stockFilter, setStockFilter] = useState<StockFilter>('ALL');
+  const [stockFilter, setStockFilter] = useState<StockFilter>(
+    initialStockParam && ['ALL', 'LOW', 'OUT', 'FLASH'].includes(initialStockParam)
+      ? initialStockParam
+      : 'ALL'
+  );
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Product | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Product | null>(null);
+
+  useEffect(() => {
+    const paramStock = searchParams.get('stock') as StockFilter | null;
+    setStockFilter(
+      paramStock && ['ALL', 'LOW', 'OUT', 'FLASH'].includes(paramStock) ? paramStock : 'ALL'
+    );
+  }, [searchParams]);
 
   const { data: products = [], isLoading } = useQuery({
     queryKey: ['admin-products'],
@@ -91,6 +128,7 @@ export default function AdminProductsPage() {
       await invalidateCatalog();
       toast.success(`Tồn kho "${updated.sku}" hiện còn ${updated.stock}`);
     },
+    onError: (err) => toast.error(err instanceof Error ? err.message : 'Không thể cập nhật tồn kho.'),
   });
 
   const flashMutation = useMutation({
@@ -103,6 +141,7 @@ export default function AdminProductsPage() {
           : `Đã tắt Flash Sale cho "${updated.name}"`
       );
     },
+    onError: (err) => toast.error(err instanceof Error ? err.message : 'Không thể đổi trạng thái Flash Sale.'),
   });
 
   const deleteMutation = useMutation({
@@ -112,6 +151,7 @@ export default function AdminProductsPage() {
       toast.success('Đã xóa sản phẩm khỏi kho và cửa hàng.');
       setDeleteTarget(null);
     },
+    onError: (err) => toast.error(err instanceof Error ? err.message : 'Không thể xóa sản phẩm.'),
   });
 
   const openCreateModal = () => {
@@ -125,7 +165,7 @@ export default function AdminProductsPage() {
       price: 195000,
       originalPrice: 230000,
       stock: 25,
-      imageUrl: '/images/prod-kibble-dog.jpg',
+      imageUrl: '/images/prod-kibble-dog.webp',
       shortDescription: '',
       description: '',
       isFlashSale: false,
@@ -153,19 +193,23 @@ export default function AdminProductsPage() {
   };
 
   const onSubmit = async (values: ProductFormValues) => {
-    const payload: ProductUpsertPayload = {
-      ...values,
-      originalPrice: values.originalPrice && values.originalPrice > values.price ? values.originalPrice : undefined,
-    };
-    if (editing) {
-      await adminService.updateProduct(editing.id, payload);
-      toast.success(`Đã cập nhật sản phẩm "${payload.name}"`);
-    } else {
-      await adminService.createProduct(payload);
-      toast.success(`Đã thêm sản phẩm "${payload.name}" lên cửa hàng`);
+    try {
+      const payload: ProductUpsertPayload = {
+        ...values,
+        originalPrice: values.originalPrice && values.originalPrice > values.price ? values.originalPrice : undefined,
+      };
+      if (editing) {
+        await adminService.updateProduct(editing.id, payload);
+        toast.success(`Đã cập nhật sản phẩm "${payload.name}"`);
+      } else {
+        await adminService.createProduct(payload);
+        toast.success(`Đã thêm sản phẩm "${payload.name}" lên cửa hàng`);
+      }
+      await invalidateCatalog();
+      setModalOpen(false);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Không thể lưu thông tin sản phẩm.');
     }
-    await invalidateCatalog();
-    setModalOpen(false);
   };
 
   const summary = useMemo(
@@ -210,7 +254,7 @@ export default function AdminProductsPage() {
         {(
           [
             { key: 'ALL', label: 'Tổng sản phẩm', value: summary.total, tone: 'text-ink' },
-            { key: 'LOW', label: 'Sắp hết hàng (<= 5)', value: summary.low, tone: 'text-amber-600' },
+            { key: 'LOW', label: 'Sắp hết hàng (<= 5)', value: summary.low, tone: 'text-amber-700' },
             { key: 'OUT', label: 'Tạm hết hàng (0)', value: summary.out, tone: 'text-red-600' },
             { key: 'FLASH', label: 'Đang Flash Sale', value: summary.flash, tone: 'text-red-600' },
           ] as const
@@ -314,7 +358,7 @@ export default function AdminProductsPage() {
                     </td>
                     <td className="py-3 px-3 text-right whitespace-nowrap">
                       <div className="font-heading font-bold text-ink">{formatCurrency(p.price)}</div>
-                      {p.originalPrice && p.originalPrice > p.price && (
+                      {p.originalPrice !== undefined && p.originalPrice > p.price && (
                         <div className="text-[11px] text-ink-muted line-through">
                           {formatCurrency(p.originalPrice)}
                         </div>

@@ -1,19 +1,82 @@
-import { BarChart3, MapPin, PawPrint, Phone, QrCode, ShieldCheck } from 'lucide-react';
+import { useState, type FormEvent } from 'react';
+import { BarChart3, CheckCircle2, MapPin, PawPrint, Phone, QrCode, ShieldCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { toast } from 'sonner';
 import { ROUTES } from '@common/constants';
+import { cn } from '@common/utils';
 import { Container } from './Container';
 
-export function Footer() {
+interface FooterProps {
+  flushTop?: boolean;
+}
+
+export function Footer({ flushTop = false }: FooterProps) {
+  const [email, setEmail] = useState('');
+  const [subscribed, setSubscribed] = useState(false);
+
+  const handleSubscribe = (e: FormEvent) => {
+    e.preventDefault();
+    const cleaned = email.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleaned)) {
+      toast.error('Vui lòng nhập địa chỉ email hợp lệ.');
+      return;
+    }
+    setSubscribed(true);
+    setEmail('');
+    toast.success('Đã đăng ký nhận Tạp chí & Lịch ưu đãi từ PetCare!');
+  };
+
   return (
-    <footer className="mt-20 border-t border-surface-border bg-surface-subtle text-ink-body">
-      <Container className="py-12">
+    <footer
+      className={cn(
+        'border-t border-surface-border bg-surface-subtle text-ink-body',
+        flushTop ? 'mt-0' : 'mt-20'
+      )}
+    >
+      <Container className="py-12 space-y-10">
+        {/* Minimalist Editorial Newsletter Strip */}
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5 border-b border-surface-border pb-8">
+          <div className="space-y-1 max-w-md">
+            <h2 className="font-serif text-lg sm:text-xl font-semibold text-ink">
+              Nhận Tạp chí PetCare &amp; Lịch nhắc chăm sóc
+            </h2>
+            <p className="text-xs sm:text-sm text-ink-muted">
+              Mỗi tháng một lá thư từ bác sĩ thú y và ưu đãi gói Spa định kỳ — không gửi tin rác.
+            </p>
+          </div>
+
+          {subscribed ? (
+            <div className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-emerald-700">
+              <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>Cảm ơn bạn đã đăng ký nhận bản tin PetCare.</span>
+            </div>
+          ) : (
+            <form onSubmit={handleSubscribe} className="flex w-full max-w-md items-center gap-2">
+              <input
+                type="email"
+                aria-label="Email nhận Tạp chí PetCare"
+                placeholder="email@example.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="h-11 flex-1 rounded-full border border-surface-strong bg-white px-4 text-sm text-ink placeholder:text-zinc-400 focus:border-ink focus:outline-none"
+              />
+              <button
+                type="submit"
+                className="inline-flex h-11 shrink-0 items-center justify-center rounded-full bg-primary px-5 font-heading text-xs sm:text-sm font-semibold text-white hover:bg-primary-hover transition-colors cursor-pointer"
+              >
+                Đăng ký
+              </button>
+            </form>
+          )}
+        </div>
+
         <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-3">
             <div className="inline-flex items-center gap-2.5">
               <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-ink text-white">
                 <PawPrint className="w-4 h-4" aria-hidden="true" />
               </span>
-              <span className="font-heading text-base font-bold tracking-tight text-ink">
+              <span className="font-serif text-lg font-semibold tracking-tight text-ink">
                 PetCare O2O
               </span>
             </div>
@@ -33,8 +96,8 @@ export function Footer() {
             <ul className="space-y-2 text-sm text-ink-muted">
               <li><Link to={ROUTES.BOOKING} className="hover:text-ink transition-colors">Đặt lịch Spa &amp; Khám thú y</Link></li>
               <li><Link to={ROUTES.PRODUCTS} className="hover:text-ink transition-colors">Thức ăn &amp; Phụ kiện thú cưng</Link></li>
+              <li><Link to={ROUTES.JOURNAL} className="hover:text-ink transition-colors">Tạp chí PetCare</Link></li>
               <li><Link to={ROUTES.CAMPAIGN_COMBO} className="hover:text-ink transition-colors">Gói Combo Tiết kiệm</Link></li>
-              <li><Link to={ROUTES.AFFILIATE} className="hover:text-ink transition-colors">Chương trình Affiliate</Link></li>
             </ul>
           </div>
 
@@ -55,14 +118,14 @@ export function Footer() {
               Vận hành &amp; Hỗ trợ
             </h3>
             <ul className="space-y-2 text-sm text-ink-muted">
-              <li className="inline-flex items-center gap-2"><Phone className="w-4 h-4 text-ink-muted shrink-0" /> Hotline: 1900 6868 (08:00 - 21:00)</li>
-              <li className="inline-flex items-center gap-2"><MapPin className="w-4 h-4 text-ink-muted shrink-0" /> <Link to={ROUTES.BRANCHES} className="hover:text-ink transition-colors">Tìm chi nhánh gần nhất</Link></li>
-              <li className="inline-flex items-center gap-2"><QrCode className="w-4 h-4 text-ink-muted shrink-0" /> <Link to={ROUTES.STAFF_CHECKIN} className="hover:text-ink transition-colors">Cổng Check-in QR (Nhân viên)</Link></li>
-              <li className="inline-flex items-center gap-2"><BarChart3 className="w-4 h-4 text-ink-muted shrink-0" /> <Link to={ROUTES.ADMIN_DASHBOARD} className="hover:text-ink transition-colors">Quản trị &amp; Thống kê</Link></li>
+              <li className="flex items-center gap-2"><Phone className="w-4 h-4 text-ink-muted shrink-0" /> <span>Hotline: 1900 6868 (08:00 - 21:00)</span></li>
+              <li className="flex items-center gap-2"><MapPin className="w-4 h-4 text-ink-muted shrink-0" /> <Link to={ROUTES.BRANCHES} className="hover:text-ink transition-colors">Tìm chi nhánh gần nhất</Link></li>
+              <li className="flex items-center gap-2"><QrCode className="w-4 h-4 text-ink-muted shrink-0" /> <Link to={ROUTES.STAFF_CHECKIN} className="hover:text-ink transition-colors">Cổng Check-in QR (Nhân viên)</Link></li>
+              <li className="flex items-center gap-2"><BarChart3 className="w-4 h-4 text-ink-muted shrink-0" /> <Link to={ROUTES.ADMIN_DASHBOARD} className="hover:text-ink transition-colors">Quản trị &amp; Thống kê</Link></li>
             </ul>
           </div>
         </div>
-        <div className="mt-10 border-t border-surface-border pt-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left text-xs text-ink-muted">
+        <div className="border-t border-surface-border pt-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left text-xs text-ink-muted">
           <span>© 2026 PetCare O2O. Bảo lưu mọi quyền.</span>
           <span>Thanh toán bảo mật VNPay · Hỗ trợ 08:00 - 21:00 mỗi ngày</span>
         </div>

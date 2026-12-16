@@ -1,4 +1,5 @@
-import type { Branch, TimeSlot } from '@common/types';
+import type { AdminOrderRecord, Branch, TimeSlot } from '@common/types';
+import { getTodayIsoDate } from '@common/utils/formatDate';
 
 export const MOCK_BRANCHES: Branch[] = [
   {
@@ -12,8 +13,8 @@ export const MOCK_BRANCHES: Branch[] = [
     openHours: '08:00 - 21:00 (T2 - CN)',
     lat: 10.7769,
     lng: 106.6951,
-    imageUrl: 'https://images.unsplash.com/photo-1516734212186-a967f81ad0d7?auto=format&fit=crop&w=640&q=75',
-    servicesAvailable: ['srv_spa_basic', 'srv_groom_style', 'srv_vet_check', 'srv_vaccine_dog', 'srv_vaccine_cat', 'srv_dental'],
+    imageUrl: '/images/banner-spa-hero.webp',
+    servicesAvailable: ['srv_spa_basic', 'srv_groom_style', 'srv_vet_check', 'srv_vaccine_dog', 'srv_vaccine_cat', 'srv_dental', 'srv_cat_groom', 'srv_puppy_first'],
     ratingAvg: 4.9,
     reviewCount: 248,
   },
@@ -28,8 +29,8 @@ export const MOCK_BRANCHES: Branch[] = [
     openHours: '08:00 - 21:00 (T2 - CN)',
     lat: 10.7992,
     lng: 106.6881,
-    imageUrl: 'https://images.unsplash.com/photo-1583337130417-3346a1be7dee?auto=format&fit=crop&w=640&q=75',
-    servicesAvailable: ['srv_spa_basic', 'srv_groom_style', 'srv_vet_check', 'srv_vaccine_dog', 'srv_hotel_vip'],
+    imageUrl: '/images/banner-shop-hero.webp',
+    servicesAvailable: ['srv_spa_basic', 'srv_groom_style', 'srv_vet_check', 'srv_vaccine_dog', 'srv_hotel_vip', 'srv_cat_groom', 'srv_puppy_first'],
     ratingAvg: 4.8,
     reviewCount: 186,
   },
@@ -44,8 +45,8 @@ export const MOCK_BRANCHES: Branch[] = [
     openHours: '08:30 - 21:00 (T2 - CN)',
     lat: 10.8038,
     lng: 106.7335,
-    imageUrl: 'https://images.unsplash.com/photo-1548199973-03cce0bbc87b?auto=format&fit=crop&w=640&q=75',
-    servicesAvailable: ['srv_spa_basic', 'srv_groom_style', 'srv_vet_check', 'srv_vaccine_cat', 'srv_hotel_vip', 'srv_spa_herbal'],
+    imageUrl: '/images/banner-combo-hero.webp',
+    servicesAvailable: ['srv_spa_basic', 'srv_groom_style', 'srv_vet_check', 'srv_vaccine_cat', 'srv_hotel_vip', 'srv_spa_herbal', 'srv_cat_groom', 'srv_puppy_first'],
     ratingAvg: 4.9,
     reviewCount: 164,
   },
@@ -60,8 +61,8 @@ export const MOCK_BRANCHES: Branch[] = [
     openHours: '08:00 - 20:30 (T2 - CN)',
     lat: 21.0136,
     lng: 105.8005,
-    imageUrl: '/images/srv-grooming-korean.jpg',
-    servicesAvailable: ['srv_spa_basic', 'srv_groom_style', 'srv_vet_check', 'srv_vaccine_dog', 'srv_vaccine_cat'],
+    imageUrl: '/images/srv-grooming-korean.webp',
+    servicesAvailable: ['srv_spa_basic', 'srv_groom_style', 'srv_vet_check', 'srv_vaccine_dog', 'srv_vaccine_cat', 'srv_cat_groom', 'srv_puppy_first'],
     ratingAvg: 4.8,
     reviewCount: 142,
   },
@@ -79,19 +80,50 @@ const BASE_HOURS = [
   ['19:00', '20:00'],
 ] as const;
 
-export function buildMockTimeSlots(branchId: string, dateIso: string): TimeSlot[] {
+export function buildMockTimeSlots(
+  branchId: string,
+  dateIso: string,
+  orders: AdminOrderRecord[] = [],
+  branchName?: string
+): TimeSlot[] {
   const seed = [...`${branchId}-${dateIso}`].reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+  const todayIso = getTodayIsoDate();
+  const now = new Date();
+  const nowLeadMinutes = now.getHours() * 60 + now.getMinutes() + 15;
+
   return BASE_HOURS.map(([startTime, endTime], idx) => {
     const capacity = 4;
-    const bookedCount = (seed + idx * 3) % 5;
-    const clampedBooked = Math.min(capacity, bookedCount);
+    const baseBooked = (seed + idx * 3) % 5;
+
+    let liveBooked = 0;
+    for (const ord of orders) {
+      if (ord.isHistoricalSeed) continue;
+      if (ord.status === 'CANCELLED' || ord.status === 'FAILED') continue;
+      for (const bk of ord.bookings) {
+        if (bk.status === 'CANCELLED') continue;
+        const matchesBranch =
+          (bk.branchId ? bk.branchId === branchId : ord.branchId === branchId) ||
+          Boolean(branchName && bk.branchName === branchName);
+        if (matchesBranch && bk.bookingDate === dateIso && bk.startTime === startTime) {
+          liveBooked += 1;
+        }
+      }
+    }
+
+    const clampedBooked = Math.min(capacity, baseBooked + liveBooked);
+    const [hh, mm] = startTime.split(':').map(Number);
+    const slotStartMinutes = (hh || 0) * 60 + (mm || 0);
+    const isPast =
+      dateIso < todayIso || (dateIso === todayIso && slotStartMinutes <= nowLeadMinutes);
+
     return {
       slotId: `${branchId}_${dateIso}_${startTime.replace(':', '')}`,
       startTime,
       endTime,
       capacity,
       bookedCount: clampedBooked,
-      available: clampedBooked < capacity,
+      available: !isPast && clampedBooked < capacity,
+      isPast,
     };
   });
 }

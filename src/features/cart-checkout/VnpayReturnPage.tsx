@@ -5,17 +5,20 @@ import { QRCodeSVG } from 'qrcode.react';
 import { Link, useLocation } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Badge, Button, Card, Container, SeoHead, Skeleton } from '@common/components';
+import { buttonVariants } from '@common/components/ui/Button';
 import { EVENT_NAMES, ROUTES } from '@common/constants';
 import { useTrackEvent } from '@common/hooks';
 import type { OrderRecord } from '@common/types';
 import { formatCurrency, formatDateVi } from '@common/utils';
 import { orderService } from '@services/order.service';
+import { useAuthStore } from '@stores/auth.store';
 import { useCartStore } from '@stores/cart.store';
 
 export default function VnpayReturnPage() {
   const location = useLocation();
   const queryClient = useQueryClient();
   const track = useTrackEvent();
+  const user = useAuthStore((s) => s.user);
   const clearCart = useCartStore((s) => s.clearCart);
 
   const [loading, setLoading] = useState(true);
@@ -43,8 +46,26 @@ export default function VnpayReturnPage() {
         if (!active) return;
         setResult(res);
         if (res.success && res.order) {
-          clearCart();
+          const clearedKey = `petcare_cart_cleared_${res.order.orderId}`;
+          let alreadyCleared = false;
+          try {
+            alreadyCleared = sessionStorage.getItem(clearedKey) === '1';
+            if (!alreadyCleared) {
+              sessionStorage.setItem(clearedKey, '1');
+            }
+          } catch {
+            alreadyCleared = false;
+          }
+          if (!alreadyCleared) {
+            clearCart();
+          }
           void queryClient.invalidateQueries({ queryKey: ['my-orders'] });
+          void queryClient.invalidateQueries({ queryKey: ['my-notifications'] });
+          void queryClient.invalidateQueries({ queryKey: ['time-slots'] });
+          void queryClient.invalidateQueries({ queryKey: ['products'] });
+          void queryClient.invalidateQueries({ queryKey: ['admin-orders'] });
+          void queryClient.invalidateQueries({ queryKey: ['admin-analytics'] });
+          void queryClient.invalidateQueries({ queryKey: ['admin-products'] });
           track({
             eventName: EVENT_NAMES.PURCHASE,
             entityType: 'ORDER',
@@ -58,6 +79,13 @@ export default function VnpayReturnPage() {
             },
           });
         }
+      } catch (err) {
+        if (!active) return;
+        setResult({
+          success: false,
+          order: null,
+          message: err instanceof Error ? err.message : 'Không thể xác minh kết quả giao dịch.',
+        });
       } finally {
         if (active) setLoading(false);
       }
@@ -79,8 +107,12 @@ export default function VnpayReturnPage() {
               <CheckCircle2 className="w-8 h-8" />
             </div>
             <div className="space-y-1.5">
-              <Badge variant="success">Đơn hàng #{result.order.orderCode}</Badge>
-              <h1 className="font-heading text-2xl font-bold tracking-tight text-ink">Thanh toán thành công!</h1>
+              <Badge variant="neutral">Đơn hàng #{result.order.orderCode}</Badge>
+              <h1 className="font-serif text-3xl font-semibold tracking-tight text-ink">
+                {result.order.paymentMethod === 'PAY_AT_STORE'
+                  ? 'Đặt lịch & xác nhận đơn thành công!'
+                  : 'Thanh toán thành công!'}
+              </h1>
               <p className="text-sm text-ink-muted">{result.message}</p>
               <p className="font-heading text-xl font-bold text-ink pt-1">
                 {formatCurrency(result.order.totalAmount)}
@@ -118,8 +150,8 @@ export default function VnpayReturnPage() {
                   <ShoppingBag className="w-4 h-4 text-ink" /> Sản phẩm đã mua ({result.order.productItems.length})
                 </div>
                 <ul className="divide-y divide-surface-border text-sm">
-                  {result.order.productItems.map((item) => (
-                    <li key={item.productId} className="flex items-center justify-between gap-3 py-2">
+                  {result.order.productItems.map((item, idx) => (
+                    <li key={`${item.productId}-${idx}`} className="flex items-center justify-between gap-3 py-2">
                       <span className="text-ink-body">
                         {item.name} <strong className="text-ink-muted">×{item.quantity}</strong>
                       </span>
@@ -133,24 +165,83 @@ export default function VnpayReturnPage() {
                   Phương thức nhận hàng:{' '}
                   <strong className="text-ink">
                     {result.order.deliveryMethod === 'PICKUP_AT_BRANCH'
-                      ? 'Nhận trực tiếp tại chi nhánh khi đến lịch hẹn'
+                      ? 'Nhận trực tiếp tại chi nhánh'
                       : 'Giao hàng tận nơi'}
                   </strong>
                 </p>
+                {result.order.shippingAddress && (
+                  <p className="text-xs text-ink-muted">
+                    Địa chỉ giao: <strong className="text-ink">{result.order.shippingAddress}</strong>
+                  </p>
+                )}
+              </div>
+            )}
+
+            {!user && (
+              <div className="rounded-xl border border-surface-border bg-surface-subtle px-4 py-3 text-xs text-ink-muted">
+                Bạn đang đặt hàng với tư cách khách vãng lai — hãy lưu lại ảnh QR (nếu có lịch hẹn) và kiểm tra Email xác nhận đơn hàng.
               </div>
             )}
 
             <div className="flex flex-wrap justify-center gap-3">
-              <Link to={ROUTES.ACCOUNT_ORDERS}><Button variant="primary">Xem đơn hàng &amp; lịch hẹn</Button></Link>
-              <Link to={ROUTES.HOME}><Button variant="secondary">Tiếp tục mua sắm</Button></Link>
+              {user ? (
+                result.order.bookings.length > 0 ? (
+                  <>
+                    <Link
+                      to={ROUTES.ACCOUNT_BOOKINGS}
+                      className={buttonVariants({ variant: 'cta', size: 'md' })}
+                    >
+                      Xem vé QR lịch hẹn
+                    </Link>
+                    <Link
+                      to={result.order.productItems.length > 0 ? ROUTES.ACCOUNT_ORDERS : ROUTES.HOME}
+                      className={buttonVariants({ variant: 'secondary', size: 'md' })}
+                    >
+                      {result.order.productItems.length > 0 ? 'Xem đơn hàng' : 'Về trang chủ'}
+                    </Link>
+                  </>
+                ) : (
+                  <>
+                    <Link
+                      to={ROUTES.ACCOUNT_ORDERS}
+                      className={buttonVariants({ variant: 'cta', size: 'md' })}
+                    >
+                      Xem đơn hàng của tôi
+                    </Link>
+                    <Link
+                      to={ROUTES.HOME}
+                      className={buttonVariants({ variant: 'secondary', size: 'md' })}
+                    >
+                      Tiếp tục mua sắm
+                    </Link>
+                  </>
+                )
+              ) : (
+                <>
+                  <Link
+                    to={ROUTES.HOME}
+                    className={buttonVariants({ variant: 'cta', size: 'md' })}
+                  >
+                    Tiếp tục khám phá PetCare
+                  </Link>
+                  <Link
+                    to={`${ROUTES.LOGIN}?redirect=${encodeURIComponent(ROUTES.ACCOUNT_ORDERS)}`}
+                    className={buttonVariants({ variant: 'secondary', size: 'md' })}
+                  >
+                    Đăng nhập tài khoản
+                  </Link>
+                </>
+              )}
             </div>
           </Card>
         ) : (
           <Card className="mx-auto max-w-lg space-y-4 text-center">
             <XCircle className="mx-auto h-14 w-14 text-red-600" />
-            <h1 className="font-heading text-2xl font-bold text-ink">Thanh toán chưa hoàn tất</h1>
+            <h1 className="font-serif text-3xl font-semibold text-ink">Thanh toán chưa hoàn tất</h1>
             <p className="text-sm text-ink-muted">{result?.message ?? 'Vui lòng thử thanh toán lại.'}</p>
-            <Link to={ROUTES.CART} className="inline-block"><Button variant="cta">Quay lại giỏ hàng</Button></Link>
+            <Link to={ROUTES.CART} className={buttonVariants({ variant: 'cta', size: 'md' })}>
+              Quay lại giỏ hàng
+            </Link>
           </Card>
         )}
       </Container>

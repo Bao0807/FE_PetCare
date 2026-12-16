@@ -39,7 +39,21 @@ Header xác thực: `Authorization: Bearer <accessToken>`.
 | **Services CRUD** | `POST /admin/services`, `PUT/DELETE /admin/services/{id}` | `ServiceUpsertPayload` (kèm `branchIds[]`) | `PetService` / `204 No Content` |
 | **Vouchers CRUD** | `GET/POST /admin/vouchers`, `PUT/PATCH/DELETE /admin/vouchers/{code}` | `VoucherRule` / `{ toggleActive }` | `VoucherRule[]` / `VoucherRule` |
 
-> Chi tiết TypeScript DTO chuẩn nằm tại `src/common/types/` (gồm `admin.types.ts`) trong repo Frontend.
+### 1.3 Contract API Trung tâm Tài khoản Khách hàng & Hồ sơ Thú cưng (Mở rộng — FE có fallback cục bộ)
+
+Các endpoint dưới đây phục vụ Trung tâm Tài khoản (`/tai-khoan`, `/tai-khoan/thong-bao`, `/tai-khoan/thu-cung`, `/tai-khoan/don-hang`, `/tai-khoan/lich-hen`). Khi `VITE_USE_MOCK=false`, nếu SV1 chưa kịp triển khai endpoint nào thì FE tự động fallback lưu tạm trên trình duyệt mà không gây lỗi crash UI:
+
+| Nhóm | Method & Endpoint | Request / Query | Response chính |
+| :--- | :--- | :--- | :--- |
+| **Profile** | `PUT /auth/me` | `{ fullName, phone, defaultAddress?, notifyVaccineEmail?, notifyPromoEmail? }` | `UserProfile` |
+| **Security** | `PUT /auth/password` | `{ currentPassword, newPassword }` | `{ updated: true }` |
+| **Pets** | `GET /pets` | — | `PetProfile[]` (`id, name, petType, breed, weightKg, lastVaccineDate, notes`) |
+| **Pets** | `POST /pets`, `PUT /pets/{id}`, `DELETE /pets/{id}` | `PetUpsertPayload` | `PetProfile` / `204 No Content` |
+| **Notifications** | `GET /notifications` | — (lọc theo JWT user đang đăng nhập) | `CustomerNotification[]` (`BOOKING` / `ORDER` / `VACCINE`) |
+| **Notifications** | `PATCH /notifications/{id}/read`, `PATCH /notifications/read-all` | — | `204 No Content` |
+| **Orders** | `PATCH /orders/{orderId}/cancel` | — (chỉ áp dụng đơn `PENDING_PAYMENT` / `PROCESSING`) | `OrderRecord` |
+
+> Chi tiết TypeScript DTO chuẩn nằm tại `src/common/types/` (gồm `auth.types.ts`, `notification.types.ts` và `admin.types.ts`) trong repo Frontend.
 
 ---
 

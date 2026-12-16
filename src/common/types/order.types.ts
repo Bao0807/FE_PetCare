@@ -48,6 +48,7 @@ export interface CheckoutPayload {
   customerEmail: string;
   customerPhone: string;
   deliveryMethod: DeliveryMethod;
+  pickupBranchId?: string;
   paymentMethod?: PaymentMethod;
   shippingAddress?: string;
   voucherCode?: string;
@@ -92,6 +93,7 @@ export interface OrderRecord {
   totalAmount: number;
   deliveryMethod: DeliveryMethod;
   paymentMethod?: PaymentMethod;
+  shippingAddress?: string;
   voucherCode?: string;
   utmSource?: string;
   refCode?: string;
@@ -104,6 +106,9 @@ export interface OrderRecord {
   }>;
   bookings: Array<{
     bookingId: string;
+    serviceId?: string;
+    branchId?: string;
+    unitPrice?: number;
     serviceName: string;
     branchName: string;
     bookingDate: string;
