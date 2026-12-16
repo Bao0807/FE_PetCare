@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { CalendarCheck, CheckCircle2, ShoppingCart } from 'lucide-react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import {
   Badge,
@@ -20,12 +20,15 @@ import {
 import { EVENT_NAMES, ROUTES } from '@common/constants';
 import { useTrackEvent } from '@common/hooks';
 import { catalogService } from '@services/catalog.service';
+import { useAuthStore } from '@stores/auth.store';
 import { useCartStore } from '@stores/cart.store';
 import { ProductExtraSections } from './components/ProductExtraSections';
 
 export default function ProductDetailPage() {
   const { slug = '' } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
+  const isAuthenticated = useAuthStore((s) => Boolean(s.user && s.accessToken));
   const [quantity, setQuantity] = useState(1);
   const addProduct = useCartStore((s) => s.addProduct);
   const track = useTrackEvent();
@@ -85,6 +88,12 @@ export default function ProductDetailPage() {
   const relatedProducts = scoredCandidates.slice(0, 4);
 
   const handleAdd = (goToBooking = false) => {
+    if (!isAuthenticated) {
+      toast.info('Vui lòng đăng nhập để thêm sản phẩm vào giỏ hàng.');
+      navigate(ROUTES.LOGIN, { state: { from: `${location.pathname}${location.search}` } });
+      return;
+    }
+
     addProduct({
       productId: product.id,
       slug: product.slug,

@@ -1,6 +1,7 @@
 import { BadgeCheck, RotateCcw, ShieldCheck, Store } from 'lucide-react';
 import { Card, ProductCard, RatingStars } from '@common/components';
 import type { Product } from '@common/types';
+import { formatDateVi } from '@common/utils';
 
 const CATEGORY_LABELS: Record<Product['category'], string> = {
   FOOD: 'Thức ăn & Dinh dưỡng',
@@ -50,6 +51,20 @@ export function ProductExtraSections({ product, relatedProducts }: ProductExtraS
         ? 'Dành cho Mèo'
         : 'Phù hợp cả Chó & Mèo';
 
+  const apiReviews = product.reviews ?? [];
+  const displayedReviews =
+    apiReviews.length > 0
+      ? apiReviews.map((rev) => ({
+          id: rev.id,
+          author: rev.authorName,
+          date: formatDateVi(rev.createdAt),
+          rating: rev.rating,
+          verifiedPurchase: rev.verifiedPurchase !== false,
+          petNote: rev.verifiedPurchase ? 'Đánh giá đã xác thực đơn hàng' : 'Đánh giá từ thành viên PetCare',
+          comment: rev.comment,
+        }))
+      : SAMPLE_REVIEWS.map((rev) => ({ ...rev, verifiedPurchase: true }));
+
   return (
     <div className="mt-10 space-y-10">
       <div className="grid gap-6 lg:grid-cols-12">
@@ -94,14 +109,16 @@ export function ProductExtraSections({ product, relatedProducts }: ProductExtraS
             <RatingStars rating={product.ratingAvg} count={product.reviewCount} />
           </div>
           <div className="divide-y divide-surface-border">
-            {SAMPLE_REVIEWS.map((rev) => (
+            {displayedReviews.map((rev) => (
               <article key={rev.id} className="py-3.5 first:pt-1 last:pb-0 space-y-1.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-sm">
                     <span className="font-semibold text-ink">{rev.author}</span>
-                    <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700">
-                      <BadgeCheck className="w-3.5 h-3.5" /> Đã mua tại PetCare
-                    </span>
+                    {rev.verifiedPurchase && (
+                      <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700">
+                        <BadgeCheck className="w-3.5 h-3.5" /> Đã mua tại PetCare
+                      </span>
+                    )}
                   </div>
                   <span className="text-xs text-ink-muted">{rev.date}</span>
                 </div>

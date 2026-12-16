@@ -1,9 +1,10 @@
 import { ShoppingCart, Zap } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { EVENT_NAMES, ROUTES, routeHelpers } from '@common/constants';
 import { useTrackEvent } from '@common/hooks';
 import type { Product } from '@common/types';
+import { useAuthStore } from '@stores/auth.store';
 import { useCartStore } from '@stores/cart.store';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
@@ -18,10 +19,18 @@ export interface ProductCardProps {
 
 export function ProductCard({ product, isCrossSell = false }: ProductCardProps) {
   const navigate = useNavigate();
+  const location = useLocation();
+  const isAuthenticated = useAuthStore((s) => Boolean(s.user && s.accessToken));
   const addProduct = useCartStore((s) => s.addProduct);
   const track = useTrackEvent();
 
   const handleAdd = () => {
+    if (!isAuthenticated) {
+      toast.info('Vui lòng đăng nhập để thêm sản phẩm vào giỏ hàng.');
+      navigate(ROUTES.LOGIN, { state: { from: `${location.pathname}${location.search}` } });
+      return;
+    }
+
     addProduct({
       productId: product.id,
       slug: product.slug,

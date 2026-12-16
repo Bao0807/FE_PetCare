@@ -1,6 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import { Button, Card, Container, Input, SeoHead } from '@common/components';
@@ -17,6 +18,9 @@ type LoginForm = z.infer<typeof loginSchema>;
 
 export default function LoginPage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const queryClient = useQueryClient();
+  const from = (location.state as { from?: string } | null)?.from;
   const setAuth = useAuthStore((s) => s.setAuth);
   const {
     register,
@@ -30,9 +34,12 @@ export default function LoginPage() {
   const onSubmit = async (values: LoginForm) => {
     try {
       const res = await authService.login(values);
+      queryClient.removeQueries({ queryKey: ['my-orders'] });
+      queryClient.removeQueries({ queryKey: ['affiliate-summary'] });
       setAuth(res.user, res.accessToken);
       toast.success(`Chào mừng ${res.user.fullName} quay trở lại!`);
-      navigate(ROUTES.ACCOUNT_ORDERS);
+      const redirectTo = from && from !== ROUTES.LOGIN && from !== ROUTES.REGISTER ? from : ROUTES.ACCOUNT_ORDERS;
+      navigate(redirectTo, { replace: true });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Đăng nhập thất bại');
     }
@@ -48,15 +55,15 @@ export default function LoginPage() {
             <p className="text-sm text-ink-muted">Theo dõi lịch hẹn Spa, mã QR check-in và hoa hồng Affiliate.</p>
           </div>
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-            <Input label="Email" type="email" {...register('email')} error={errors.email?.message} />
-            <Input label="Mật khẩu" type="password" {...register('password')} error={errors.password?.message} />
+            <Input label="Email" type="email" autoComplete="email" {...register('email')} error={errors.email?.message} />
+            <Input label="Mật khẩu" type="password" autoComplete="current-password" {...register('password')} error={errors.password?.message} />
             <Button type="submit" variant="primary" fullWidth isLoading={isSubmitting}>
               Đăng nhập
             </Button>
           </form>
           <p className="text-center text-sm text-ink-muted">
             Chưa có tài khoản?{' '}
-            <Link to={ROUTES.REGISTER} className="font-semibold text-primary hover:underline">
+            <Link to={ROUTES.REGISTER} state={{ from }} className="font-semibold text-primary hover:underline">
               Đăng ký ngay
             </Link>
           </p>

@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { BarChart3, LogOut, QrCode, ShoppingBag } from 'lucide-react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { BarChart3, FileDown, LogOut, QrCode, ShoppingBag } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
 import {
   Badge,
   Breadcrumb,
@@ -13,18 +14,55 @@ import {
   Modal,
   SeoHead,
 } from '@common/components';
-import { BOOKING_STATUS_META, ORDER_STATUS_META, ROUTES } from '@common/constants';
+import { API_ENDPOINTS, BOOKING_STATUS_META, ORDER_STATUS_META, ROUTES } from '@common/constants';
 import { formatCurrency, formatDateTimeVi, formatDateVi } from '@common/utils';
+import { API_BASE_URL } from '@lib/apiClient';
 import { orderService } from '@services/order.service';
 import { useAuthStore } from '@stores/auth.store';
 
 export default function AccountOrdersPage() {
-  const { user, logout } = useAuthStore();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { user, accessToken, logout } = useAuthStore();
   const [selectedQr, setSelectedQr] = useState<{ title: string; orderCode: string; token: string } | null>(null);
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
+
+  const handleDownloadInvoice = async (orderId: string, orderCode: string) => {
+    setDownloadingId(orderId);
+    try {
+      const response = await fetch(`${API_BASE_URL}${API_ENDPOINTS.ORDERS.INVOICE_PDF(orderId)}`, {
+        headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
+      });
+      if (!response.ok) {
+        throw new Error('Không thể tải hóa đơn PDF');
+      }
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `petcare-invoice-${orderCode}.pdf`;
+      link.click();
+      URL.revokeObjectURL(url);
+      toast.success(`Đã tải hóa đơn #${orderCode}.pdf`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Không thể tải hóa đơn PDF');
+    } finally {
+      setDownloadingId(null);
+    }
+  };
+
+  const handleLogout = () => {
+    queryClient.removeQueries({ queryKey: ['my-orders'] });
+    queryClient.removeQueries({ queryKey: ['affiliate-summary'] });
+    logout();
+    toast.success('Đã đăng xuất tài khoản.');
+    navigate(ROUTES.HOME, { replace: true });
+  };
 
   const { data: orders = [] } = useQuery({
-    queryKey: ['my-orders'],
+    queryKey: ['my-orders', user?.id],
     queryFn: () => orderService.getMyOrders(),
+    enabled: Boolean(user?.id),
   });
 
   return (
@@ -59,7 +97,7 @@ export default function AccountOrdersPage() {
               </Link>
             )}
             {user && (
-              <Button variant="ghost" size="sm" onClick={logout}>
+              <Button variant="ghost" size="sm" onClick={handleLogout}>
                 <LogOut className="w-4 h-4" /> Đăng xuất
               </Button>
             )}
@@ -82,6 +120,16 @@ export default function AccountOrdersPage() {
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-heading font-bold text-ink">#{order.orderCode}</span>
                       <Badge variant={statusMeta.variant}>{statusMeta.label}</Badge>
+                      {(order.status === 'PAID' || order.status === 'COMPLETED') && (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          isLoading={downloadingId === order.orderId}
+                          onClick={() => handleDownloadInvoice(order.orderId, order.orderCode)}
+                        >
+                          <FileDown className="w-3.5 h-3.5" /> Tải hóa đơn PDF
+                        </Button>
+                      )}
                     </div>
                     <div className="text-right">
                       <div className="text-xs text-ink-muted">{formatDateTimeVi(order.createdAt)}</div>
@@ -99,13 +147,15 @@ export default function AccountOrdersPage() {
                       </div>
                       <div className="flex items-center gap-2">
                         <Badge variant={BOOKING_STATUS_META[bk.status].variant}>{BOOKING_STATUS_META[bk.status].label}</Badge>
-                        <Button
-                          variant="primary"
-                          size="sm"
-                          onClick={() => setSelectedQr({ title: bk.serviceName, orderCode: order.orderCode, token: bk.qrToken })}
-                        >
-                          <QrCode className="w-4 h-4" /> Mã QR
-                        </Button>
+                        {bk.status !== 'CANCELLED' && order.status !== 'FAILED' && order.status !== 'CANCELLED' && (
+                          <Button
+                            variant="primary"
+                            size="sm"
+                            onClick={() => setSelectedQr({ title: bk.serviceName, orderCode: order.orderCode, token: bk.qrToken })}
+                          >
+                            <QrCode className="w-4 h-4" /> Mã QR
+                          </Button>
+                        )}
                       </div>
                     </div>
                   ))}

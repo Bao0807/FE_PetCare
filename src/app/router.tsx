@@ -1,7 +1,9 @@
 import { lazy, Suspense } from 'react';
-import { createBrowserRouter } from 'react-router-dom';
-import { Container, Skeleton } from '@common/components';
+import { createBrowserRouter, Link, Navigate, useLocation } from 'react-router-dom';
+import { Button, Card, Container, Skeleton } from '@common/components';
 import { ROUTES } from '@common/constants';
+import type { UserRole } from '@common/types';
+import { useAuthStore } from '@stores/auth.store';
 import { AppLayout } from './AppLayout';
 
 const HomePage = lazy(() => import('@features/home/HomePage'));
@@ -36,8 +38,60 @@ function PageFallback() {
   );
 }
 
+function RequireAuth({
+  children,
+  allowedRoles,
+}: {
+  children: JSX.Element;
+  allowedRoles?: UserRole[];
+}) {
+  const location = useLocation();
+  const user = useAuthStore((s) => s.user);
+  const accessToken = useAuthStore((s) => s.accessToken);
+  const justLoggedOut = useAuthStore((s) => s.justLoggedOut);
+  const isAuthenticated = Boolean(user && accessToken);
+
+  if (!isAuthenticated || !user) {
+    if (justLoggedOut) {
+      return <Navigate to={ROUTES.HOME} replace />;
+    }
+    return (
+      <Navigate
+        to={ROUTES.LOGIN}
+        state={{ from: `${location.pathname}${location.search}` }}
+        replace
+      />
+    );
+  }
+
+  if (allowedRoles && !allowedRoles.includes(user.role)) {
+    return (
+      <Container className="py-16">
+        <Card className="mx-auto max-w-lg text-center space-y-4">
+          <div className="text-xs font-bold uppercase tracking-widest text-red-600">403 · Không có quyền truy cập</div>
+          <h1 className="font-heading text-2xl font-bold text-ink">Bạn không có quyền truy cập khu vực này</h1>
+          <p className="text-sm text-ink-muted">
+            Chức năng này chỉ dành cho tài khoản có vai trò phù hợp ({allowedRoles.join(' / ')}).
+          </p>
+          <div className="pt-2">
+            <Link to={ROUTES.HOME}>
+              <Button variant="primary">Quay về trang chủ</Button>
+            </Link>
+          </div>
+        </Card>
+      </Container>
+    );
+  }
+
+  return children;
+}
+
 function withSuspense(node: JSX.Element) {
   return <Suspense fallback={<PageFallback />}>{node}</Suspense>;
+}
+
+function withAuth(node: JSX.Element, allowedRoles?: UserRole[]) {
+  return <RequireAuth allowedRoles={allowedRoles}>{withSuspense(node)}</RequireAuth>;
 }
 
 export const router = createBrowserRouter([
@@ -52,16 +106,16 @@ export const router = createBrowserRouter([
       { path: ROUTES.BOOKING, element: withSuspense(<BookingPage />) },
       { path: ROUTES.BRANCHES, element: withSuspense(<StoreLocatorPage />) },
       { path: ROUTES.BRANCH_DETAIL, element: withSuspense(<BranchDetailPage />) },
-      { path: ROUTES.CART, element: withSuspense(<CartPage />) },
-      { path: ROUTES.CHECKOUT, element: withSuspense(<CheckoutPage />) },
+      { path: ROUTES.CART, element: withAuth(<CartPage />) },
+      { path: ROUTES.CHECKOUT, element: withAuth(<CheckoutPage />) },
       { path: ROUTES.VNPAY_RETURN, element: withSuspense(<VnpayReturnPage />) },
       { path: ROUTES.LOGIN, element: withSuspense(<LoginPage />) },
       { path: ROUTES.REGISTER, element: withSuspense(<RegisterPage />) },
-      { path: ROUTES.ACCOUNT_ORDERS, element: withSuspense(<AccountOrdersPage />) },
+      { path: ROUTES.ACCOUNT_ORDERS, element: withAuth(<AccountOrdersPage />) },
       { path: ROUTES.AFFILIATE, element: withSuspense(<AffiliatePage />) },
       { path: ROUTES.CAMPAIGN_COMBO, element: withSuspense(<CampaignLandingPage />) },
-      { path: ROUTES.STAFF_CHECKIN, element: withSuspense(<StaffCheckinPage />) },
-      { path: ROUTES.ADMIN_DASHBOARD, element: withSuspense(<AdminDashboardPage />) },
+      { path: ROUTES.STAFF_CHECKIN, element: withAuth(<StaffCheckinPage />, ['STAFF', 'ADMIN']) },
+      { path: ROUTES.ADMIN_DASHBOARD, element: withAuth(<AdminDashboardPage />, ['ADMIN']) },
     ],
   },
 ]);

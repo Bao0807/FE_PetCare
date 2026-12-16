@@ -1,6 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import { Button, Card, Container, Input, SeoHead } from '@common/components';
@@ -19,6 +20,9 @@ type RegisterForm = z.infer<typeof registerSchema>;
 
 export default function RegisterPage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const queryClient = useQueryClient();
+  const from = (location.state as { from?: string } | null)?.from;
   const setAuth = useAuthStore((s) => s.setAuth);
   const {
     register,
@@ -29,9 +33,12 @@ export default function RegisterPage() {
   const onSubmit = async (values: RegisterForm) => {
     try {
       const res = await authService.register(values);
+      queryClient.removeQueries({ queryKey: ['my-orders'] });
+      queryClient.removeQueries({ queryKey: ['affiliate-summary'] });
       setAuth(res.user, res.accessToken);
       toast.success('Đăng ký thành công! Bạn đã được cấp mã giới thiệu Affiliate.');
-      navigate(ROUTES.ACCOUNT_ORDERS);
+      const redirectTo = from && from !== ROUTES.LOGIN && from !== ROUTES.REGISTER ? from : ROUTES.ACCOUNT_ORDERS;
+      navigate(redirectTo, { replace: true });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Đăng ký thất bại');
     }
@@ -47,10 +54,10 @@ export default function RegisterPage() {
             <p className="text-sm text-ink-muted">Nhận ngay mã giảm giá NEWPET30K và link giới thiệu Affiliate.</p>
           </div>
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-            <Input label="Họ và tên" {...register('fullName')} error={errors.fullName?.message} />
-            <Input label="Email" type="email" {...register('email')} error={errors.email?.message} />
-            <Input label="Số điện thoại" {...register('phone')} error={errors.phone?.message} />
-            <Input label="Mật khẩu" type="password" {...register('password')} error={errors.password?.message} />
+            <Input label="Họ và tên" autoComplete="name" {...register('fullName')} error={errors.fullName?.message} />
+            <Input label="Email" type="email" autoComplete="email" {...register('email')} error={errors.email?.message} />
+            <Input label="Số điện thoại" autoComplete="tel" {...register('phone')} error={errors.phone?.message} />
+            <Input label="Mật khẩu" type="password" autoComplete="new-password" {...register('password')} error={errors.password?.message} />
             <Button type="submit" variant="primary" fullWidth isLoading={isSubmitting}>
               Đăng ký tài khoản
             </Button>

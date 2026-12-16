@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { EVENT_NAMES, ROUTES } from '@common/constants';
 import { useTrackEvent } from '@common/hooks';
@@ -8,11 +8,14 @@ import type { TimeSlot } from '@common/types';
 import { getTodayIsoDate } from '@common/utils';
 import { branchService } from '@services/branch.service';
 import { catalogService } from '@services/catalog.service';
+import { useAuthStore } from '@stores/auth.store';
 import { useCartStore } from '@stores/cart.store';
 
 export function useBookingFlow() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const location = useLocation();
+  const isAuthenticated = useAuthStore((s) => Boolean(s.user && s.accessToken));
   const track = useTrackEvent();
   const addBooking = useCartStore((s) => s.addBooking);
   const addProduct = useCartStore((s) => s.addProduct);
@@ -49,8 +52,30 @@ export function useBookingFlow() {
   });
 
   const addOnList = crossSellProducts?.items ?? [];
-  const selectedBranch = branches.find((b) => b.id === branchId) ?? branches[0];
-  const selectedService = services.find((s) => s.id === serviceId) ?? services[0];
+  const selectedBranch =
+    branches.find((b) => b.id === branchId || (b as { code?: string }).code === branchId) ?? branches[0];
+  const selectedService =
+    services.find((s) => s.id === serviceId || (s as { code?: string }).code === serviceId) ?? services[0];
+
+  useEffect(() => {
+    if (branches.length > 0 && !branches.some((b) => b.id === branchId)) {
+      const matched =
+        branches.find((b) => (b as { code?: string }).code === branchId) ??
+        branches.find((b) => (b as { code?: string }).code === 'br_q1') ??
+        branches[0];
+      if (matched) setBranchId(matched.id);
+    }
+  }, [branches, branchId]);
+
+  useEffect(() => {
+    if (services.length > 0 && !services.some((s) => s.id === serviceId)) {
+      const matched =
+        services.find((s) => (s as { code?: string }).code === serviceId) ??
+        services.find((s) => (s as { code?: string }).code === 'srv_spa_basic') ??
+        services[0];
+      if (matched) setServiceId(matched.id);
+    }
+  }, [services, serviceId]);
 
   const handleSelectSlot = (slot: TimeSlot) => {
     setSelectedSlot(slot);
@@ -73,6 +98,11 @@ export function useBookingFlow() {
     .reduce((sum, p) => sum + Math.round(p.price * 0.9), 0);
 
   const handleConfirmBooking = () => {
+    if (!isAuthenticated) {
+      toast.info('Vui lòng đăng nhập để đặt lịch dịch vụ.');
+      navigate(ROUTES.LOGIN, { state: { from: `${location.pathname}${location.search}` } });
+      return;
+    }
     if (!selectedBranch || !selectedService) return;
     if (!selectedSlot) {
       toast.error('Vui lòng chọn khung giờ trống trước khi tiếp tục.');

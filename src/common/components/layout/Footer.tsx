@@ -1,9 +1,13 @@
 import { BarChart3, MapPin, PawPrint, Phone, QrCode, ShieldCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ROUTES } from '@common/constants';
+import { useAuthStore } from '@stores/auth.store';
 import { Container } from './Container';
 
 export function Footer() {
+  const user = useAuthStore((s) => s.user);
+  const isStaffOrAdmin = user?.role === 'STAFF' || user?.role === 'ADMIN';
+  const isAdmin = user?.role === 'ADMIN';
   return (
     <footer className="mt-20 border-t border-surface-border bg-surface-subtle text-ink-body">
       <Container className="py-12">
@@ -57,8 +61,12 @@ export function Footer() {
             <ul className="space-y-2 text-sm text-ink-muted">
               <li className="inline-flex items-center gap-2"><Phone className="w-4 h-4 text-ink-muted shrink-0" /> Hotline: 1900 6868 (08:00 - 21:00)</li>
               <li className="inline-flex items-center gap-2"><MapPin className="w-4 h-4 text-ink-muted shrink-0" /> <Link to={ROUTES.BRANCHES} className="hover:text-ink transition-colors">Tìm chi nhánh gần nhất</Link></li>
-              <li className="inline-flex items-center gap-2"><QrCode className="w-4 h-4 text-ink-muted shrink-0" /> <Link to={ROUTES.STAFF_CHECKIN} className="hover:text-ink transition-colors">Cổng Check-in QR (Nhân viên)</Link></li>
-              <li className="inline-flex items-center gap-2"><BarChart3 className="w-4 h-4 text-ink-muted shrink-0" /> <Link to={ROUTES.ADMIN_DASHBOARD} className="hover:text-ink transition-colors">Quản trị &amp; Thống kê</Link></li>
+              {isStaffOrAdmin && (
+                <li className="inline-flex items-center gap-2"><QrCode className="w-4 h-4 text-ink-muted shrink-0" /> <Link to={ROUTES.STAFF_CHECKIN} className="hover:text-ink transition-colors">Cổng Check-in QR (Nhân viên)</Link></li>
+              )}
+              {isAdmin && (
+                <li className="inline-flex items-center gap-2"><BarChart3 className="w-4 h-4 text-ink-muted shrink-0" /> <Link to={ROUTES.ADMIN_DASHBOARD} className="hover:text-ink transition-colors">Quản trị &amp; Thống kê</Link></li>
+              )}
             </ul>
           </div>
         </div>

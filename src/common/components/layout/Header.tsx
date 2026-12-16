@@ -24,12 +24,13 @@ export function Header() {
   const [searchQuery, setSearchQuery] = useState('');
   const items = useCartStore((s) => s.items);
   const user = useAuthStore((s) => s.user);
+  const accessToken = useAuthStore((s) => s.accessToken);
+  const isAuthenticated = Boolean(user && accessToken);
   const isInternalStaff = user?.role === 'STAFF' || user?.role === 'ADMIN';
 
-  const totalCount = items.reduce(
-    (sum, item) => sum + (item.kind === 'PRODUCT' ? item.quantity : 1),
-    0
-  );
+  const totalCount = isAuthenticated
+    ? items.reduce((sum, item) => sum + (item.kind === 'PRODUCT' ? item.quantity : 1), 0)
+    : 0;
 
   const handleSearchSubmit = (e: FormEvent) => {
     e.preventDefault();

@@ -14,6 +14,11 @@ export default function StaffCheckinPage() {
     try {
       const res = await orderService.checkInBooking(token);
       setResult(res);
+    } catch (err) {
+      setResult({
+        valid: false,
+        message: err instanceof Error ? err.message : 'Mã QR không hợp lệ hoặc không thể check-in.',
+      });
     } finally {
       setLoading(false);
     }
@@ -35,6 +40,8 @@ export default function StaffCheckinPage() {
           </div>
 
           <Input
+            id="qr-token-input"
+            name="qrToken"
             label="Chuỗi mã QR lịch hẹn"
             placeholder="PETCARE-QR|PC123456|br_q1|2026-12-08|09:30"
             value={token}
