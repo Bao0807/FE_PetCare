@@ -1,7 +1,7 @@
 import { Helmet } from 'react-helmet-async';
 import type { Branch, PetService, Product } from '@common/types';
 
-const SITE_URL = (import.meta.env.VITE_SITE_URL || 'https://petcare-o2o.vercel.app').replace(/\/$/, '');
+const SITE_URL = (import.meta.env.VITE_SITE_URL || 'https://fe-pet-care.vercel.app').replace(/\/$/, '');
 
 export function JsonLd({ data }: { data: Record<string, unknown> }) {
   return (

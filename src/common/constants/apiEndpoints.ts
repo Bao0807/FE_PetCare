@@ -17,6 +17,7 @@ export const API_ENDPOINTS = {
     SLOTS: (branchId: string) => `/branches/${branchId}/slots`,
   },
   ORDERS: {
+    VOUCHERS: '/vouchers',
     VALIDATE_VOUCHER: '/vouchers/validate',
     CHECKOUT: '/orders/checkout',
     MY_ORDERS: '/orders/me',
@@ -33,5 +34,17 @@ export const API_ENDPOINTS = {
   },
   EVENTS: {
     BATCH: '/events/batch',
+  },
+  ADMIN: {
+    OVERVIEW: '/admin/analytics/overview',
+    ORDERS: '/admin/orders',
+    ORDER_STATUS: (orderId: string) => `/admin/orders/${orderId}/status`,
+    BOOKING_STATUS: (bookingId: string) => `/admin/bookings/${bookingId}/status`,
+    PRODUCTS: '/admin/products',
+    PRODUCT_BY_ID: (id: string) => `/admin/products/${id}`,
+    SERVICES: '/admin/services',
+    SERVICE_BY_ID: (id: string) => `/admin/services/${id}`,
+    VOUCHERS: '/admin/vouchers',
+    VOUCHER_BY_CODE: (code: string) => `/admin/vouchers/${code}`,
   },
 } as const;

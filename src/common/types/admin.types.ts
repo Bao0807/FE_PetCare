@@ -1,0 +1,177 @@
+import type { BookingStatus, OrderStatus } from '@common/constants';
+import type { PetType, ProductCategory, ServiceCategory } from './catalog.types';
+import type { OrderRecord } from './order.types';
+
+export interface VoucherRule {
+  code: string;
+  description: string;
+  minSubtotal: number;
+  discountPercent?: number;
+  maxDiscount?: number;
+  flatDiscount?: number;
+  active: boolean;
+  usageCount: number;
+  expiresAt?: string;
+}
+
+export interface AdminOrderRecord extends OrderRecord {
+  customerName: string;
+  customerEmail: string;
+  customerPhone: string;
+  customerId?: string;
+  branchId?: string;
+  branchName?: string;
+  isHistoricalSeed?: boolean;
+}
+
+export interface ProductUpsertPayload {
+  sku: string;
+  name: string;
+  brand: string;
+  category: ProductCategory;
+  petType: PetType;
+  price: number;
+  originalPrice?: number;
+  stock: number;
+  imageUrl: string;
+  shortDescription: string;
+  description: string;
+  isFlashSale: boolean;
+}
+
+export interface ServiceUpsertPayload {
+  name: string;
+  category: ServiceCategory;
+  petType: PetType;
+  durationMinutes: number;
+  price: number;
+  originalPrice?: number;
+  imageUrl: string;
+  shortDescription: string;
+  description: string;
+  branchIds: string[];
+}
+
+export interface VoucherUpsertPayload {
+  code: string;
+  description: string;
+  minSubtotal: number;
+  discountType: 'PERCENT' | 'FLAT';
+  discountValue: number;
+  maxDiscount?: number;
+  active: boolean;
+  expiresAt?: string;
+}
+
+export type AnalyticsRange = '30d' | '90d' | '180d' | 'all';
+
+export interface AnalyticsFilter {
+  range: AnalyticsRange;
+  branchId: string; // 'ALL' or branch id
+  utmSource: string; // 'ALL' or utm_source
+  selectedMonth?: string; // 'YYYY-MM' from cross-filtering
+}
+
+export interface MonthlyRevenuePoint {
+  monthKey: string; // YYYY-MM
+  label: string; // Thg 07/26
+  revenue: number;
+  orders: number;
+  crossSellOrders: number;
+  avgOrderValue: number;
+}
+
+export interface TimeSlotHeatmapCell {
+  branchId: string;
+  branchShortName: string;
+  startTime: string;
+  bookings: number;
+  capacity: number;
+  utilizationPct: number;
+  revenue: number;
+}
+
+export interface CrossSellBreakdownItem {
+  segment: 'BOOKING_ONLY' | 'PRODUCT_ONLY' | 'CROSS_SELL';
+  label: string;
+  orders: number;
+  revenue: number;
+  avgOrderValue: number;
+  sharePct: number;
+}
+
+export interface ClvSegmentItem {
+  tier: string;
+  customers: number;
+  avgClv: number;
+  totalRevenue: number;
+  revenueSharePct: number;
+}
+
+export interface UtmAttributionItem {
+  utmSource: string;
+  label: string;
+  visits: number;
+  orders: number;
+  revenue: number;
+  conversionRate: number;
+}
+
+export interface SafetyMonthlyPoint {
+  monthKey: string;
+  label: string;
+  failedPayments: number;
+  cancelledOrders: number;
+  suspiciousClicks: number;
+  authAlerts: number;
+}
+
+export interface SafetyAlertItem {
+  id: string;
+  timestamp: string;
+  severity: 'danger' | 'warning' | 'neutral';
+  category: 'PAYMENT' | 'CANCEL' | 'CLICK_FRAUD' | 'AUTH';
+  title: string;
+  detail: string;
+}
+
+export interface AdminAnalyticsOverview {
+  kpis: {
+    totalRevenue: number;
+    revenueGrowthPct: number;
+    totalOrders: number;
+    completedOrders: number;
+    crossSellRatePct: number;
+    crossSellAovLiftPct: number;
+    avgUtilizationPct: number;
+    avgClv: number;
+  };
+  monthlyTrend: MonthlyRevenuePoint[];
+  heatmapSlots: string[];
+  heatmapBranches: Array<{ branchId: string; branchShortName: string }>;
+  heatmapCells: TimeSlotHeatmapCell[];
+  crossSell: CrossSellBreakdownItem[];
+  clvSegments: ClvSegmentItem[];
+  utmAttribution: UtmAttributionItem[];
+  safety: {
+    paymentFailRatePct: number;
+    abnormalCancelRatePct: number;
+    blockedClicks: number;
+    authAnomalies: number;
+    monthlyTrend: SafetyMonthlyPoint[];
+    recentAlerts: SafetyAlertItem[];
+  };
+}
+
+export interface AdminOrderFilter {
+  search?: string;
+  status?: OrderStatus | 'ALL';
+  paymentMethod?: 'ALL' | 'VNPAY' | 'PAY_AT_STORE';
+  branchId?: string;
+}
+
+export interface UpdateBookingStatusPayload {
+  orderId: string;
+  bookingId: string;
+  status: BookingStatus;
+}

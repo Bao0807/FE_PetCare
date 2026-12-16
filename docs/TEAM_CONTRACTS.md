@@ -18,6 +18,7 @@ Header xác thực: `Authorization: Bearer <accessToken>`.
 | **Catalog** | `GET /services`, `/services/{slug}`, `/combos` | — | `PetService[]` / `PetService` / `ComboPackage[]` |
 | **Branches** | `GET /branches`, `GET /branches/{slug}` | — | `Branch[]` (bắt buộc có `lat`, `lng`, `slug`, `openHours`) |
 | **Time-slot** | `GET /branches/{id}/slots` | `?serviceId=&date=YYYY-MM-DD` | `TimeSlot[]` (`slotId, startTime, endTime, capacity, bookedCount, available`) |
+| **Voucher** | `GET /vouchers` | — | `VoucherRule[]` (danh sách mã đang kích hoạt) |
 | **Voucher** | `POST /vouchers/validate` | `{ code, subtotal }` | `{ valid, code, discountAmount, description, message }` |
 | **Checkout** | `POST /orders/checkout` | `CheckoutPayload` (gồm `productItems`, `bookingItems`, `voucherCode`, `attribution`) | `{ orderId, orderCode, totalAmount, vnpayPaymentUrl }` |
 | **VNPay** | `GET /payments/vnpay/return?...` | Toàn bộ query params VNPay redirect về FE | `{ success, order: OrderRecord, message }` |
@@ -26,7 +27,19 @@ Header xác thực: `Authorization: Bearer <accessToken>`.
 | **Affiliate** | `GET /affiliate/summary` | — | `AffiliateSummary` (`referralCode`, `totalClicks`, `validClicks`, `suspiciousClicks`, `convertedOrders`, `estimatedCommission`) |
 | **Tracking** | `POST /events/batch` | `{ events: TrackingEventPayload[] }` | `202 Accepted` |
 
-> Chi tiết TypeScript DTO chuẩn nằm tại `src/common/types/` trong repo Frontend.
+### 1.2 Contract API Quản trị Admin & BI Analytics (yêu cầu JWT role `ADMIN`)
+
+| Nhóm | Method & Endpoint | Request / Query | Response chính |
+| :--- | :--- | :--- | :--- |
+| **BI Overview** | `GET /admin/analytics/overview` | `?range=30d\|90d\|180d\|all&branchId=&utmSource=&month=` | `AdminAnalyticsOverview` (KPIs, monthlyTrend, heatmap, crossSell, clv, utm, safety) |
+| **Orders** | `GET /admin/orders` | `?search=&status=&paymentMethod=&branchId=` | `AdminOrderRecord[]` |
+| **Order Status** | `PATCH /admin/orders/{orderId}/status` | `{ status: OrderStatus }` | `AdminOrderRecord` |
+| **Booking Status** | `PATCH /admin/bookings/{bookingId}/status` | `{ orderId, status: BookingStatus }` | `AdminOrderRecord` |
+| **Products CRUD** | `POST /admin/products`, `PUT/PATCH/DELETE /admin/products/{id}` | `ProductUpsertPayload` / `{ stockDelta }` / `{ toggleFlashSale }` | `Product` / `204 No Content` |
+| **Services CRUD** | `POST /admin/services`, `PUT/DELETE /admin/services/{id}` | `ServiceUpsertPayload` (kèm `branchIds[]`) | `PetService` / `204 No Content` |
+| **Vouchers CRUD** | `GET/POST /admin/vouchers`, `PUT/PATCH/DELETE /admin/vouchers/{code}` | `VoucherRule` / `{ toggleActive }` | `VoucherRule[]` / `VoucherRule` |
+
+> Chi tiết TypeScript DTO chuẩn nằm tại `src/common/types/` (gồm `admin.types.ts`) trong repo Frontend.
 
 ---
 

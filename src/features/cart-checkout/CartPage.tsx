@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { CalendarCheck, ShoppingBag, Tag, Trash2 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -15,7 +16,6 @@ import {
 import { EVENT_NAMES, ROUTES } from '@common/constants';
 import { useTrackEvent } from '@common/hooks';
 import { calculateCartTotals, formatCurrency, formatDateVi } from '@common/utils';
-import { MOCK_VOUCHERS } from '@mocks/combos.mock';
 import { orderService } from '@services/order.service';
 import { useCartStore } from '@stores/cart.store';
 
@@ -37,10 +37,15 @@ export default function CartPage() {
   const [codeInput, setCodeInput] = useState(voucherCode ?? '');
   const [validating, setValidating] = useState(false);
 
+  const { data: availableVouchers = [] } = useQuery({
+    queryKey: ['available-vouchers'],
+    queryFn: () => orderService.getAvailableVouchers(),
+  });
+
   const bookingItems = items.filter((i) => i.kind === 'BOOKING');
   const productItems = items.filter((i) => i.kind === 'PRODUCT');
   const totals = calculateCartTotals(items, deliveryMethod, voucherDiscount);
-  const activeVoucherInfo = MOCK_VOUCHERS.find((v) => v.code === voucherCode);
+  const activeVoucherInfo = availableVouchers.find((v) => v.code === voucherCode);
 
   const handleApplyVoucher = async (rawCode?: string) => {
     const targetCode = (rawCode ?? codeInput).trim();
@@ -216,22 +221,50 @@ export default function CartPage() {
                     <Tag className="w-4 h-4" /> Áp mã
                   </Button>
                 </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {MOCK_VOUCHERS.map((v) => {
+                <div className="space-y-1.5">
+                  {availableVouchers.map((v) => {
                     const isApplied = voucherCode === v.code;
+                    const eligible = totals.subtotal >= v.minSubtotal;
+                    const missing = Math.max(0, v.minSubtotal - totals.subtotal);
+                    const valueLabel = v.flatDiscount
+                      ? `Giảm ${formatCurrency(v.flatDiscount)}`
+                      : `Giảm ${v.discountPercent}%${v.maxDiscount ? ` (tối đa ${formatCurrency(v.maxDiscount)})` : ''}`;
                     return (
                       <button
                         key={v.code}
                         type="button"
+                        disabled={!eligible && !isApplied}
                         onClick={() => handleApplyVoucher(v.code)}
-                        title={v.description}
-                        className={`rounded-md border px-2 py-1 font-mono text-[11px] font-semibold transition-colors cursor-pointer ${
+                        className={`w-full flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left transition-colors ${
                           isApplied
-                            ? 'border-ink bg-ink text-white'
-                            : 'border-surface-border bg-surface-subtle text-ink hover:border-ink'
+                            ? 'border-emerald-700 bg-white ring-1 ring-emerald-700 cursor-pointer'
+                            : eligible
+                              ? 'border-surface-border bg-surface-subtle hover:border-ink cursor-pointer'
+                              : 'border-surface-border bg-white opacity-60 cursor-not-allowed'
                         }`}
                       >
-                        {v.code}
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-mono text-xs font-bold text-ink">{v.code}</span>
+                            <span className="text-xs font-semibold text-emerald-700">{valueLabel}</span>
+                          </div>
+                          <div className="text-[11px] text-ink-muted">
+                            {eligible
+                              ? `Đơn từ ${formatCurrency(v.minSubtotal)}`
+                              : `Mua thêm ${formatCurrency(missing)} để dùng (Đơn từ ${formatCurrency(v.minSubtotal)})`}
+                          </div>
+                        </div>
+                        <span
+                          className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                            isApplied
+                              ? 'bg-emerald-700 text-white'
+                              : eligible
+                                ? 'bg-ink text-white'
+                                : 'border border-surface-border bg-surface-subtle text-ink-muted'
+                          }`}
+                        >
+                          {isApplied ? 'Đang dùng' : eligible ? 'Áp dụng' : 'Chưa đủ'}
+                        </span>
                       </button>
                     );
                   })}

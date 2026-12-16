@@ -1,7 +1,8 @@
 import { API_ENDPOINTS } from '@common/constants';
 import type { Branch, TimeSlot } from '@common/types';
 import { apiRequest, USE_MOCK } from '@lib/apiClient';
-import { buildMockTimeSlots, MOCK_BRANCHES } from '@mocks/branches.mock';
+import { mockAdminStore } from '@mocks/adminStore.mock';
+import { buildMockTimeSlots } from '@mocks/branches.mock';
 
 const delay = (ms = 140) => new Promise((r) => setTimeout(r, ms));
 
@@ -11,7 +12,7 @@ export const branchService = {
       return apiRequest<Branch[]>(API_ENDPOINTS.BRANCHES.LIST);
     }
     await delay();
-    return MOCK_BRANCHES;
+    return mockAdminStore.getBranches();
   },
 
   async getBranchBySlug(slug: string): Promise<Branch | null> {
@@ -19,7 +20,7 @@ export const branchService = {
       return apiRequest<Branch>(API_ENDPOINTS.BRANCHES.BY_SLUG(slug));
     }
     await delay(100);
-    return MOCK_BRANCHES.find((b) => b.slug === slug) ?? null;
+    return mockAdminStore.getBranches().find((b) => b.slug === slug) ?? null;
   },
 
   async getTimeSlots(branchId: string, serviceId: string, dateIso: string): Promise<TimeSlot[]> {

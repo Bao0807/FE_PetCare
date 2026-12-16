@@ -6,6 +6,11 @@ export const STORAGE_KEYS = {
   PURCHASED_ORDERS: 'petcare_tracked_orders_v1',
   MOCK_ORDERS: 'petcare_mock_orders_v1',
   MOCK_EVENTS: 'petcare_mock_events_v1',
+  MOCK_PRODUCTS: 'petcare_mock_products_v1',
+  MOCK_SERVICES: 'petcare_mock_services_v1',
+  MOCK_BRANCHES: 'petcare_mock_branches_v1',
+  MOCK_VOUCHERS: 'petcare_mock_vouchers_v1',
+  MOCK_ADMIN_SEEDED: 'petcare_mock_admin_seeded_v1',
 } as const;
 
 export const ATTRIBUTION_TTL_DAYS = 30;

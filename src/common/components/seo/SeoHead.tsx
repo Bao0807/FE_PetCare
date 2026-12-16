@@ -1,6 +1,6 @@
 import { Helmet } from 'react-helmet-async';
 
-const SITE_URL = (import.meta.env.VITE_SITE_URL || 'https://petcare-o2o.vercel.app').replace(/\/$/, '');
+const SITE_URL = (import.meta.env.VITE_SITE_URL || 'https://fe-pet-care.vercel.app').replace(/\/$/, '');
 const SITE_NAME = 'PetCare O2O';
 
 export interface SeoHeadProps {

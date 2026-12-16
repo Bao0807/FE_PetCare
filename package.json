@@ -12,7 +12,6 @@
   },
   "dependencies": {
     "@fontsource/be-vietnam-pro": "^5.3.1",
-    "@fontsource/lora": "^5.3.1",
     "@hookform/resolvers": "^3.9.1",
     "@tanstack/react-query": "^5.62.0",
     "@vis.gl/react-google-maps": "^1.4.2",
@@ -24,6 +23,7 @@
     "react-helmet-async": "^2.0.5",
     "react-hook-form": "^7.54.0",
     "react-router-dom": "^6.28.0",
+    "recharts": "^3.11.3",
     "sonner": "^1.7.1",
     "tailwind-merge": "^2.6.0",
     "zod": "^3.24.0",

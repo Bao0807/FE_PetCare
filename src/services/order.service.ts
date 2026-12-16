@@ -1,36 +1,26 @@
-import { API_ENDPOINTS, ROUTES, STORAGE_KEYS } from '@common/constants';
+import { API_ENDPOINTS, ROUTES } from '@common/constants';
 import type {
+  AdminOrderRecord,
   CheckoutPayload,
   CheckoutResponse,
   OrderRecord,
+  VoucherRule,
   VoucherValidationResult,
 } from '@common/types';
 import { apiRequest, USE_MOCK } from '@lib/apiClient';
-import { MOCK_BRANCHES } from '@mocks/branches.mock';
-import { MOCK_VOUCHERS } from '@mocks/combos.mock';
-import { MOCK_PRODUCTS } from '@mocks/products.mock';
-import { MOCK_SERVICES } from '@mocks/services.mock';
+import { mockAdminStore } from '@mocks/adminStore.mock';
 
 const delay = (ms = 200) => new Promise((r) => setTimeout(r, ms));
 
-function readMockOrders(): OrderRecord[] {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEYS.MOCK_ORDERS);
-    return raw ? (JSON.parse(raw) as OrderRecord[]) : [];
-  } catch {
-    return [];
-  }
-}
-
-function saveMockOrders(orders: OrderRecord[]): void {
-  try {
-    localStorage.setItem(STORAGE_KEYS.MOCK_ORDERS, JSON.stringify(orders));
-  } catch {
-    // Ignore storage error
-  }
-}
-
 export const orderService = {
+  async getAvailableVouchers(): Promise<VoucherRule[]> {
+    if (!USE_MOCK) {
+      return apiRequest<VoucherRule[]>(API_ENDPOINTS.ORDERS.VOUCHERS);
+    }
+    await delay(80);
+    return mockAdminStore.getVouchers().filter((v) => v.active);
+  },
+
   async validateVoucher(code: string, subtotal: number): Promise<VoucherValidationResult> {
     const normalized = code.trim().toUpperCase();
     if (!USE_MOCK) {
@@ -41,7 +31,7 @@ export const orderService = {
     }
 
     await delay(150);
-    const rule = MOCK_VOUCHERS.find((v) => v.code === normalized);
+    const rule = mockAdminStore.getVouchers().find((v) => v.code === normalized && v.active);
     if (!rule) {
       return {
         valid: false,
@@ -90,8 +80,12 @@ export const orderService = {
     const orderId = `ord_${Date.now()}`;
     const orderCode = `PC${String(Date.now()).slice(-6)}`;
 
+    const allProducts = mockAdminStore.getProducts();
+    const allServices = mockAdminStore.getServices();
+    const allBranches = mockAdminStore.getBranches();
+
     const productItems = payload.productItems.map((item) => {
-      const product = MOCK_PRODUCTS.find((p) => p.id === item.productId);
+      const product = allProducts.find((p) => p.id === item.productId);
       return {
         productId: item.productId,
         name: product?.name ?? 'Sản phẩm PetCare',
@@ -101,8 +95,8 @@ export const orderService = {
     });
 
     const bookings = payload.bookingItems.map((b, idx) => {
-      const service = MOCK_SERVICES.find((s) => s.id === b.serviceId);
-      const branch = MOCK_BRANCHES.find((br) => br.id === b.branchId);
+      const service = allServices.find((s) => s.id === b.serviceId);
+      const branch = allBranches.find((br) => br.id === b.branchId);
       return {
         bookingId: `bk_${Date.now()}_${idx + 1}`,
         serviceName: service?.name ?? 'Dịch vụ PetCare',
@@ -118,7 +112,7 @@ export const orderService = {
 
     const prodSum = productItems.reduce((s, i) => s + i.unitPrice * i.quantity, 0);
     const bookSum = payload.bookingItems.reduce((s, b) => {
-      const srv = MOCK_SERVICES.find((x) => x.id === b.serviceId);
+      const srv = allServices.find((x) => x.id === b.serviceId);
       return s + (srv?.price ?? 0);
     }, 0);
     const subtotal = prodSum + bookSum;
@@ -132,7 +126,11 @@ export const orderService = {
     const totalAmount = Math.max(0, subtotal - discountAmount + shippingFee);
 
     const paymentMethod = payload.paymentMethod ?? 'VNPAY';
-    const record: OrderRecord = {
+    const firstBookingBranch = payload.bookingItems[0]
+      ? allBranches.find((br) => br.id === payload.bookingItems[0].branchId)
+      : undefined;
+
+    const record: AdminOrderRecord = {
       orderId,
       orderCode,
       createdAt: new Date().toISOString(),
@@ -148,9 +146,22 @@ export const orderService = {
       refCode: payload.attribution.refCode,
       productItems,
       bookings,
+      customerName: payload.customerName,
+      customerEmail: payload.customerEmail,
+      customerPhone: payload.customerPhone,
+      branchId: firstBookingBranch?.id ?? 'br_q1',
+      branchName: firstBookingBranch?.name ?? 'PetCare Quận 1 — Nguyễn Thị Minh Khai',
     };
 
-    saveMockOrders([record, ...readMockOrders()]);
+    mockAdminStore.saveCustomerOrders([record, ...mockAdminStore.getCustomerOrders()]);
+
+    if (payload.productItems.length > 0) {
+      const nextProducts = allProducts.map((p) => {
+        const bought = payload.productItems.find((item) => item.productId === p.id);
+        return bought ? { ...p, stock: Math.max(0, p.stock - bought.quantity) } : p;
+      });
+      mockAdminStore.saveProducts(nextProducts);
+    }
 
     return {
       orderId,
@@ -172,7 +183,7 @@ export const orderService = {
     const txnRef = params.get('vnp_TxnRef');
     const method = params.get('method');
 
-    const orders = readMockOrders();
+    const orders = mockAdminStore.getCustomerOrders();
     const matched = orders.find((o) => o.orderId === orderId || o.orderCode === txnRef) ?? orders[0] ?? null;
 
     if (code === '00' && matched) {
@@ -198,7 +209,7 @@ export const orderService = {
       return apiRequest<OrderRecord[]>(API_ENDPOINTS.ORDERS.MY_ORDERS);
     }
     await delay(140);
-    return readMockOrders();
+    return mockAdminStore.getCustomerOrders();
   },
 
   async checkInBooking(qrToken: string): Promise<{ valid: boolean; message: string; orderCode?: string }> {
@@ -214,14 +225,16 @@ export const orderService = {
       return { valid: false, message: 'Mã QR không hợp lệ hoặc sai chữ ký xác thực PetCare.' };
     }
     const parts = trimmed.split('|');
-    const orders = readMockOrders();
-    const updated = orders.map((ord) => ({
-      ...ord,
-      bookings: ord.bookings.map((bk) =>
-        bk.qrToken === trimmed ? { ...bk, status: 'CHECKED_IN' as const } : bk
-      ),
-    }));
-    saveMockOrders(updated);
+    const orders = mockAdminStore.getAllOrders();
+    const target = orders.find((ord) => ord.bookings.some((bk) => bk.qrToken === trimmed));
+    if (target) {
+      mockAdminStore.saveOrderMutation({
+        ...target,
+        bookings: target.bookings.map((bk) =>
+          bk.qrToken === trimmed ? { ...bk, status: 'CHECKED_IN' as const } : bk
+        ),
+      });
+    }
     return {
       valid: true,
       orderCode: parts[1],
