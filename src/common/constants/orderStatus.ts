@@ -6,7 +6,13 @@ export type OrderStatus =
   | 'CANCELLED'
   | 'FAILED';
 
-export type BookingStatus = 'CONFIRMED' | 'CHECKED_IN' | 'IN_SERVICE' | 'COMPLETED' | 'CANCELLED';
+export type BookingStatus =
+  | 'PENDING_PAYMENT'
+  | 'CONFIRMED'
+  | 'CHECKED_IN'
+  | 'IN_SERVICE'
+  | 'COMPLETED'
+  | 'CANCELLED';
 
 export const ORDER_STATUS_META: Record<
   OrderStatus,
@@ -30,6 +36,7 @@ export const ALLOWED_ORDER_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
 };
 
 export const ALLOWED_BOOKING_TRANSITIONS: Record<BookingStatus, BookingStatus[]> = {
+  PENDING_PAYMENT: ['CONFIRMED', 'CANCELLED'],
   CONFIRMED: ['CHECKED_IN', 'CANCELLED'],
   CHECKED_IN: ['IN_SERVICE', 'CANCELLED'],
   IN_SERVICE: ['COMPLETED'],
@@ -41,6 +48,7 @@ export const BOOKING_STATUS_META: Record<
   BookingStatus,
   { label: string; variant: 'neutral' | 'primary' | 'success' | 'warning' | 'danger' }
 > = {
+  PENDING_PAYMENT: { label: 'Chờ thanh toán', variant: 'warning' },
   CONFIRMED: { label: 'Đã xác nhận lịch', variant: 'neutral' },
   CHECKED_IN: { label: 'Đã check-in QR', variant: 'primary' },
   IN_SERVICE: { label: 'Đang thực hiện', variant: 'primary' },

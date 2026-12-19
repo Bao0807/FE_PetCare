@@ -147,11 +147,7 @@ function ensureLocalNotifications(userId?: string): CustomerNotification[] {
 export const notificationService = {
   async getMyNotifications(userId?: string): Promise<CustomerNotification[]> {
     if (!USE_MOCK) {
-      try {
-        return await apiRequest<CustomerNotification[]>(API_ENDPOINTS.NOTIFICATIONS.LIST);
-      } catch {
-        // Fallback smoothly to local notifications if BE endpoint is not live yet
-      }
+      return apiRequest<CustomerNotification[]>(API_ENDPOINTS.NOTIFICATIONS.LIST);
     }
     return ensureLocalNotifications(userId);
   },
@@ -183,11 +179,8 @@ export const notificationService = {
 
   async markAsRead(id: string): Promise<void> {
     if (!USE_MOCK) {
-      try {
-        await apiRequest(API_ENDPOINTS.NOTIFICATIONS.MARK_READ(id), { method: 'PATCH' });
-      } catch {
-        // Ignore fallback error
-      }
+      await apiRequest(API_ENDPOINTS.NOTIFICATIONS.MARK_READ(id), { method: 'PATCH' });
+      return;
     }
     const current = readStoredNotifications();
     if (!current) return;
@@ -196,11 +189,8 @@ export const notificationService = {
 
   async markAllAsRead(): Promise<void> {
     if (!USE_MOCK) {
-      try {
-        await apiRequest(API_ENDPOINTS.NOTIFICATIONS.MARK_ALL_READ, { method: 'PATCH' });
-      } catch {
-        // Ignore fallback error
-      }
+      await apiRequest(API_ENDPOINTS.NOTIFICATIONS.MARK_ALL_READ, { method: 'PATCH' });
+      return;
     }
     const current = readStoredNotifications();
     if (!current) return;
@@ -208,6 +198,10 @@ export const notificationService = {
   },
 
   async clearReadNotifications(): Promise<void> {
+    if (!USE_MOCK) {
+      await apiRequest(API_ENDPOINTS.NOTIFICATIONS.CLEAR_READ, { method: 'DELETE' });
+      return;
+    }
     const current = readStoredNotifications();
     if (!current) return;
     saveStoredNotifications(current.filter((n) => !n.isRead));

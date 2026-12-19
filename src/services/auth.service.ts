@@ -219,14 +219,10 @@ export const authService = {
 
   async updateProfile(payload: UpdateProfilePayload, currentUser: UserProfile): Promise<UserProfile> {
     if (!USE_MOCK) {
-      try {
-        return await apiRequest<UserProfile>(API_ENDPOINTS.AUTH.ME, {
-          method: 'PUT',
-          body: JSON.stringify(payload),
-        });
-      } catch {
-        // Fallback smoothly if BE has not exposed PUT /auth/me yet
-      }
+      return apiRequest<UserProfile>(API_ENDPOINTS.AUTH.ME, {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      });
     }
     await delay(140);
     const updated: UserProfile = {
@@ -277,11 +273,7 @@ export const authService = {
 
   async getMyPets(userId?: string): Promise<PetProfile[]> {
     if (!USE_MOCK) {
-      try {
-        return await apiRequest<PetProfile[]>(API_ENDPOINTS.PETS.LIST);
-      } catch {
-        return readLocalPets(userId);
-      }
+      return apiRequest<PetProfile[]>(API_ENDPOINTS.PETS.LIST);
     }
     await delay(100);
     return readLocalPets(userId);
@@ -289,17 +281,13 @@ export const authService = {
 
   async upsertPet(payload: PetUpsertPayload, userId?: string, petId?: string): Promise<PetProfile> {
     if (!USE_MOCK) {
-      try {
-        return await apiRequest<PetProfile>(
-          petId ? API_ENDPOINTS.PETS.BY_ID(petId) : API_ENDPOINTS.PETS.LIST,
-          {
-            method: petId ? 'PUT' : 'POST',
-            body: JSON.stringify(payload),
-          }
-        );
-      } catch {
-        // Fallback to local storage when optional BE endpoint is pending
-      }
+      return apiRequest<PetProfile>(
+        petId ? API_ENDPOINTS.PETS.BY_ID(petId) : API_ENDPOINTS.PETS.LIST,
+        {
+          method: petId ? 'PUT' : 'POST',
+          body: JSON.stringify(payload),
+        }
+      );
     }
     await delay(120);
     const list = readLocalPets(userId);
@@ -323,12 +311,8 @@ export const authService = {
 
   async deletePet(petId: string, userId?: string): Promise<void> {
     if (!USE_MOCK) {
-      try {
-        await apiRequest(API_ENDPOINTS.PETS.BY_ID(petId), { method: 'DELETE' });
-        return;
-      } catch {
-        // Fallback to local storage
-      }
+      await apiRequest(API_ENDPOINTS.PETS.BY_ID(petId), { method: 'DELETE' });
+      return;
     }
     await delay(100);
     const next = readLocalPets(userId).filter((p) => p.id !== petId);

@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 import { Container, RouteErrorFallback, Skeleton } from '@common/components';
 import { ROUTES } from '@common/constants';
+import { RequireCustomerAuth } from '@features/account/components/RequireCustomerAuth';
 import { AppLayout } from './AppLayout';
 
 const AdminGuard = lazy(() =>
@@ -78,8 +79,22 @@ export const router = createBrowserRouter([
       { path: ROUTES.BOOKING, element: withSuspense(<BookingPage />) },
       { path: ROUTES.BRANCHES, element: withSuspense(<StoreLocatorPage />) },
       { path: ROUTES.BRANCH_DETAIL, element: withSuspense(<BranchDetailPage />) },
-      { path: ROUTES.CART, element: withSuspense(<CartPage />) },
-      { path: ROUTES.CHECKOUT, element: withSuspense(<CheckoutPage />) },
+      {
+        path: ROUTES.CART,
+        element: (
+          <RequireCustomerAuth>
+            {withSuspense(<CartPage />)}
+          </RequireCustomerAuth>
+        ),
+      },
+      {
+        path: ROUTES.CHECKOUT,
+        element: (
+          <RequireCustomerAuth>
+            {withSuspense(<CheckoutPage />)}
+          </RequireCustomerAuth>
+        ),
+      },
       { path: ROUTES.VNPAY_RETURN, element: withSuspense(<VnpayReturnPage />) },
       { path: ROUTES.LOGIN, element: withSuspense(<LoginPage />) },
       { path: ROUTES.REGISTER, element: withSuspense(<RegisterPage />) },

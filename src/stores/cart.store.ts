@@ -4,12 +4,35 @@ import { STORAGE_KEYS } from '@common/constants';
 import type { BookingCartItem, CartItem, DeliveryMethod, Product, ProductCartItem } from '@common/types';
 import { slugify } from '@common/utils/slugify';
 
-interface CartState {
+interface UserCartSnapshot {
   items: CartItem[];
   deliveryMethod: DeliveryMethod;
   pickupBranchId: string;
   voucherCode: string | null;
   voucherDiscount: number;
+}
+
+const EMPTY_SNAPSHOT: UserCartSnapshot = {
+  items: [],
+  deliveryMethod: 'PICKUP_AT_BRANCH',
+  pickupBranchId: 'br_q1',
+  voucherCode: null,
+  voucherDiscount: 0,
+};
+
+function toSnapshot(state: UserCartSnapshot): UserCartSnapshot {
+  return {
+    items: state.items,
+    deliveryMethod: state.deliveryMethod,
+    pickupBranchId: state.pickupBranchId,
+    voucherCode: state.voucherCode,
+    voucherDiscount: state.voucherDiscount,
+  };
+}
+
+interface CartState extends UserCartSnapshot {
+  activeUserId: string | null;
+  cartsByUser: Record<string, UserCartSnapshot>;
   addProduct: (item: Omit<ProductCartItem, 'kind' | 'id'>, maxStock?: number) => void;
   addBooking: (item: Omit<BookingCartItem, 'kind' | 'id'>) => void;
   updateProductQuantity: (itemId: string, quantity: number) => void;
@@ -20,16 +43,41 @@ interface CartState {
   applyVoucher: (code: string, discountAmount: number) => void;
   clearVoucher: () => void;
   clearCart: () => void;
+  loadUserCart: (userId: string) => void;
+  detachUserCart: () => void;
+}
+
+function withUserSync(
+  state: CartState,
+  patch: Partial<UserCartSnapshot>
+): Partial<CartState> {
+  const nextSnapshot: UserCartSnapshot = {
+    items: patch.items ?? state.items,
+    deliveryMethod: patch.deliveryMethod ?? state.deliveryMethod,
+    pickupBranchId: patch.pickupBranchId ?? state.pickupBranchId,
+    voucherCode: patch.voucherCode !== undefined ? patch.voucherCode : state.voucherCode,
+    voucherDiscount: patch.voucherDiscount !== undefined ? patch.voucherDiscount : state.voucherDiscount,
+  };
+
+  if (!state.activeUserId) {
+    return nextSnapshot;
+  }
+
+  return {
+    ...nextSnapshot,
+    cartsByUser: {
+      ...state.cartsByUser,
+      [state.activeUserId]: nextSnapshot,
+    },
+  };
 }
 
 export const useCartStore = create<CartState>()(
   persist(
     (set) => ({
-      items: [],
-      deliveryMethod: 'PICKUP_AT_BRANCH',
-      pickupBranchId: 'br_q1',
-      voucherCode: null,
-      voucherDiscount: 0,
+      ...EMPTY_SNAPSHOT,
+      activeUserId: null,
+      cartsByUser: {},
 
       addProduct: (input, maxStock) =>
         set((state) => {
@@ -51,13 +99,13 @@ export const useCartStore = create<CartState>()(
           );
 
           if (existing) {
-            return {
+            return withUserSync(state, {
               items: state.items.map((i) =>
                 i.id === existing.id && i.kind === 'PRODUCT'
                   ? { ...i, unitPrice: input.unitPrice, quantity: i.quantity + allowedAdd }
                   : i
               ),
-            };
+            });
           }
 
           const newItem: ProductCartItem = {
@@ -67,11 +115,11 @@ export const useCartStore = create<CartState>()(
             id: `prod_${input.productId}_${input.comboId ?? 'std'}`,
           };
           const hasBooking = state.items.some((i) => i.kind === 'BOOKING');
-          return {
+          return withUserSync(state, {
             items: [...state.items, newItem],
             deliveryMethod:
               state.items.length === 0 && !hasBooking ? 'HOME_DELIVERY' : state.deliveryMethod,
-          };
+          });
         }),
 
       addBooking: (input) =>
@@ -83,22 +131,22 @@ export const useCartStore = create<CartState>()(
             id: `book_${input.serviceId}_${input.branchId}_${input.bookingDate}_${input.startTime}_${petKey}`,
           };
           const filtered = state.items.filter((i) => i.id !== newItem.id);
-          return {
+          return withUserSync(state, {
             items: [...filtered, newItem],
             deliveryMethod: 'PICKUP_AT_BRANCH',
-          };
+          });
         }),
 
       updateProductQuantity: (itemId, quantity) =>
         set((state) => {
           if (quantity <= 0) {
-            return { items: state.items.filter((i) => i.id !== itemId) };
+            return withUserSync(state, { items: state.items.filter((i) => i.id !== itemId) });
           }
-          return {
+          return withUserSync(state, {
             items: state.items.map((i) =>
               i.id === itemId && i.kind === 'PRODUCT' ? { ...i, quantity } : i
             ),
-          };
+          });
         }),
 
       syncCartWithCatalog: (liveProducts) =>
@@ -130,24 +178,60 @@ export const useCartStore = create<CartState>()(
             });
           }
 
-          return { items: nextItems };
+          return withUserSync(state, { items: nextItems });
         }),
 
       removeItem: (itemId) =>
-        set((state) => ({
-          items: state.items.filter((i) => i.id !== itemId),
-        })),
+        set((state) => withUserSync(state, { items: state.items.filter((i) => i.id !== itemId) })),
 
-      setDeliveryMethod: (deliveryMethod) => set({ deliveryMethod }),
-      setPickupBranchId: (pickupBranchId) => set({ pickupBranchId }),
-      applyVoucher: (voucherCode, voucherDiscount) => set({ voucherCode, voucherDiscount }),
-      clearVoucher: () => set({ voucherCode: null, voucherDiscount: 0 }),
+      setDeliveryMethod: (deliveryMethod) => set((state) => withUserSync(state, { deliveryMethod })),
+      setPickupBranchId: (pickupBranchId) => set((state) => withUserSync(state, { pickupBranchId })),
+      applyVoucher: (voucherCode, voucherDiscount) =>
+        set((state) => withUserSync(state, { voucherCode, voucherDiscount })),
+      clearVoucher: () =>
+        set((state) => withUserSync(state, { voucherCode: null, voucherDiscount: 0 })),
+
       clearCart: () =>
-        set({
-          items: [],
-          pickupBranchId: 'br_q1',
-          voucherCode: null,
-          voucherDiscount: 0,
+        set((state) => withUserSync(state, { ...EMPTY_SNAPSHOT })),
+
+      loadUserCart: (userId) =>
+        set((state) => {
+          if (!userId) return state;
+          const nextMap: Record<string, UserCartSnapshot> = { ...state.cartsByUser };
+
+          if (state.activeUserId && state.activeUserId !== userId) {
+            nextMap[state.activeUserId] = toSnapshot(state);
+          }
+
+          if (state.activeUserId === userId) {
+            nextMap[userId] = toSnapshot(state);
+            return { cartsByUser: nextMap };
+          }
+
+          const existingForUser = nextMap[userId];
+          const resolved: UserCartSnapshot =
+            existingForUser ??
+            (!state.activeUserId && state.items.length > 0 ? toSnapshot(state) : { ...EMPTY_SNAPSHOT });
+
+          nextMap[userId] = resolved;
+          return {
+            ...resolved,
+            activeUserId: userId,
+            cartsByUser: nextMap,
+          };
+        }),
+
+      detachUserCart: () =>
+        set((state) => {
+          const nextMap: Record<string, UserCartSnapshot> = { ...state.cartsByUser };
+          if (state.activeUserId) {
+            nextMap[state.activeUserId] = toSnapshot(state);
+          }
+          return {
+            ...EMPTY_SNAPSHOT,
+            activeUserId: null,
+            cartsByUser: nextMap,
+          };
         }),
     }),
     { name: STORAGE_KEYS.CART }

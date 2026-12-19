@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { CalendarCheck, CheckCircle2, ShoppingCart } from 'lucide-react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import {
   Badge,
@@ -22,11 +22,13 @@ import { EVENT_NAMES, ROUTES } from '@common/constants';
 import { useTrackEvent } from '@common/hooks';
 import type { ProductCartItem } from '@common/types';
 import { catalogService } from '@services/catalog.service';
+import { useAuthStore } from '@stores/auth.store';
 import { useCartStore } from '@stores/cart.store';
 import { ProductExtraSections } from './components/ProductExtraSections';
 
 export default function ProductDetailPage() {
   const { slug = '' } = useParams();
+  const location = useLocation();
   const navigate = useNavigate();
   const [quantity, setQuantity] = useState(1);
   const items = useCartStore((s) => s.items);
@@ -101,6 +103,13 @@ export default function ProductDetailPage() {
   const relatedProducts = scoredCandidates.slice(0, 4);
 
   const handleAdd = (goToBooking = false) => {
+    const { accessToken, user } = useAuthStore.getState();
+    if (!accessToken || !user) {
+      toast.info('Vui lòng đăng nhập để thêm sản phẩm vào giỏ hàng.');
+      const redirect = encodeURIComponent(`${location.pathname}${location.search}`);
+      navigate(`${ROUTES.LOGIN}?redirect=${redirect}`);
+      return;
+    }
     if (product.stock <= 0 || remainingStock <= 0) {
       toast.error(
         inCartQty > 0

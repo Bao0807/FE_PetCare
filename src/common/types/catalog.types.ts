@@ -7,6 +7,7 @@ export interface ReviewItem {
   authorName: string;
   rating: number;
   comment: string;
+  verifiedPurchase?: boolean;
   createdAt: string;
 }
 

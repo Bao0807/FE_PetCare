@@ -50,7 +50,11 @@ export default function AccountBookingsPage() {
     if (filter === 'ALL') return allBookings;
     if (filter === 'UPCOMING') {
       return allBookings.filter(
-        (b) => b.status === 'CONFIRMED' || b.status === 'CHECKED_IN' || b.status === 'IN_SERVICE'
+        (b) =>
+          b.status === 'PENDING_PAYMENT' ||
+          b.status === 'CONFIRMED' ||
+          b.status === 'CHECKED_IN' ||
+          b.status === 'IN_SERVICE'
       );
     }
     return allBookings.filter((b) => b.status === filter);
@@ -157,7 +161,9 @@ export default function AccountBookingsPage() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 shrink-0">
-                  {bk.status !== 'CANCELLED' && bk.status !== 'COMPLETED' && (
+                  {bk.status !== 'CANCELLED' &&
+                    bk.status !== 'COMPLETED' &&
+                    bk.status !== 'PENDING_PAYMENT' && (
                     <Button variant="cta" size="sm" onClick={() => setSelectedQr(bk)}>
                       <QrCode className="w-4 h-4" /> Vé QR Check-in
                     </Button>

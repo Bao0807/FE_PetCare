@@ -131,8 +131,10 @@ export function useBookingFlow() {
   useEffect(() => {
     if (urlValidatedRef.current || branches.length === 0 || services.length === 0) return;
     urlValidatedRef.current = true;
-    const targetBranch = branches.find((b) => b.id === branchId) ?? branches[0];
-    const targetService = services.find((s) => s.id === serviceId) ?? services[0];
+    const targetBranch =
+      branches.find((b) => b.id === branchId || (b as { code?: string }).code === branchId) ?? branches[0];
+    const targetService =
+      services.find((s) => s.id === serviceId || (s as { code?: string }).code === serviceId) ?? services[0];
 
     if (targetBranch && branchId !== targetBranch.id) {
       setBranchId(targetBranch.id);
@@ -228,6 +230,13 @@ export function useBookingFlow() {
   );
 
   const handleConfirmBooking = () => {
+    const { accessToken, user } = useAuthStore.getState();
+    if (!accessToken || !user) {
+      toast.info('Vui lòng đăng nhập để đặt lịch và thêm vào giỏ hàng.');
+      const redirect = encodeURIComponent(`${window.location.pathname}${window.location.search}`);
+      navigate(`${ROUTES.LOGIN}?redirect=${redirect}`);
+      return;
+    }
     if (!selectedBranch || !selectedService) return;
     if (!selectedBranch.servicesAvailable.includes(selectedService.id)) {
       toast.error('Chi nhánh này hiện chưa hỗ trợ dịch vụ vừa chọn. Vui lòng đổi chi nhánh hoặc dịch vụ.');

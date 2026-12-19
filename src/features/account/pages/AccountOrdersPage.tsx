@@ -226,7 +226,10 @@ export default function AccountOrdersPage() {
             const statusMeta = ORDER_STATUS_META[order.status];
             const canCancel =
               (order.status === 'PENDING_PAYMENT' || order.status === 'PROCESSING') &&
-              !order.bookings.some((bk) => bk.status === 'IN_SERVICE' || bk.status === 'COMPLETED');
+              !order.bookings.some(
+                (bk) =>
+                  bk.status === 'CHECKED_IN' || bk.status === 'IN_SERVICE' || bk.status === 'COMPLETED'
+              );
             const canInvoice =
               order.status !== 'CANCELLED' &&
               order.status !== 'FAILED' &&

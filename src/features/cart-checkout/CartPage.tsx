@@ -64,6 +64,17 @@ export default function CartPage() {
     queryFn: () => branchService.getBranches(),
   });
 
+  useEffect(() => {
+    if (branches.length === 0) return;
+    const matched = branches.find(
+      (b) => b.id === pickupBranchId || (b as { code?: string }).code === pickupBranchId
+    );
+    const target = matched ?? branches[0];
+    if (target && target.id !== pickupBranchId) {
+      setPickupBranchId(target.id);
+    }
+  }, [branches, pickupBranchId, setPickupBranchId]);
+
   const bookingItems = items.filter((i) => i.kind === 'BOOKING');
   const productItems = items.filter((i) => i.kind === 'PRODUCT');
   const totals = calculateCartTotals(items, deliveryMethod, voucherDiscount);

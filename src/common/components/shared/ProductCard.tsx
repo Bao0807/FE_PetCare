@@ -5,6 +5,7 @@ import { EVENT_NAMES, ROUTES, routeHelpers } from '@common/constants';
 import { useTrackEvent } from '@common/hooks';
 import type { Product, ProductCartItem } from '@common/types';
 import { useCartStore } from '@stores/cart.store';
+import { useAuthStore } from '@stores/auth.store';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
@@ -28,6 +29,13 @@ export function ProductCard({ product, isCrossSell = false }: ProductCardProps) 
   const canAddMore = product.stock > inCartQty;
 
   const handleAdd = () => {
+    const { accessToken, user } = useAuthStore.getState();
+    if (!accessToken || !user) {
+      toast.info('Vui lòng đăng nhập để thêm sản phẩm vào giỏ hàng.');
+      const redirect = encodeURIComponent(`${window.location.pathname}${window.location.search}`);
+      navigate(`${ROUTES.LOGIN}?redirect=${redirect}`);
+      return;
+    }
     if (product.stock <= 0 || !canAddMore) {
       toast.error(`Sản phẩm "${product.name}" chỉ còn tối đa ${product.stock} sản phẩm trong kho.`);
       return;

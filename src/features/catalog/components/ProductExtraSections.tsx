@@ -58,7 +58,7 @@ export function ProductExtraSections({ product, relatedProducts }: ProductExtraS
           author: r.authorName,
           date: formatDateVi(r.createdAt),
           rating: r.rating,
-          petNote: 'Khách hàng PetCare',
+          petNote: r.verifiedPurchase ? 'Đã mua tại PetCare' : 'Khách hàng PetCare',
           comment: r.comment,
         }))
       : product.reviewCount > 0

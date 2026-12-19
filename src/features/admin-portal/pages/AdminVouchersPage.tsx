@@ -137,7 +137,7 @@ export default function AdminVouchersPage() {
       discountValue: v.flatDiscount ?? v.discountPercent ?? 10,
       maxDiscount: v.maxDiscount,
       active: v.active,
-      expiresAt: v.expiresAt ?? '',
+      expiresAt: v.expiresAt ? v.expiresAt.slice(0, 10) : '',
     });
     setModalOpen(true);
   };

@@ -13,6 +13,7 @@ export const API_ENDPOINTS = {
     LIST: '/notifications',
     MARK_READ: (id: string) => `/notifications/${id}/read`,
     MARK_ALL_READ: '/notifications/read-all',
+    CLEAR_READ: '/notifications/read',
   },
   CATALOG: {
     PRODUCTS: '/products',

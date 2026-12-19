@@ -3,6 +3,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { HelmetProvider } from 'react-helmet-async';
 import { toast, Toaster } from 'sonner';
 import { performLogoutCleanup } from '@common/utils';
+import { useAuthStore } from '@stores/auth.store';
+import { useCartStore } from '@stores/cart.store';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -15,6 +17,20 @@ const queryClient = new QueryClient({
 });
 
 export function Providers({ children }: { children: ReactNode }) {
+  const userId = useAuthStore((s) => s.user?.id ?? null);
+  const accessToken = useAuthStore((s) => s.accessToken);
+
+  useEffect(() => {
+    const cartState = useCartStore.getState();
+    if (accessToken && userId) {
+      if (cartState.activeUserId !== userId) {
+        cartState.loadUserCart(userId);
+      }
+    } else if (cartState.activeUserId !== null || cartState.items.length > 0) {
+      cartState.detachUserCart();
+    }
+  }, [accessToken, userId]);
+
   useEffect(() => {
     const handleUnauthorized = () => {
       performLogoutCleanup(queryClient);
