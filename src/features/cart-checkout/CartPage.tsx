@@ -21,6 +21,7 @@ import {
   formatCurrency,
   formatDateVi,
   FREE_SHIPPING_THRESHOLD,
+  getPurchasableStock,
 } from '@common/utils';
 import { branchService } from '@services/branch.service';
 import { catalogService } from '@services/catalog.service';
@@ -59,9 +60,19 @@ export default function CartPage() {
     staleTime: 0,
   });
 
+  const { data: liveServices } = useQuery({
+    queryKey: ['services'],
+    queryFn: () => catalogService.getServices(),
+  });
+
   const { data: branches = [] } = useQuery({
     queryKey: ['branches'],
     queryFn: () => branchService.getBranches(),
+  });
+
+  const { data: combos = [] } = useQuery({
+    queryKey: ['combos'],
+    queryFn: () => catalogService.getCombos(),
   });
 
   useEffect(() => {
@@ -77,12 +88,17 @@ export default function CartPage() {
 
   const bookingItems = items.filter((i) => i.kind === 'BOOKING');
   const productItems = items.filter((i) => i.kind === 'PRODUCT');
-  const totals = calculateCartTotals(items, deliveryMethod, voucherDiscount);
+  const totals = calculateCartTotals(items, deliveryMethod, voucherDiscount, combos);
   const activeVoucherInfo = availableVouchers.find((v) => v.code === voucherCode);
 
   const liveProductMap = useMemo(
     () => new Map((liveCatalog?.items ?? []).map((p) => [p.id, p])),
     [liveCatalog?.items]
+  );
+
+  const liveServiceMap = useMemo(
+    () => new Map((liveServices ?? []).map((s) => [s.id, s])),
+    [liveServices]
   );
 
   const cartQtyByProductId = useMemo(() => {
@@ -102,15 +118,16 @@ export default function CartPage() {
     for (const [productId, totalQty] of cartQtyByProductId.entries()) {
       const live = liveProductMap.get(productId);
       const sample = productItems.find((i) => i.productId === productId)!;
+      const liveMax = live ? getPurchasableStock(live) : 0;
       if (!live) {
         hasBlockingIssue = true;
         messages.push(`"${sample.name}" đã ngừng kinh doanh.`);
-      } else if (live.stock <= 0) {
+      } else if (liveMax <= 0) {
         hasBlockingIssue = true;
-        messages.push(`"${live.name}" hiện đã hết hàng.`);
-      } else if (totalQty > live.stock) {
+        messages.push(`"${live.name}" hiện đã hết hàng hoặc hết suất Flash Sale.`);
+      } else if (totalQty > liveMax) {
         hasBlockingIssue = true;
-        messages.push(`"${live.name}" vượt tồn kho (chỉ còn ${live.stock}).`);
+        messages.push(`"${live.name}" vượt số lượng khả dụng (chỉ còn ${liveMax}).`);
       }
     }
 
@@ -122,8 +139,21 @@ export default function CartPage() {
       }
     }
 
+    if (liveServices && liveServices.length > 0) {
+      for (const bk of bookingItems) {
+        const liveSrv = liveServiceMap.get(bk.serviceId);
+        if (!liveSrv) {
+          hasBlockingIssue = true;
+          messages.push(`Dịch vụ "${bk.serviceName}" không còn phục vụ.`);
+        } else if (liveSrv.price !== bk.unitPrice) {
+          hasStalePrice = true;
+          messages.push(`Giá dịch vụ "${liveSrv.name}" đã cập nhật thành ${formatCurrency(liveSrv.price)}.`);
+        }
+      }
+    }
+
     return { hasBlockingIssue, hasStalePrice, messages };
-  }, [cartQtyByProductId, liveCatalog, liveProductMap, productItems]);
+  }, [bookingItems, cartQtyByProductId, liveCatalog, liveProductMap, liveServiceMap, liveServices, productItems]);
 
   useEffect(() => {
     if (!voucherCode || loadingVouchers) return;
@@ -197,7 +227,7 @@ export default function CartPage() {
 
   const handleSyncWithCatalog = () => {
     if (!liveCatalog) return;
-    syncCartWithCatalog(liveCatalog.items);
+    syncCartWithCatalog(liveCatalog.items, liveServices);
     toast.success('Đã đồng bộ giỏ hàng theo giá và tồn kho mới nhất!');
   };
 

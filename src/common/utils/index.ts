@@ -6,3 +6,4 @@ export * from './discount';
 export * from './slugify';
 export * from './privacyMask';
 export * from './sessionCleanup';
+export * from './authStorage';

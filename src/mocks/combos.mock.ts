@@ -1,4 +1,4 @@
-import type { ComboPackage } from '@common/types';
+import type { ComboPackage, VoucherRule } from '@common/types';
 
 export const MOCK_COMBOS: ComboPackage[] = [
   {
@@ -51,16 +51,7 @@ export const MOCK_COMBOS: ComboPackage[] = [
   },
 ];
 
-export interface MockVoucherRule {
-  code: string;
-  description: string;
-  minSubtotal: number;
-  discountPercent?: number;
-  maxDiscount?: number;
-  flatDiscount?: number;
-}
-
-export const MOCK_VOUCHERS: MockVoucherRule[] = [
+export const MOCK_VOUCHERS: Array<Omit<VoucherRule, 'active' | 'usageCount' | 'expiresAt'>> = [
   {
     code: 'PETCARE15',
     description: 'Giảm 15% (tối đa 100.000₫) cho đơn từ 300.000₫',

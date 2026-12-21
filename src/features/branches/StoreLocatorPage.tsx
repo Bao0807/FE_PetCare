@@ -7,20 +7,19 @@ import { Badge, Breadcrumb, Button, Card, Container, RatingStars, SeoHead } from
 import { buttonVariants } from '@common/components/ui/Button';
 import { EVENT_NAMES, ROUTES, routeHelpers } from '@common/constants';
 import { useGeolocation, useTrackEvent } from '@common/hooks';
-import { buildGoogleMapsDirectionsUrl, haversineDistanceKm } from '@common/utils';
+import {
+  buildGoogleMapsDirectionsUrl,
+  buildGoogleMapsEmbedUrl,
+  haversineDistanceKm,
+} from '@common/utils';
 import { branchService } from '@services/branch.service';
 
 const GOOGLE_MAPS_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '';
 
-function buildGoogleMapsEmbedUrl(lat: number, lng: number, label: string): string {
-  const query = encodeURIComponent(`${label} @${lat},${lng}`);
-  return `https://maps.google.com/maps?q=${query}&ll=${lat},${lng}&hl=vi&z=15&output=embed`;
-}
-
 export default function StoreLocatorPage() {
   const { coords, loading: geoLoading, error: geoError, requestLocation } = useGeolocation();
   const track = useTrackEvent();
-  const [selectedId, setSelectedId] = useState<string>('br_q1');
+  const [selectedId, setSelectedId] = useState<string>('');
 
   const { data: branches = [] } = useQuery({
     queryKey: ['branches'],
@@ -39,10 +38,15 @@ export default function StoreLocatorPage() {
   }, [branches, coords]);
 
   useEffect(() => {
-    if (coords && sortedBranches.length > 0) {
+    if (sortedBranches.length === 0) return;
+    if (coords) {
+      setSelectedId(sortedBranches[0].id);
+      return;
+    }
+    if (!selectedId || !sortedBranches.some((b) => b.id === selectedId)) {
       setSelectedId(sortedBranches[0].id);
     }
-  }, [coords, sortedBranches]);
+  }, [coords, selectedId, sortedBranches]);
 
   const activeBranch = sortedBranches.find((b) => b.id === selectedId) ?? sortedBranches[0];
 
@@ -147,7 +151,7 @@ export default function StoreLocatorPage() {
             ) : activeBranch ? (
               <iframe
                 title={`Bản đồ ${activeBranch.name}`}
-                src={buildGoogleMapsEmbedUrl(activeBranch.lat, activeBranch.lng, activeBranch.address)}
+                src={buildGoogleMapsEmbedUrl(activeBranch.lat, activeBranch.lng)}
                 loading="lazy"
                 referrerPolicy="no-referrer-when-downgrade"
                 className="h-[460px] w-full flex-1 border-0 bg-surface-subtle"

@@ -21,3 +21,7 @@ export function haversineDistanceKm(
 export function buildGoogleMapsDirectionsUrl(lat: number, lng: number): string {
   return `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
 }
+
+export function buildGoogleMapsEmbedUrl(lat: number, lng: number): string {
+  return `https://maps.google.com/maps?q=${lat},${lng}&hl=vi&z=15&output=embed`;
+}

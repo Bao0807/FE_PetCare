@@ -44,6 +44,16 @@ const serviceSchema = z
     imageUrl: z.string().trim().min(1, 'Vui lòng nhập đường dẫn ảnh'),
     shortDescription: z.string().trim().min(6, 'Nhập mô tả ngắn'),
     description: z.string().trim().min(10, 'Nhập mô tả chi tiết'),
+    reminderCycleDays: z.preprocess(
+      (val) => (val === '' || val === null || val === undefined || Number(val) === 0 ? null : Number(val)),
+      z
+        .number({ invalid_type_error: 'Chu kỳ nhắc lịch không hợp lệ' })
+        .int('Chu kỳ nhắc lịch phải là số nguyên')
+        .min(1, 'Chu kỳ nhắc lịch tối thiểu 1 ngày')
+        .max(730, 'Chu kỳ nhắc lịch tối đa 730 ngày')
+        .nullable()
+        .optional()
+    ),
   })
   .superRefine((data, ctx) => {
     if (data.originalPrice !== undefined && data.originalPrice <= data.price) {
@@ -117,6 +127,7 @@ export default function AdminServicesPage() {
       imageUrl: '/images/srv-grooming-korean.webp',
       shortDescription: '',
       description: '',
+      reminderCycleDays: 30,
     });
     setModalOpen(true);
   };
@@ -136,6 +147,7 @@ export default function AdminServicesPage() {
       imageUrl: srv.imageUrl,
       shortDescription: srv.shortDescription,
       description: srv.description,
+      reminderCycleDays: srv.reminderCycleDays ?? null,
     });
     setModalOpen(true);
   };
@@ -155,6 +167,7 @@ export default function AdminServicesPage() {
       const payload: ServiceUpsertPayload = {
         ...values,
         originalPrice: values.originalPrice && values.originalPrice > values.price ? values.originalPrice : undefined,
+        reminderCycleDays: values.reminderCycleDays ? values.reminderCycleDays : 0,
         branchIds: selectedBranchIds,
       };
       if (editing) {
@@ -349,7 +362,16 @@ export default function AdminServicesPage() {
             />
           </div>
 
-          <Input label="Đường dẫn ảnh *" {...register('imageUrl')} error={errors.imageUrl?.message} />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Input label="Đường dẫn ảnh *" {...register('imageUrl')} error={errors.imageUrl?.message} />
+            <Input
+              label="Chu kỳ nhắc lịch tự động (ngày)"
+              type="number"
+              helperText="VD: 30 (Spa), 180 (Khám), 365 (Vaccine). Để trống nếu không nhắc."
+              {...register('reminderCycleDays')}
+              error={errors.reminderCycleDays?.message}
+            />
+          </div>
           <Input label="Mô tả ngắn *" {...register('shortDescription')} error={errors.shortDescription?.message} />
           <div className="space-y-1.5">
             <label className="block text-sm font-medium text-ink">Mô tả chi tiết *</label>

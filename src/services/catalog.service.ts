@@ -5,6 +5,7 @@ import type {
   PaginatedResult,
   PetService,
   Product,
+  ReviewItem,
 } from '@common/types';
 import { apiRequest, USE_MOCK } from '@lib/apiClient';
 import { mockAdminStore } from '@mocks/adminStore.mock';
@@ -97,5 +98,37 @@ export const catalogService = {
     }
     await delay(120);
     return MOCK_COMBOS;
+  },
+
+  async getReviews(targetType: 'PRODUCT' | 'SERVICE', targetId: string): Promise<ReviewItem[]> {
+    if (!USE_MOCK) {
+      const params = new URLSearchParams({ targetType, targetId });
+      return apiRequest<ReviewItem[]>(`${API_ENDPOINTS.CATALOG.REVIEWS}?${params.toString()}`);
+    }
+    await delay(80);
+    return [];
+  },
+
+  async createReview(payload: {
+    targetType: 'PRODUCT' | 'SERVICE';
+    targetId: string;
+    rating: number;
+    comment: string;
+  }): Promise<ReviewItem> {
+    if (!USE_MOCK) {
+      return apiRequest<ReviewItem>(API_ENDPOINTS.CATALOG.REVIEWS, {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+    }
+    await delay(120);
+    return {
+      id: `rev_${Date.now()}`,
+      authorName: 'Khách hàng PetCare',
+      rating: payload.rating,
+      comment: payload.comment.trim(),
+      verifiedPurchase: true,
+      createdAt: new Date().toISOString(),
+    };
   },
 };

@@ -66,6 +66,8 @@ export default function AccountNotificationsPage() {
     queryKey: ['my-notifications', user?.id],
     queryFn: () => notificationService.getMyNotifications(user?.id),
     enabled: Boolean(user),
+    staleTime: 15_000,
+    refetchInterval: 60_000,
   });
 
   const invalidateNotifications = () =>

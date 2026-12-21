@@ -1,20 +1,13 @@
 import { API_ENDPOINTS, ROUTES, STORAGE_KEYS } from '@common/constants';
 import type { CreateNotificationInput, CustomerNotification, PetProfile } from '@common/types';
-import { formatDateVi, toLocalIsoDate } from '@common/utils';
+import { formatDateVi, getStoredAuthUser, toLocalIsoDate } from '@common/utils';
 import { apiRequest, USE_MOCK } from '@lib/apiClient';
 import { isDemoCustomerUserId } from './auth.service';
 
 const MAX_NOTIFICATIONS = 50;
 
 function getCurrentAuthUserId(): string | undefined {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEYS.AUTH);
-    if (!raw) return undefined;
-    const parsed = JSON.parse(raw) as { state?: { user?: { id?: string } | null } };
-    return parsed?.state?.user?.id ?? undefined;
-  } catch {
-    return undefined;
-  }
+  return getStoredAuthUser()?.id;
 }
 
 function notificationStorageKey(userId?: string): string {
@@ -205,5 +198,29 @@ export const notificationService = {
     const current = readStoredNotifications();
     if (!current) return;
     saveStoredNotifications(current.filter((n) => !n.isRead));
+  },
+
+  async subscribeNewsletter(
+    email: string,
+    source = 'footer'
+  ): Promise<{ subscribed: boolean; alreadySubscribed: boolean; email: string; message: string }> {
+    const cleaned = email.trim().toLowerCase();
+    if (!USE_MOCK) {
+      return apiRequest<{
+        subscribed: boolean;
+        alreadySubscribed: boolean;
+        email: string;
+        message: string;
+      }>(API_ENDPOINTS.NEWSLETTER.SUBSCRIBE, {
+        method: 'POST',
+        body: JSON.stringify({ email: cleaned, source }),
+      });
+    }
+    return {
+      subscribed: true,
+      alreadySubscribed: false,
+      email: cleaned,
+      message: 'Đã đăng ký nhận Tạp chí & Lịch ưu đãi từ PetCare!',
+    };
   },
 };

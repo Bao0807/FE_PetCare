@@ -20,6 +20,7 @@ import { buttonVariants } from '@common/components/ui/Button';
 import { EVENT_NAMES, ROUTES } from '@common/constants';
 import { useTrackEvent } from '@common/hooks';
 import { catalogService } from '@services/catalog.service';
+import { ReviewsSection } from './components/ReviewsSection';
 
 export default function ServiceDetailPage() {
   const { slug = '' } = useParams();
@@ -107,6 +108,15 @@ export default function ServiceDetailPage() {
             </div>
           </div>
         </Card>
+
+        <ReviewsSection
+          targetType="SERVICE"
+          targetId={service.id}
+          slug={service.slug}
+          ratingAvg={service.ratingAvg}
+          reviewCount={service.reviewCount}
+          initialReviews={service.reviews}
+        />
 
         <section className="space-y-4">
           <h2 className="font-serif text-2xl font-semibold tracking-tight text-ink">

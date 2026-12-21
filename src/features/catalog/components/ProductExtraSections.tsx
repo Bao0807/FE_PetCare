@@ -1,7 +1,7 @@
-import { BadgeCheck, RotateCcw, ShieldCheck, Store } from 'lucide-react';
-import { Card, ProductCard, RatingStars } from '@common/components';
+import { RotateCcw, ShieldCheck, Store } from 'lucide-react';
+import { Card, ProductCard } from '@common/components';
 import type { Product } from '@common/types';
-import { formatDateVi } from '@common/utils';
+import { ReviewsSection } from './ReviewsSection';
 
 const CATEGORY_LABELS: Record<Product['category'], string> = {
   FOOD: 'Thức ăn & Dinh dưỡng',
@@ -10,33 +10,6 @@ const CATEGORY_LABELS: Record<Product['category'], string> = {
   HEALTH: 'Chăm sóc sức khỏe',
   TOY: 'Đồ chơi tương tác',
 };
-
-const SAMPLE_REVIEWS = [
-  {
-    id: 'rev_1',
-    author: 'Trần Thu Hà',
-    date: '08/12/2026',
-    rating: 5,
-    petNote: 'Khách đặt kèm Spa Q.1',
-    comment: 'Hàng chính hãng nguyên tem, mình đặt kèm lịch tắm cho bé Poodle được giảm thêm 10% rồi nhận luôn tại quầy rất tiện.',
-  },
-  {
-    id: 'rev_2',
-    author: 'Nguyễn Hoàng Nam',
-    date: '02/12/2026',
-    rating: 5,
-    petNote: 'Giao hàng TP.HCM',
-    comment: 'Đóng gói kỹ, hạn sử dụng còn rất dài. Bé nhà mình dùng hợp ngay từ lần đầu, sẽ tiếp tục ủng hộ PetCare.',
-  },
-  {
-    id: 'rev_3',
-    author: 'Lê Ngọc Linh',
-    date: '26/11/2026',
-    rating: 5,
-    petNote: 'Khách chi nhánh Phú Nhuận',
-    comment: 'Nhân viên tư vấn rất kỹ theo cân nặng của bé. Giá tốt hơn mua lẻ bên ngoài khi áp thêm mã giảm giá.',
-  },
-];
 
 export interface ProductExtraSectionsProps {
   product: Product;
@@ -50,20 +23,6 @@ export function ProductExtraSections({ product, relatedProducts }: ProductExtraS
       : product.petType === 'CAT'
         ? 'Dành cho Mèo'
         : 'Phù hợp cả Chó & Mèo';
-
-  const displayReviews =
-    product.reviews && product.reviews.length > 0
-      ? product.reviews.map((r) => ({
-          id: r.id,
-          author: r.authorName,
-          date: formatDateVi(r.createdAt),
-          rating: r.rating,
-          petNote: r.verifiedPurchase ? 'Đã mua tại PetCare' : 'Khách hàng PetCare',
-          comment: r.comment,
-        }))
-      : product.reviewCount > 0
-        ? SAMPLE_REVIEWS
-        : [];
 
   return (
     <div className="mt-10 space-y-10">
@@ -103,38 +62,15 @@ export function ProductExtraSections({ product, relatedProducts }: ProductExtraS
           </div>
         </Card>
 
-        <Card className="space-y-4 lg:col-span-7">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-serif text-xl font-semibold text-ink">Đánh giá từ khách hàng đã mua</h2>
-            <RatingStars rating={product.ratingAvg} count={product.reviewCount} />
-          </div>
-          {displayReviews.length === 0 ? (
-            <div className="rounded-xl border border-surface-border bg-surface-subtle p-6 text-center text-sm text-ink-muted">
-              Chưa có đánh giá nào cho sản phẩm này. Hãy là khách hàng đầu tiên trải nghiệm và chia sẻ cảm nhận!
-            </div>
-          ) : (
-            <div className="divide-y divide-surface-border">
-              {displayReviews.map((rev) => (
-                <article key={rev.id} className="py-3.5 first:pt-1 last:pb-0 space-y-1.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 text-sm">
-                      <span className="font-semibold text-ink">{rev.author}</span>
-                      <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700">
-                        <BadgeCheck className="w-3.5 h-3.5" /> Đã mua tại PetCare
-                      </span>
-                    </div>
-                    <span className="text-xs text-ink-muted">{rev.date}</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <RatingStars rating={rev.rating} />
-                    <span className="text-xs text-ink-muted">· {rev.petNote}</span>
-                  </div>
-                  <p className="text-sm text-ink-body leading-relaxed">{rev.comment}</p>
-                </article>
-              ))}
-            </div>
-          )}
-        </Card>
+        <ReviewsSection
+          targetType="PRODUCT"
+          targetId={product.id}
+          slug={product.slug}
+          ratingAvg={product.ratingAvg}
+          reviewCount={product.reviewCount}
+          initialReviews={product.reviews}
+          className="lg:col-span-7"
+        />
       </div>
 
       {relatedProducts.length > 0 && (

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CreditCard, ShieldCheck, Store } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { useNavigate } from 'react-router-dom';
@@ -12,6 +12,7 @@ import { useTrackEvent } from '@common/hooks';
 import type { PaymentMethod } from '@common/types';
 import { calculateCartTotals, cn, formatCurrency, formatDateVi } from '@common/utils';
 import { getAttribution, getOrCreateSessionId } from '@lib/tracker';
+import { catalogService } from '@services/catalog.service';
 import { orderService } from '@services/order.service';
 import { useAuthStore } from '@stores/auth.store';
 import { useCartStore } from '@stores/cart.store';
@@ -56,7 +57,12 @@ export default function CheckoutPage() {
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('VNPAY');
   const [isRedirecting, setIsRedirecting] = useState(false);
 
-  const totals = calculateCartTotals(items, deliveryMethod, voucherDiscount);
+  const { data: combos = [] } = useQuery({
+    queryKey: ['combos'],
+    queryFn: () => catalogService.getCombos(),
+  });
+
+  const totals = calculateCartTotals(items, deliveryMethod, voucherDiscount, combos);
   const totalQuantity = items.reduce((sum, item) => sum + (item.kind === 'PRODUCT' ? item.quantity : 1), 0);
   const requireShippingAddress = deliveryMethod === 'HOME_DELIVERY' && totals.hasProduct;
   const schema = useMemo(() => createCheckoutSchema(requireShippingAddress), [requireShippingAddress]);

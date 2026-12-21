@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { APIProvider, Map as GoogleMap, Marker } from '@vis.gl/react-google-maps';
 import { CalendarCheck, Clock, ExternalLink, MapPin, Phone } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import {
@@ -15,9 +16,11 @@ import {
 } from '@common/components';
 import { buttonVariants } from '@common/components/ui/Button';
 import { ROUTES, routeHelpers } from '@common/constants';
-import { buildGoogleMapsDirectionsUrl } from '@common/utils';
+import { buildGoogleMapsDirectionsUrl, buildGoogleMapsEmbedUrl } from '@common/utils';
 import { branchService } from '@services/branch.service';
 import { catalogService } from '@services/catalog.service';
+
+const GOOGLE_MAPS_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '';
 
 export default function BranchDetailPage() {
   const { slug = '' } = useParams();
@@ -99,6 +102,28 @@ export default function BranchDetailPage() {
               </a>
             </div>
           </div>
+        </Card>
+
+        <Card padded={false} className="overflow-hidden">
+          {GOOGLE_MAPS_KEY ? (
+            <APIProvider apiKey={GOOGLE_MAPS_KEY}>
+              <GoogleMap
+                defaultCenter={{ lat: branch.lat, lng: branch.lng }}
+                defaultZoom={15}
+                className="h-[340px] w-full"
+              >
+                <Marker position={{ lat: branch.lat, lng: branch.lng }} title={branch.name} />
+              </GoogleMap>
+            </APIProvider>
+          ) : (
+            <iframe
+              title={`Bản đồ ${branch.name}`}
+              src={buildGoogleMapsEmbedUrl(branch.lat, branch.lng)}
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+              className="h-[340px] w-full border-0 bg-surface-subtle"
+            />
+          )}
         </Card>
 
         <section className="space-y-4">

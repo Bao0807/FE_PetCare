@@ -1,9 +1,19 @@
-import type { CartItem, ComboPackage, DeliveryMethod } from '@common/types';
-import { MOCK_COMBOS } from '@mocks/combos.mock';
+import type { CartItem, ComboPackage, DeliveryMethod, Product } from '@common/types';
 
 export const STANDARD_SHIPPING_FEE = 25000;
 export const FREE_SHIPPING_THRESHOLD = 499000;
 export const CROSS_SELL_DISCOUNT_RATE = 0.1;
+
+export function getPurchasableStock(
+  product: Pick<Product, 'stock' | 'isFlashSale' | 'flashSaleSold' | 'flashSaleLimit'>
+): number {
+  const baseStock = Math.max(0, product.stock);
+  if (product.isFlashSale && typeof product.flashSaleLimit === 'number' && product.flashSaleLimit > 0) {
+    const sold = Math.max(0, product.flashSaleSold ?? 0);
+    return Math.min(baseStock, Math.max(0, product.flashSaleLimit - sold));
+  }
+  return baseStock;
+}
 
 export interface CartTotals {
   productSubtotal: number;
@@ -34,7 +44,7 @@ export function calculateCartTotals(
   items: CartItem[],
   deliveryMethod: DeliveryMethod,
   voucherDiscount = 0,
-  combos: ComboPackage[] = MOCK_COMBOS
+  combos: ComboPackage[] = []
 ): CartTotals {
   let productSubtotal = 0;
   let bookingSubtotal = 0;

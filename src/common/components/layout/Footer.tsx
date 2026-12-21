@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { ROUTES } from '@common/constants';
 import { cn } from '@common/utils';
+import { notificationService } from '@services/notification.service';
 import { Container } from './Container';
 
 interface FooterProps {
@@ -13,17 +14,26 @@ interface FooterProps {
 export function Footer({ flushTop = false }: FooterProps) {
   const [email, setEmail] = useState('');
   const [subscribed, setSubscribed] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleSubscribe = (e: FormEvent) => {
+  const handleSubscribe = async (e: FormEvent) => {
     e.preventDefault();
     const cleaned = email.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleaned)) {
       toast.error('Vui lòng nhập địa chỉ email hợp lệ.');
       return;
     }
-    setSubscribed(true);
-    setEmail('');
-    toast.success('Đã đăng ký nhận Tạp chí & Lịch ưu đãi từ PetCare!');
+    setSubmitting(true);
+    try {
+      const res = await notificationService.subscribeNewsletter(cleaned, 'footer');
+      setSubscribed(true);
+      setEmail('');
+      toast.success(res.message);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Không thể đăng ký nhận tin lúc này.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -62,9 +72,10 @@ export function Footer({ flushTop = false }: FooterProps) {
               />
               <button
                 type="submit"
-                className="inline-flex h-11 shrink-0 items-center justify-center rounded-full bg-primary px-5 font-heading text-xs sm:text-sm font-semibold text-white hover:bg-primary-hover transition-colors cursor-pointer"
+                disabled={submitting}
+                className="inline-flex h-11 shrink-0 items-center justify-center rounded-full bg-primary px-5 font-heading text-xs sm:text-sm font-semibold text-white hover:bg-primary-hover transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
               >
-                Đăng ký
+                {submitting ? 'Đang gửi...' : 'Đăng ký'}
               </button>
             </form>
           )}

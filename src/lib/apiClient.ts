@@ -60,7 +60,10 @@ export async function apiRequest<T>(
       signal: controller.signal,
     });
 
-    if (response.status === 401) {
+    const isAuthCredentialEndpoint =
+      endpoint.startsWith('/auth/login') || endpoint.startsWith('/auth/register');
+
+    if (response.status === 401 && Boolean(token) && !isAuthCredentialEndpoint) {
       try {
         localStorage.removeItem(STORAGE_KEYS.AUTH);
       } catch {

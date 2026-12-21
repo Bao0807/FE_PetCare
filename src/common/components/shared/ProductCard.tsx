@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { EVENT_NAMES, ROUTES, routeHelpers } from '@common/constants';
 import { useTrackEvent } from '@common/hooks';
 import type { Product, ProductCartItem } from '@common/types';
+import { getPurchasableStock } from '@common/utils';
 import { useCartStore } from '@stores/cart.store';
 import { useAuthStore } from '@stores/auth.store';
 import { Badge } from '../ui/Badge';
@@ -26,7 +27,8 @@ export function ProductCard({ product, isCrossSell = false }: ProductCardProps) 
   const inCartQty = items
     .filter((i): i is ProductCartItem => i.kind === 'PRODUCT' && i.productId === product.id)
     .reduce((sum, i) => sum + i.quantity, 0);
-  const canAddMore = product.stock > inCartQty;
+  const purchasableStock = getPurchasableStock(product);
+  const canAddMore = purchasableStock > inCartQty;
 
   const handleAdd = () => {
     const { accessToken, user } = useAuthStore.getState();
@@ -36,8 +38,12 @@ export function ProductCard({ product, isCrossSell = false }: ProductCardProps) 
       navigate(`${ROUTES.LOGIN}?redirect=${redirect}`);
       return;
     }
-    if (product.stock <= 0 || !canAddMore) {
-      toast.error(`Sản phẩm "${product.name}" chỉ còn tối đa ${product.stock} sản phẩm trong kho.`);
+    if (purchasableStock <= 0 || !canAddMore) {
+      toast.error(
+        purchasableStock <= 0
+          ? `Sản phẩm "${product.name}" hiện đã hết hàng hoặc hết suất Flash Sale.`
+          : `Sản phẩm "${product.name}" chỉ còn tối đa ${purchasableStock} suất khả dụng.`
+      );
       return;
     }
     addProduct(
@@ -50,7 +56,7 @@ export function ProductCard({ product, isCrossSell = false }: ProductCardProps) 
         quantity: 1,
         isCrossSell,
       },
-      product.stock
+      purchasableStock
     );
     track({
       eventName: isCrossSell ? EVENT_NAMES.CLICK_CROSS_SELL : EVENT_NAMES.ADD_TO_CART,

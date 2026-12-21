@@ -1,15 +1,19 @@
-import { API_ENDPOINTS, ROUTES, STORAGE_KEYS } from '@common/constants';
+import { API_ENDPOINTS, ROUTES } from '@common/constants';
 import type {
   AdminOrderRecord,
   CartItem,
   CheckoutPayload,
   CheckoutResponse,
   OrderRecord,
-  UserProfile,
   VoucherRule,
   VoucherValidationResult,
 } from '@common/types';
-import { calculateCartTotals, formatDateVi, getTodayIsoDate } from '@common/utils';
+import {
+  calculateCartTotals,
+  formatDateVi,
+  getStoredAuthUser,
+  getTodayIsoDate,
+} from '@common/utils';
 import { apiRequest, USE_MOCK } from '@lib/apiClient';
 import { mockAdminStore } from '@mocks/adminStore.mock';
 import { buildMockTimeSlots } from '@mocks/branches.mock';
@@ -17,17 +21,6 @@ import { MOCK_COMBOS } from '@mocks/combos.mock';
 import { notificationService } from './notification.service';
 
 const delay = (ms = 200) => new Promise((r) => setTimeout(r, ms));
-
-function getCurrentAuthUser(): UserProfile | null {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEYS.AUTH);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as { state?: { user?: UserProfile | null } };
-    return parsed?.state?.user ?? null;
-  } catch {
-    return null;
-  }
-}
 
 function isVoucherExpired(rule: VoucherRule): boolean {
   if (!rule.expiresAt) return false;
@@ -191,7 +184,7 @@ export const orderService = {
     const nowMs = Date.now();
     const orderId = `ord_${nowMs}`;
     const orderCode = `PC${String(nowMs).slice(-6)}`;
-    const currentUser = getCurrentAuthUser();
+    const currentUser = getStoredAuthUser();
 
     const allProducts = mockAdminStore.getProducts();
     const allServices = mockAdminStore.getServices();
@@ -461,7 +454,7 @@ export const orderService = {
       return apiRequest<OrderRecord[]>(API_ENDPOINTS.ORDERS.MY_ORDERS);
     }
     await delay(140);
-    const currentUser = getCurrentAuthUser();
+    const currentUser = getStoredAuthUser();
     if (!currentUser) return [];
     const normalizedEmail = currentUser.email.toLowerCase();
     return mockAdminStore.getCustomerOrders().filter((ord) => {
@@ -477,7 +470,7 @@ export const orderService = {
       });
     }
     await delay(150);
-    const currentUser = getCurrentAuthUser();
+    const currentUser = getStoredAuthUser();
     const target = mockAdminStore.getAllOrders().find((o) => o.orderId === orderId);
     if (!target) throw new Error('Không tìm thấy đơn hàng cần hủy.');
     if (

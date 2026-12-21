@@ -21,6 +21,10 @@ export const API_ENDPOINTS = {
     SERVICES: '/services',
     SERVICE_BY_SLUG: (slug: string) => `/services/${slug}`,
     COMBOS: '/combos',
+    REVIEWS: '/reviews',
+  },
+  NEWSLETTER: {
+    SUBSCRIBE: '/newsletter/subscribe',
   },
   BRANCHES: {
     LIST: '/branches',
@@ -58,5 +62,6 @@ export const API_ENDPOINTS = {
     SERVICE_BY_ID: (id: string) => `/admin/services/${id}`,
     VOUCHERS: '/admin/vouchers',
     VOUCHER_BY_CODE: (code: string) => `/admin/vouchers/${code}`,
+    EVENTS: '/admin/events',
   },
 } as const;

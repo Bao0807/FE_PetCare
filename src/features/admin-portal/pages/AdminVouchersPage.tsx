@@ -101,6 +101,8 @@ export default function AdminVouchersPage() {
           : `Đã tạm dừng mã ${updated.code}.`
       );
     },
+    onError: (err) =>
+      toast.error(err instanceof Error ? err.message : 'Không thể đổi trạng thái mã giảm giá.'),
   });
 
   const deleteMutation = useMutation({
@@ -108,6 +110,10 @@ export default function AdminVouchersPage() {
     onSuccess: async () => {
       await invalidateVouchers();
       toast.success('Đã xóa mã giảm giá.');
+      setDeleteTarget(null);
+    },
+    onError: (err) => {
+      toast.error(err instanceof Error ? err.message : 'Không thể xóa mã giảm giá.');
       setDeleteTarget(null);
     },
   });

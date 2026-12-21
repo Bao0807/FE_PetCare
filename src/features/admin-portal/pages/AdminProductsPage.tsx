@@ -58,6 +58,14 @@ const productSchema = z
     shortDescription: z.string().trim().min(6, 'Nhập mô tả ngắn'),
     description: z.string().trim().min(10, 'Nhập mô tả chi tiết'),
     isFlashSale: z.boolean(),
+    flashSaleLimit: z.preprocess(
+      (val) => (val === '' || val === null || val === undefined || Number(val) === 0 ? undefined : Number(val)),
+      z
+        .number({ invalid_type_error: 'Giới hạn suất Flash Sale không hợp lệ' })
+        .int('Giới hạn suất Flash Sale phải là số nguyên')
+        .min(1, 'Giới hạn suất Flash Sale tối thiểu 1')
+        .optional()
+    ),
   })
   .superRefine((data, ctx) => {
     if (data.originalPrice !== undefined && data.originalPrice <= data.price) {
@@ -169,6 +177,7 @@ export default function AdminProductsPage() {
       shortDescription: '',
       description: '',
       isFlashSale: false,
+      flashSaleLimit: undefined,
     });
     setModalOpen(true);
   };
@@ -188,6 +197,7 @@ export default function AdminProductsPage() {
       shortDescription: product.shortDescription,
       description: product.description,
       isFlashSale: Boolean(product.isFlashSale),
+      flashSaleLimit: product.flashSaleLimit,
     });
     setModalOpen(true);
   };
@@ -520,10 +530,25 @@ export default function AdminProductsPage() {
             {errors.description && <p className="text-xs font-medium text-red-600">{errors.description.message}</p>}
           </div>
 
-          <label className="inline-flex items-center gap-2 text-sm font-medium text-ink cursor-pointer">
-            <input type="checkbox" {...register('isFlashSale')} className="h-4 w-4 accent-red-600" />
-            <span>Hiển thị nhãn Flash Sale (đỏ) ngoài cửa hàng</span>
-          </label>
+          <div className="space-y-3">
+            <label className="inline-flex items-center gap-2 text-sm font-medium text-ink cursor-pointer">
+              <input type="checkbox" {...register('isFlashSale')} className="h-4 w-4 accent-red-600" />
+              <span>Hiển thị nhãn Flash Sale (đỏ) ngoài cửa hàng</span>
+            </label>
+            {watch('isFlashSale') && (
+              <Input
+                label="Giới hạn tổng suất Flash Sale"
+                type="number"
+                helperText={
+                  editing?.flashSaleSold
+                    ? `Đã bán ${editing.flashSaleSold} suất — giới hạn nên lớn hơn hoặc bằng số đã bán`
+                    : 'Để trống nếu dùng hạn mức mặc định theo tồn kho'
+                }
+                {...register('flashSaleLimit')}
+                error={errors.flashSaleLimit?.message}
+              />
+            )}
+          </div>
 
           <div className="flex justify-end gap-2 border-t border-surface-border pt-4">
             <Button variant="secondary" onClick={() => setModalOpen(false)}>

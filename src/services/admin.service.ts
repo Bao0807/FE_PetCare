@@ -3,6 +3,7 @@ import {
   ALLOWED_ORDER_TRANSITIONS,
   API_ENDPOINTS,
   ROUTES,
+  STORAGE_KEYS,
   type BookingStatus,
   type OrderStatus,
 } from '@common/constants';
@@ -21,6 +22,7 @@ import type {
   ServiceUpsertPayload,
   TimeSlotHeatmapCell,
   TopPerformerItem,
+  TrackingEventPayload,
   UtmAttributionItem,
   VoucherRule,
   VoucherUpsertPayload,
@@ -966,6 +968,41 @@ export const adminService = {
     }
     await delay(100);
     mockAdminStore.saveVouchers(mockAdminStore.getVouchers().filter((v) => v.code !== code));
+  },
+
+  async getTrackingEvents(
+    filter: { eventName?: string; utmSource?: string; limit?: number } = {}
+  ): Promise<TrackingEventPayload[]> {
+    if (!USE_MOCK) {
+      const params = new URLSearchParams();
+      if (filter.eventName && filter.eventName !== 'ALL') params.set('eventName', filter.eventName);
+      if (filter.utmSource && filter.utmSource !== 'ALL') params.set('utmSource', filter.utmSource);
+      if (filter.limit) params.set('limit', String(filter.limit));
+      const qs = params.toString();
+      return apiRequest<TrackingEventPayload[]>(
+        qs ? `${API_ENDPOINTS.ADMIN.EVENTS}?${qs}` : API_ENDPOINTS.ADMIN.EVENTS
+      );
+    }
+    await delay(80);
+    try {
+      const raw = localStorage.getItem(STORAGE_KEYS.MOCK_EVENTS);
+      const list: TrackingEventPayload[] = raw ? (JSON.parse(raw) as TrackingEventPayload[]) : [];
+      return list
+        .filter((e) => !filter.eventName || filter.eventName === 'ALL' || e.eventName === filter.eventName)
+        .filter((e) => !filter.utmSource || filter.utmSource === 'ALL' || e.utmSource === filter.utmSource)
+        .slice(0, filter.limit ?? 100);
+    } catch {
+      return [];
+    }
+  },
+
+  async clearTrackingEvents(): Promise<void> {
+    if (!USE_MOCK) {
+      await apiRequest(API_ENDPOINTS.ADMIN.EVENTS, { method: 'DELETE' });
+      return;
+    }
+    await delay(80);
+    localStorage.removeItem(STORAGE_KEYS.MOCK_EVENTS);
   },
 
   resetMockDatabase(): void {

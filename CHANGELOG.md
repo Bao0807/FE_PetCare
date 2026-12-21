@@ -19,6 +19,48 @@ Quy ước ghi log theo chuẩn [Keep a Changelog](https://keepachangelog.com/en
 
 ---
 
+## [2026-12-21] Đồng bộ giá Combo, API Đánh giá/Bản tin, Hồ sơ/Thông báo/Giỏ hàng, Bản đồ & Dọn dẹp
+
+### Added
+- **`src/features/catalog/components/ReviewsSection.tsx`**:
+  - Component xem và gửi đánh giá thực tế (`GET/POST /api/reviews`) dùng chung cho cả trang chi tiết Sản phẩm và Dịch vụ (`ServiceDetailPage`), chỉ hiển thị đánh giá thật khi `USE_MOCK=false` (loại bỏ hoàn toàn đánh giá mẫu `SAMPLE_REVIEWS` ở chế độ API thật).
+- **`src/common/utils/authStorage.ts`**:
+  - Gom helper đọc thông tin người dùng từ `localStorage` (`getStoredAuthUser`) dùng chung cho `tracker.ts`, `auth.service.ts`, `notification.service.ts`, `order.service.ts`.
+
+### Changed
+- **`src/common/constants/apiEndpoints.ts`**, **`src/services/catalog.service.ts`**, **`src/services/notification.service.ts`**, **`src/common/components/layout/Footer.tsx`**:
+  - Bổ sung endpoint `ADMIN.EVENTS` (`/admin/events`), `CATALOG.REVIEWS` (`/reviews`), `NEWSLETTER.SUBSCRIBE` (`/newsletter/subscribe`).
+  - Kết nối form đăng ký nhận tin ở Footer với `POST /api/newsletter/subscribe` thay vì chỉ hiện toast giả cục bộ.
+- **`src/features/admin-portal/pages/AdminMarketingPage.tsx`** & **`src/services/admin.service.ts`**:
+  - Loại bỏ việc đọc/xóa trực tiếp `localStorage` mock (`STORAGE_KEYS.MOCK_EVENTS`); chuyển sang gọi `GET/DELETE /admin/events` qua React Query.
+- **`src/app/Providers.tsx`**, **`src/services/auth.service.ts`**, **`src/features/account/pages/AccountProfilePage.tsx`**:
+  - Đồng bộ hồ sơ người dùng mới nhất từ `GET /api/auth/me` khi khởi chạy ứng dụng; bổ sung 2 công tắc tùy chọn nhận email (`notifyVaccineEmail`, `notifyPromoEmail`) trong trang Hồ sơ.
+- **`src/common/components/layout/Header.tsx`** & **`src/features/account/pages/AccountNotificationsPage.tsx`**:
+  - Tự động làm mới danh sách thông báo (`staleTime: 15s`, `refetchInterval: 60s`).
+- **`src/stores/cart.store.ts`** & **`src/features/cart-checkout/CartPage.tsx`**:
+  - Bỏ mặc định cứng `pickupBranchId: 'br_q1'`; mở rộng `syncCartWithCatalog` đồng bộ cả giá & thông tin dịch vụ bên cạnh sản phẩm.
+- **`scripts/generate-sitemap.mjs`**, **`src/common/utils/haversine.ts`**, **`src/features/branches/StoreLocatorPage.tsx`**, **`src/features/branches/BranchDetailPage.tsx`**:
+  - `generate-sitemap.mjs` tự đọc `.env`, ưu tiên lấy slug thật từ Backend API (fallback về mocks nếu BE chưa chạy) và đồng bộ `Sitemap:` trong `dist/robots.txt`.
+  - Chuẩn hóa URL nhúng Google Maps bằng tọa độ `lat,lng`, bỏ hardcode `selectedId = 'br_q1'` ở `StoreLocatorPage`, và nhúng bản đồ trực tiếp trên `BranchDetailPage`.
+- **`src/common/utils/sessionCleanup.ts`**:
+  - Xóa thêm cache `['admin-tracking-events']` khi đăng xuất.
+
+### Fixed
+- **`src/common/utils/discount.ts`**, **`src/features/cart-checkout/CartPage.tsx`**, **`src/features/cart-checkout/CheckoutPage.tsx`**:
+  - Gỡ fallback mặc định sang `MOCK_COMBOS` trong `calculateCartTotals`, fetch danh sách Combo thật từ `catalogService.getCombos()` tại cả `CartPage` và `CheckoutPage`.
+  - Bổ sung helper `getPurchasableStock(product)` giới hạn số lượng thêm vào giỏ theo `min(stock, flashSaleLimit - flashSaleSold)` tại `ProductCard`, `ProductDetailPage`, `CartPage`, `useBookingFlow`, `AccountOrdersPage` và `cart.store.ts`.
+- **`src/features/admin-portal/pages/AdminProductsPage.tsx`**, **`src/features/admin-portal/pages/AdminServicesPage.tsx`**, **`src/features/admin-portal/pages/AdminVouchersPage.tsx`**:
+  - Bổ sung trường `flashSaleLimit` khi sửa sản phẩm Flash Sale và `reminderCycleDays` khi sửa dịch vụ (tránh xóa nhầm chu kỳ nhắc lịch); bổ sung `onError` toast khi xóa/bật-tắt voucher gặp `409 Conflict`.
+- **`src/features/booking/hooks/useBookingFlow.ts`** & **`src/features/booking/components/TimeSlotGrid.tsx`**:
+  - Khắc phục race condition tự tick sản phẩm Combo khi `crossSellProducts` tải chậm hơn `branches`/`combos`; hiển thị chính xác nhãn `"Đã qua giờ"` từ cờ `isPast`.
+- **`src/app/Providers.tsx`**, **`src/features/account/pages/AccountOrdersPage.tsx`**, **`src/features/account/pages/AccountBookingsPage.tsx`**, **`src/lib/apiClient.ts`**:
+  - Gắn `user?.id` vào query key `['my-orders', user?.id]` và tự xóa cache React Query khi đổi tài khoản trực tiếp không qua Đăng xuất.
+  - Sửa `apiClient.ts` không bắn nhầm toast `"Phiên đăng nhập đã hết hạn"` khi gõ sai mật khẩu (`401`) ở `/auth/login`.
+- **Dọn dẹp (`src/mocks/combos.mock.ts`, `src/services/affiliate.service.ts`, `src/vite-env.d.ts`, `.env.example`)**:
+  - Loại bỏ interface trùng `MockVoucherRule`, nhánh điều kiện dư trong `affiliate.service.ts` và biến env không sử dụng `VITE_GA4_MEASUREMENT_ID`.
+
+---
+
 ## [2026-12-19] Lưu giỏ hàng riêng theo từng tài khoản khi đăng xuất / đăng nhập lại
 
 ### Changed

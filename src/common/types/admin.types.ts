@@ -37,6 +37,7 @@ export interface ProductUpsertPayload {
   shortDescription: string;
   description: string;
   isFlashSale: boolean;
+  flashSaleLimit?: number;
 }
 
 export interface ServiceUpsertPayload {
@@ -49,6 +50,7 @@ export interface ServiceUpsertPayload {
   imageUrl: string;
   shortDescription: string;
   description: string;
+  reminderCycleDays?: number | null;
   branchIds: string[];
 }
 

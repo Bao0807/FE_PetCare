@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import { EVENT_NAMES, ROUTES } from '@common/constants';
 import { useTrackEvent } from '@common/hooks';
 import type { PetProfile, ProductCartItem, TimeSlot } from '@common/types';
-import { computeComboProductSavings, getTodayIsoDate } from '@common/utils';
+import { computeComboProductSavings, getPurchasableStock, getTodayIsoDate } from '@common/utils';
 import { authService } from '@services/auth.service';
 import { branchService } from '@services/branch.service';
 import { catalogService } from '@services/catalog.service';
@@ -158,7 +158,9 @@ export function useBookingFlow() {
   }, [branchId, branches, serviceId, services, urlServiceId]);
 
   useEffect(() => {
-    if (!activeCombo || comboAppliedRef.current === activeCombo.id || branches.length === 0) return;
+    if (!activeCombo || comboAppliedRef.current === activeCombo.id || branches.length === 0 || !crossSellProducts) {
+      return;
+    }
     comboAppliedRef.current = activeCombo.id;
     setServiceId(activeCombo.serviceId);
     setSelectedSlot(null);
@@ -172,13 +174,13 @@ export function useBookingFlow() {
       }
     }
 
-    const comboProd = (crossSellProducts?.items ?? []).find((p) => p.id === activeCombo.productId);
-    if (comboProd && comboProd.stock > 0) {
+    const comboProd = crossSellProducts.items.find((p) => p.id === activeCombo.productId);
+    if (comboProd && getPurchasableStock(comboProd) > 0) {
       setSelectedAddOnIds((prev) =>
         prev.includes(activeCombo.productId) ? prev : [activeCombo.productId, ...prev]
       );
     }
-  }, [activeCombo, branchId, branches, crossSellProducts?.items]);
+  }, [activeCombo, branchId, branches, crossSellProducts]);
 
   const handleSelectSlot = (slot: TimeSlot) => {
     setSelectedSlot(slot);
@@ -192,8 +194,8 @@ export function useBookingFlow() {
 
   const toggleAddOn = (productId: string) => {
     const target = addOnList.find((p) => p.id === productId);
-    if (!target || target.stock <= 0) {
-      toast.error('Sản phẩm này hiện đã tạm hết hàng tại kho.');
+    if (!target || getPurchasableStock(target) <= 0) {
+      toast.error('Sản phẩm này hiện đã tạm hết hàng hoặc hết suất Flash Sale.');
       return;
     }
     setSelectedAddOnIds((prev) =>
@@ -298,12 +300,13 @@ export function useBookingFlow() {
     let addedProductsCount = 0;
     for (const prodId of selectedAddOnIds) {
       const prod = addOnList.find((p) => p.id === prodId);
-      if (!prod || prod.stock <= 0) continue;
+      const maxPurchasable = prod ? getPurchasableStock(prod) : 0;
+      if (!prod || maxPurchasable <= 0) continue;
       const inCartQty = cartItems
         .filter((i): i is ProductCartItem => i.kind === 'PRODUCT' && i.productId === prod.id)
         .reduce((sum, i) => sum + i.quantity, 0);
-      if (inCartQty >= prod.stock) {
-        toast.info(`"${prod.name}" trong giỏ đã đạt mức tồn kho tối đa.`);
+      if (inCartQty >= maxPurchasable) {
+        toast.info(`"${prod.name}" trong giỏ đã đạt mức tối đa khả dụng.`);
         continue;
       }
       addProduct(
@@ -317,7 +320,7 @@ export function useBookingFlow() {
           isCrossSell: true,
           comboId: isComboPairActive && prod.id === activeCombo?.productId ? activeCombo.id : undefined,
         },
-        prod.stock
+        maxPurchasable
       );
       addedProductsCount += 1;
       track({

@@ -57,7 +57,7 @@ export function TimeSlotGrid({ slots, loading, selectedSlotId, onSelect }: TimeS
             >
               {slot.available
                 ? `Còn ${remaining}/${slot.capacity} chỗ`
-                : slot.isPast
+                : slot.isPast || remaining > 0
                   ? 'Đã qua giờ'
                   : 'Hết chỗ'}
             </span>

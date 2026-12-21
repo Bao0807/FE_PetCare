@@ -11,6 +11,7 @@ export function performLogoutCleanup(queryClient: QueryClient): void {
   queryClient.removeQueries({ queryKey: ['affiliate-summary'] });
   queryClient.removeQueries({ queryKey: ['admin-orders'] });
   queryClient.removeQueries({ queryKey: ['admin-analytics'] });
+  queryClient.removeQueries({ queryKey: ['admin-tracking-events'] });
 }
 
 export function getSafeRedirectPath(raw: string | null | undefined, fallback: string): string {

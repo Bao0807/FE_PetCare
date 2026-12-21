@@ -47,6 +47,7 @@ export interface PetService {
   imageUrl: string;
   ratingAvg: number;
   reviewCount: number;
+  reminderCycleDays?: number | null;
   recommendedProductIds?: string[];
   reviews?: ReviewItem[];
 }

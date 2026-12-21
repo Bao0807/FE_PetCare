@@ -47,7 +47,6 @@ export const affiliateService = {
       )
       .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
-    const liveConvertedOrders = matchingOrders.filter((o) => !o.isHistoricalSeed);
     const totalConverted = matchingOrders.length;
     const totalClicks = Math.max(liveTotalClicks, totalConverted);
     const validClicks = Math.max(liveValidClicks, totalConverted);
@@ -68,7 +67,7 @@ export const affiliateService = {
       suspiciousClicks,
       convertedOrders: totalConverted,
       conversionRate,
-      estimatedCommission: liveConvertedOrders.length > 0 || matchingOrders.length > 0 ? estimatedCommission : 0,
+      estimatedCommission,
       recentConversions: matchingOrders.slice(0, 10).map((ord) => ({
         orderCode: ord.orderCode,
         createdAt: ord.createdAt,

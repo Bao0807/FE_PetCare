@@ -10,6 +10,7 @@ import type {
   UserProfile,
   UserRole,
 } from '@common/types';
+import { getStoredAuthUser } from '@common/utils';
 import { apiRequest, USE_MOCK } from '@lib/apiClient';
 
 const delay = (ms = 200) => new Promise((r) => setTimeout(r, ms));
@@ -68,14 +69,7 @@ function saveMockUsers(map: Record<string, StoredMockAccount>): void {
 }
 
 function getCurrentAuthEmail(): string | null {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEYS.AUTH);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as { state?: { user?: { email?: string } | null } };
-    return parsed?.state?.user?.email?.trim().toLowerCase() ?? null;
-  } catch {
-    return null;
-  }
+  return getStoredAuthUser()?.email?.trim().toLowerCase() ?? null;
 }
 
 const DEFAULT_DEMO_PETS: PetProfile[] = [
@@ -215,6 +209,10 @@ export const authService = {
       accessToken: `mock_jwt_${Date.now()}`,
       user,
     };
+  },
+
+  async getMe(): Promise<UserProfile> {
+    return apiRequest<UserProfile>(API_ENDPOINTS.AUTH.ME);
   },
 
   async updateProfile(payload: UpdateProfilePayload, currentUser: UserProfile): Promise<UserProfile> {

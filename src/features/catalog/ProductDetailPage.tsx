@@ -21,6 +21,7 @@ import { buttonVariants } from '@common/components/ui/Button';
 import { EVENT_NAMES, ROUTES } from '@common/constants';
 import { useTrackEvent } from '@common/hooks';
 import type { ProductCartItem } from '@common/types';
+import { getPurchasableStock } from '@common/utils';
 import { catalogService } from '@services/catalog.service';
 import { useAuthStore } from '@stores/auth.store';
 import { useCartStore } from '@stores/cart.store';
@@ -90,7 +91,8 @@ export default function ProductDetailPage() {
   const inCartQty = items
     .filter((i): i is ProductCartItem => i.kind === 'PRODUCT' && i.productId === product.id)
     .reduce((sum, i) => sum + i.quantity, 0);
-  const remainingStock = Math.max(0, product.stock - inCartQty);
+  const purchasableStock = getPurchasableStock(product);
+  const remainingStock = Math.max(0, purchasableStock - inCartQty);
 
   const candidates = (relatedData?.items ?? []).filter((item) => item.id !== product.id);
   const scoredCandidates = [...candidates].sort((a, b) => {
@@ -110,11 +112,11 @@ export default function ProductDetailPage() {
       navigate(`${ROUTES.LOGIN}?redirect=${redirect}`);
       return;
     }
-    if (product.stock <= 0 || remainingStock <= 0) {
+    if (purchasableStock <= 0 || remainingStock <= 0) {
       toast.error(
         inCartQty > 0
-          ? `Bạn đã thêm tối đa ${product.stock} sản phẩm hiện có trong kho vào giỏ hàng.`
-          : 'Sản phẩm hiện đang tạm hết hàng.'
+          ? `Bạn đã thêm tối đa ${purchasableStock} suất khả dụng vào giỏ hàng.`
+          : 'Sản phẩm hiện đang tạm hết hàng hoặc hết suất Flash Sale.'
       );
       return;
     }
@@ -129,7 +131,7 @@ export default function ProductDetailPage() {
         quantity: addedQty,
         isCrossSell: goToBooking,
       },
-      product.stock
+      purchasableStock
     );
     track({
       eventName: goToBooking ? EVENT_NAMES.CLICK_CROSS_SELL : EVENT_NAMES.ADD_TO_CART,
@@ -219,21 +221,21 @@ export default function ProductDetailPage() {
                   +
                 </button>
               </div>
-              <Button variant="cta" size="lg" onClick={() => handleAdd(false)} disabled={product.stock <= 0 || remainingStock <= 0}>
+              <Button variant="cta" size="lg" onClick={() => handleAdd(false)} disabled={purchasableStock <= 0 || remainingStock <= 0}>
                 <ShoppingCart className="w-4 h-4" />
-                {product.stock <= 0
+                {purchasableStock <= 0
                   ? 'Tạm hết hàng'
                   : remainingStock <= 0
-                    ? `Đã đạt tối đa trong giỏ (${product.stock})`
+                    ? `Đã đạt tối đa trong giỏ (${purchasableStock})`
                     : 'Thêm vào giỏ hàng'}
               </Button>
-              <Button variant="secondary" size="lg" onClick={() => handleAdd(true)} disabled={product.stock <= 0 || remainingStock <= 0}>
+              <Button variant="secondary" size="lg" onClick={() => handleAdd(true)} disabled={purchasableStock <= 0 || remainingStock <= 0}>
                 <CalendarCheck className="w-4 h-4" /> Đặt lịch kèm sản phẩm
               </Button>
             </div>
-            {inCartQty > 0 && product.stock > 0 && (
+            {inCartQty > 0 && purchasableStock > 0 && (
               <p className="text-xs text-ink-muted">
-                Giỏ hàng hiện có <strong className="text-ink">{inCartQty}</strong> sản phẩm này (tồn kho khả dụng: {product.stock}).
+                Giỏ hàng hiện có <strong className="text-ink">{inCartQty}</strong> sản phẩm này (số suất khả dụng: {purchasableStock}).
               </p>
             )}
           </div>

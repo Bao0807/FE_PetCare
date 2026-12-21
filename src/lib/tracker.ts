@@ -11,6 +11,7 @@ import type {
   TrackEntityType,
   TrackingEventPayload,
 } from '@common/types';
+import { getStoredAuthUser } from '@common/utils';
 import { API_BASE_URL, USE_MOCK } from './apiClient';
 
 interface TrackInput {
@@ -55,14 +56,7 @@ export function getOrCreateSessionId(): string {
 }
 
 function getCurrentUserId(): string | null {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEYS.AUTH);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as { state?: { user?: { id?: string } | null } };
-    return parsed?.state?.user?.id ?? null;
-  } catch {
-    return null;
-  }
+  return getStoredAuthUser()?.id ?? null;
 }
 
 export function getAttribution(): AttributionContext {

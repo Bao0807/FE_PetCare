@@ -1,7 +1,8 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { STORAGE_KEYS } from '@common/constants';
-import type { BookingCartItem, CartItem, DeliveryMethod, Product, ProductCartItem } from '@common/types';
+import type { BookingCartItem, CartItem, DeliveryMethod, PetService, Product, ProductCartItem } from '@common/types';
+import { getPurchasableStock } from '@common/utils/discount';
 import { slugify } from '@common/utils/slugify';
 
 interface UserCartSnapshot {
@@ -15,7 +16,7 @@ interface UserCartSnapshot {
 const EMPTY_SNAPSHOT: UserCartSnapshot = {
   items: [],
   deliveryMethod: 'PICKUP_AT_BRANCH',
-  pickupBranchId: 'br_q1',
+  pickupBranchId: '',
   voucherCode: null,
   voucherDiscount: 0,
 };
@@ -36,7 +37,7 @@ interface CartState extends UserCartSnapshot {
   addProduct: (item: Omit<ProductCartItem, 'kind' | 'id'>, maxStock?: number) => void;
   addBooking: (item: Omit<BookingCartItem, 'kind' | 'id'>) => void;
   updateProductQuantity: (itemId: string, quantity: number) => void;
-  syncCartWithCatalog: (liveProducts: Product[]) => void;
+  syncCartWithCatalog: (liveProducts: Product[], liveServices?: PetService[]) => void;
   removeItem: (itemId: string) => void;
   setDeliveryMethod: (method: DeliveryMethod) => void;
   setPickupBranchId: (branchId: string) => void;
@@ -149,22 +150,35 @@ export const useCartStore = create<CartState>()(
           });
         }),
 
-      syncCartWithCatalog: (liveProducts) =>
+      syncCartWithCatalog: (liveProducts, liveServices) =>
         set((state) => {
           const productMap = new Map(liveProducts.map((p) => [p.id, p]));
+          const serviceMap = liveServices ? new Map(liveServices.map((s) => [s.id, s])) : null;
           const allocatedByProduct = new Map<string, number>();
           const nextItems: CartItem[] = [];
 
           for (const item of state.items) {
             if (item.kind !== 'PRODUCT') {
-              nextItems.push(item);
+              if (serviceMap) {
+                const liveSrv = serviceMap.get(item.serviceId);
+                if (!liveSrv) continue;
+                nextItems.push({
+                  ...item,
+                  serviceName: liveSrv.name,
+                  imageUrl: liveSrv.imageUrl,
+                  unitPrice: liveSrv.price,
+                });
+              } else {
+                nextItems.push(item);
+              }
               continue;
             }
             const live = productMap.get(item.productId);
-            if (!live || live.stock <= 0) continue;
+            const liveMax = live ? getPurchasableStock(live) : 0;
+            if (!live || liveMax <= 0) continue;
 
             const used = allocatedByProduct.get(item.productId) ?? 0;
-            const remaining = Math.max(0, live.stock - used);
+            const remaining = Math.max(0, liveMax - used);
             if (remaining <= 0) continue;
 
             const clampedQty = Math.min(item.quantity, remaining);

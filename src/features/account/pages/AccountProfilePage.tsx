@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
 import {
+  Bell,
   Eye,
   EyeOff,
   KeyRound,
@@ -76,6 +77,7 @@ export default function AccountProfilePage() {
   const navigate = useNavigate();
 
   const [isEditing, setIsEditing] = useState(false);
+  const [savingPref, setSavingPref] = useState<'vaccine' | 'promo' | null>(null);
   const [passwordModalOpen, setPasswordModalOpen] = useState(false);
   const [revealed, setRevealed] = useState<Record<MaskedFieldKey, boolean>>({
     email: false,
@@ -109,7 +111,39 @@ export default function AccountProfilePage() {
     [newPasswordValue]
   );
 
+  useEffect(() => {
+    if (!user || isEditing) return;
+    profileForm.reset({
+      fullName: user.fullName,
+      phone: user.phone,
+      defaultAddress: user.defaultAddress ?? '',
+    });
+  }, [isEditing, profileForm, user]);
+
   if (!user) return null;
+
+  const handleToggleEmailPref = async (key: 'notifyVaccineEmail' | 'notifyPromoEmail') => {
+    const nextVal = !(user[key] ?? true);
+    setSavingPref(key === 'notifyVaccineEmail' ? 'vaccine' : 'promo');
+    try {
+      const updated = await authService.updateProfile(
+        {
+          fullName: user.fullName,
+          phone: user.phone,
+          defaultAddress: user.defaultAddress ?? '',
+          notifyVaccineEmail: key === 'notifyVaccineEmail' ? nextVal : (user.notifyVaccineEmail ?? true),
+          notifyPromoEmail: key === 'notifyPromoEmail' ? nextVal : (user.notifyPromoEmail ?? true),
+        },
+        user
+      );
+      updateUser(updated);
+      toast.success('Đã cập nhật tùy chọn nhận email thông báo.');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Không thể cập nhật tùy chọn email.');
+    } finally {
+      setSavingPref(null);
+    }
+  };
 
   const toggleField = (field: MaskedFieldKey) => {
     setRevealed((prev) => ({ ...prev, [field]: !prev[field] }));
@@ -320,6 +354,70 @@ export default function AccountProfilePage() {
             </div>
           </form>
         )}
+      </Card>
+
+      {/* Email Notification Preferences Card */}
+      <Card className="space-y-4">
+        <div className="flex items-center gap-2.5 border-b border-surface-border pb-4">
+          <Bell className="w-5 h-5 text-ink" aria-hidden="true" />
+          <h2 className="font-serif text-xl font-semibold text-ink">Tùy chọn Email thông báo</h2>
+        </div>
+
+        <div className="divide-y divide-surface-border">
+          <div className="flex items-center justify-between gap-4 py-3.5">
+            <div className="space-y-0.5">
+              <div className="text-sm font-semibold text-ink">Nhắc lịch tiêm phòng &amp; Spa định kỳ</div>
+              <div className="text-xs text-ink-muted">
+                Tự động gửi email nhắc mũi tiêm nhắc lại và chu kỳ chăm sóc cho thú cưng của bạn.
+              </div>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={user.notifyVaccineEmail ?? true}
+              disabled={savingPref !== null}
+              onClick={() => void handleToggleEmailPref('notifyVaccineEmail')}
+              className={cn(
+                'relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer disabled:opacity-60',
+                (user.notifyVaccineEmail ?? true) ? 'bg-primary' : 'bg-zinc-300'
+              )}
+            >
+              <span
+                className={cn(
+                  'inline-block h-4 w-4 transform rounded-full bg-white transition-transform',
+                  (user.notifyVaccineEmail ?? true) ? 'translate-x-6' : 'translate-x-1'
+                )}
+              />
+            </button>
+          </div>
+
+          <div className="flex items-center justify-between gap-4 py-3.5">
+            <div className="space-y-0.5">
+              <div className="text-sm font-semibold text-ink">Ưu đãi Combo &amp; Tạp chí PetCare</div>
+              <div className="text-xs text-ink-muted">
+                Nhận thông tin mã giảm giá thành viên và bài viết chăm sóc từ bác sĩ thú y.
+              </div>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={user.notifyPromoEmail ?? true}
+              disabled={savingPref !== null}
+              onClick={() => void handleToggleEmailPref('notifyPromoEmail')}
+              className={cn(
+                'relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer disabled:opacity-60',
+                (user.notifyPromoEmail ?? true) ? 'bg-primary' : 'bg-zinc-300'
+              )}
+            >
+              <span
+                className={cn(
+                  'inline-block h-4 w-4 transform rounded-full bg-white transition-transform',
+                  (user.notifyPromoEmail ?? true) ? 'translate-x-6' : 'translate-x-1'
+                )}
+              />
+            </button>
+          </div>
+        </div>
       </Card>
 
       {/* Security & Session Card */}

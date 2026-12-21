@@ -8,6 +8,7 @@ import { Badge, Button, Card, EmptyState, Modal, SeoHead, Skeleton } from '@comm
 import { BOOKING_STATUS_META, ROUTES, type BookingStatus } from '@common/constants';
 import { cn, formatDateVi } from '@common/utils';
 import { orderService } from '@services/order.service';
+import { useAuthStore } from '@stores/auth.store';
 
 type BookingFilter = 'ALL' | 'UPCOMING' | 'COMPLETED' | 'CANCELLED';
 
@@ -27,12 +28,14 @@ interface FlattenedBooking {
 }
 
 export default function AccountBookingsPage() {
+  const user = useAuthStore((s) => s.user);
   const [filter, setFilter] = useState<BookingFilter>('ALL');
   const [selectedQr, setSelectedQr] = useState<FlattenedBooking | null>(null);
 
   const { data: orders = [], isLoading } = useQuery({
-    queryKey: ['my-orders'],
+    queryKey: ['my-orders', user?.id],
     queryFn: () => orderService.getMyOrders(),
+    enabled: Boolean(user),
   });
 
   const allBookings = useMemo<FlattenedBooking[]>(

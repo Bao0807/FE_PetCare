@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Activity, Copy, Link2, RefreshCw, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Badge, Button, Card, Input, SeoHead } from '@common/components';
-import { ROUTES, STORAGE_KEYS } from '@common/constants';
-import type { TrackingEventPayload } from '@common/types';
+import { ROUTES } from '@common/constants';
 import { formatDateTimeVi } from '@common/utils';
+import { adminService } from '@services/admin.service';
 
 const PRESET_CAMPAIGNS = [
   { channel: 'Facebook Ads', query: '?utm_source=facebook&utm_medium=cpc&utm_campaign=combo_spa_thang_12' },
@@ -13,19 +14,32 @@ const PRESET_CAMPAIGNS = [
   { channel: 'Affiliate Cộng tác viên', query: '?ref=PET_MINH99&utm_source=affiliate&utm_medium=referral' },
 ];
 
-function loadLocalEvents(): TrackingEventPayload[] {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEYS.MOCK_EVENTS);
-    return raw ? (JSON.parse(raw) as TrackingEventPayload[]) : [];
-  } catch {
-    return [];
-  }
-}
-
 export default function AdminMarketingPage() {
-  const [events, setEvents] = useState<TrackingEventPayload[]>(loadLocalEvents);
+  const queryClient = useQueryClient();
   const [eventFilter, setEventFilter] = useState('ALL');
   const [utmFilter, setUtmFilter] = useState('ALL');
+
+  const {
+    data: events = [],
+    isLoading: isLoadingEvents,
+    isFetching: isRefreshingEvents,
+    refetch: refetchEvents,
+  } = useQuery({
+    queryKey: ['admin-tracking-events'],
+    queryFn: () => adminService.getTrackingEvents({ limit: 100 }),
+  });
+
+  const clearMutation = useMutation({
+    mutationFn: () => adminService.clearTrackingEvents(),
+    onSuccess: () => {
+      queryClient.setQueryData(['admin-tracking-events'], []);
+      queryClient.invalidateQueries({ queryKey: ['admin-analytics'] });
+      toast.info('Đã xóa nhật ký sự kiện hành vi trên hệ thống.');
+    },
+    onError: (err) => {
+      toast.error(err instanceof Error ? err.message : 'Không thể xóa nhật ký sự kiện.');
+    },
+  });
 
   // Custom UTM builder state
   const [landingPath, setLandingPath] = useState<string>(ROUTES.CAMPAIGN_COMBO);
@@ -72,9 +86,7 @@ export default function AdminMarketingPage() {
   );
 
   const handleClearLogs = () => {
-    localStorage.removeItem(STORAGE_KEYS.MOCK_EVENTS);
-    setEvents([]);
-    toast.info('Đã xóa nhật ký sự kiện cục bộ trên trình duyệt.');
+    clearMutation.mutate();
   };
 
   return (
@@ -190,11 +202,21 @@ export default function AdminMarketingPage() {
                 </option>
               ))}
             </select>
-            <Button variant="secondary" size="sm" onClick={() => setEvents(loadLocalEvents())}>
-              <RefreshCw className="w-3.5 h-3.5" /> Làm mới
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => void refetchEvents()}
+              disabled={isRefreshingEvents}
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${isRefreshingEvents ? 'animate-spin' : ''}`} /> Làm mới
             </Button>
             {events.length > 0 && (
-              <Button variant="ghost" size="sm" onClick={handleClearLogs}>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleClearLogs}
+                disabled={clearMutation.isPending}
+              >
                 <Trash2 className="w-3.5 h-3.5" /> Xóa log
               </Button>
             )}
@@ -202,7 +224,11 @@ export default function AdminMarketingPage() {
         </div>
 
         <div className="overflow-x-auto">
-          {filteredEvents.length === 0 ? (
+          {isLoadingEvents ? (
+            <div className="py-8 text-center text-sm text-ink-muted">
+              Đang tải nhật ký sự kiện từ máy chủ...
+            </div>
+          ) : filteredEvents.length === 0 ? (
             <div className="py-8 text-center text-sm text-ink-muted">
               Chưa có sự kiện nào được ghi nhận. Hãy thao tác duyệt sản phẩm/đặt lịch ngoài cửa hàng để xem log realtime.
             </div>

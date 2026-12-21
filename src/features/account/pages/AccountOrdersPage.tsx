@@ -22,9 +22,10 @@ import {
 } from '@common/components';
 import { ORDER_STATUS_META, ROUTES, type OrderStatus } from '@common/constants';
 import type { OrderRecord, ProductCartItem } from '@common/types';
-import { cn, formatCurrency, formatDateTimeVi, formatDateVi } from '@common/utils';
+import { cn, formatCurrency, formatDateTimeVi, formatDateVi, getPurchasableStock } from '@common/utils';
 import { catalogService } from '@services/catalog.service';
 import { orderService } from '@services/order.service';
+import { useAuthStore } from '@stores/auth.store';
 import { useCartStore } from '@stores/cart.store';
 
 const FILTER_TABS: Array<{ value: OrderStatus | 'ALL'; label: string }> = [
@@ -39,6 +40,7 @@ const FILTER_TABS: Array<{ value: OrderStatus | 'ALL'; label: string }> = [
 export default function AccountOrdersPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const user = useAuthStore((s) => s.user);
   const cartItems = useCartStore((s) => s.items);
   const addProduct = useCartStore((s) => s.addProduct);
 
@@ -48,8 +50,9 @@ export default function AccountOrdersPage() {
   const [cancelTarget, setCancelTarget] = useState<OrderRecord | null>(null);
 
   const { data: orders = [], isLoading } = useQuery({
-    queryKey: ['my-orders'],
+    queryKey: ['my-orders', user?.id],
     queryFn: () => orderService.getMyOrders(),
+    enabled: Boolean(user),
   });
 
   const cancelMutation = useMutation({
@@ -80,14 +83,15 @@ export default function AccountOrdersPage() {
 
       for (const item of order.productItems) {
         const liveProd = liveMap.get(item.productId);
-        if (!liveProd || liveProd.stock <= 0) {
+        const liveMax = liveProd ? getPurchasableStock(liveProd) : 0;
+        if (!liveProd || liveMax <= 0) {
           skipped.push(item.name);
           continue;
         }
         const alreadyInCart = cartItems
           .filter((ci): ci is ProductCartItem => ci.kind === 'PRODUCT' && ci.productId === item.productId)
           .reduce((sum, ci) => sum + ci.quantity, 0);
-        const canAdd = Math.max(0, liveProd.stock - alreadyInCart);
+        const canAdd = Math.max(0, liveMax - alreadyInCart);
         const qtyToAdd = Math.min(item.quantity, canAdd);
         if (qtyToAdd <= 0) {
           skipped.push(liveProd.name);
@@ -102,7 +106,7 @@ export default function AccountOrdersPage() {
             unitPrice: liveProd.price,
             quantity: qtyToAdd,
           },
-          liveProd.stock
+          liveMax
         );
         added += 1;
       }

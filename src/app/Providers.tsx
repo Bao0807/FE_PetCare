@@ -1,8 +1,10 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { HelmetProvider } from 'react-helmet-async';
 import { toast, Toaster } from 'sonner';
 import { performLogoutCleanup } from '@common/utils';
+import { USE_MOCK } from '@lib/apiClient';
+import { authService } from '@services/auth.service';
 import { useAuthStore } from '@stores/auth.store';
 import { useCartStore } from '@stores/cart.store';
 
@@ -19,6 +21,20 @@ const queryClient = new QueryClient({
 export function Providers({ children }: { children: ReactNode }) {
   const userId = useAuthStore((s) => s.user?.id ?? null);
   const accessToken = useAuthStore((s) => s.accessToken);
+  const prevUserIdRef = useRef<string | null>(userId);
+
+  useEffect(() => {
+    if (prevUserIdRef.current && prevUserIdRef.current !== userId) {
+      queryClient.removeQueries({ queryKey: ['my-orders'] });
+      queryClient.removeQueries({ queryKey: ['my-pets'] });
+      queryClient.removeQueries({ queryKey: ['my-notifications'] });
+      queryClient.removeQueries({ queryKey: ['affiliate-summary'] });
+      queryClient.removeQueries({ queryKey: ['admin-orders'] });
+      queryClient.removeQueries({ queryKey: ['admin-analytics'] });
+      queryClient.removeQueries({ queryKey: ['admin-tracking-events'] });
+    }
+    prevUserIdRef.current = userId;
+  }, [userId]);
 
   useEffect(() => {
     const cartState = useCartStore.getState();
@@ -30,6 +46,24 @@ export function Providers({ children }: { children: ReactNode }) {
       cartState.detachUserCart();
     }
   }, [accessToken, userId]);
+
+  useEffect(() => {
+    if (!accessToken || USE_MOCK) return;
+    let cancelled = false;
+    authService
+      .getMe()
+      .then((freshProfile) => {
+        if (!cancelled) {
+          useAuthStore.getState().updateUser(freshProfile);
+        }
+      })
+      .catch(() => {
+        // 401 is handled globally by apiClient petcare:unauthorized event
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [accessToken]);
 
   useEffect(() => {
     const handleUnauthorized = () => {
