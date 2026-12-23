@@ -19,6 +19,28 @@ Quy ước ghi log theo chuẩn [Keep a Changelog](https://keepachangelog.com/en
 
 ---
 
+## [2026-12-23] Upload ảnh trực tiếp lên Cloudflare R2 bằng Presigned PUT URL & R2 Public Domain
+
+### Added
+- **`src/common/utils/imageUrl.ts`**:
+  - Thêm `resolveImageUrl`, `resolveAbsoluteImageUrl`, `isR2ObjectKey` ghép `VITE_R2_PUBLIC_URL` với R2 Object Key trả về từ Backend (`products/...`, `services/...`), đồng thời giữ tương thích ngược 100% với ảnh `/images/*.webp` và URL tuyệt đối.
+- **`src/services/media.service.ts`**:
+  - Gọi `POST /api/admin/media/presign` gửi metadata file (`fileName`, `contentType`, `fileSize`, `folder`), nhận `presignedUrl` + `objectKey`, sau đó upload nhị phân trực tiếp lên Cloudflare R2 qua `XMLHttpRequest` (`PUT`) kèm thanh tiến trình 0%–100%.
+- **`src/features/admin-portal/components/R2ImageUploader.tsx`**:
+  - Component kéo thả / chọn ảnh từ máy tính upload trực tiếp lên Cloudflare R2, xem trước ảnh tức thì, hiển thị badge `R2 Object Key` và giữ lựa chọn ảnh studio có sẵn làm fallback.
+
+### Changed
+- **`.env.example`**, **`.env`**, **`src/vite-env.d.ts`**:
+  - Bổ sung biến môi trường `VITE_R2_PUBLIC_URL` cho Public Domain của Cloudflare R2.
+- **`src/common/constants/apiEndpoints.ts`**, **`src/common/types/catalog.types.ts`**, **`src/common/types/admin.types.ts`**:
+  - Bổ sung `ADMIN.MEDIA_PRESIGN`, `ADMIN.MEDIA_CONFIG` và trường `imageObjectKey` trong `Product`, `PetService`, `ProductUpsertPayload`, `ServiceUpsertPayload`.
+- **`src/features/admin-portal/pages/AdminProductsPage.tsx`**, **`src/features/admin-portal/pages/AdminServicesPage.tsx`**:
+  - Tích hợp `R2ImageUploader`, gửi `imageObjectKey` về Backend để xác minh (`HeadObject`) và lưu Object Key vào database.
+- **Toàn bộ storefront & SEO (`ProductCard`, `ServiceCard`, `ProductDetailPage`, `ServiceDetailPage`, `CartPage`, `BookingPage`, `BranchDetailPage`, `CampaignLandingPage`, `CuratedCommerceSection`, `FeaturedServicesTrack`, `SeoHead`, `JsonLd`)**:
+  - Áp dụng `resolveImageUrl` / `resolveAbsoluteImageUrl` để ghép `VITE_R2_PUBLIC_URL` + Object Key thành Public Image URL khi hiển thị ảnh và xuất thẻ `og:image` / Schema.org JSON-LD.
+
+---
+
 ## [2026-12-21] Đồng bộ giá Combo, API Đánh giá/Bản tin, Hồ sơ/Thông báo/Giỏ hàng, Bản đồ & Dọn dẹp
 
 ### Added

@@ -8,8 +8,9 @@ import { toast } from 'sonner';
 import { z } from 'zod';
 import { Badge, Button, Card, Input, Modal, SeoHead, Skeleton } from '@common/components';
 import type { PetType, Product, ProductCategory, ProductUpsertPayload } from '@common/types';
-import { cn, formatCurrency } from '@common/utils';
+import { cn, formatCurrency, isR2ObjectKey, resolveImageUrl } from '@common/utils';
 import { adminService } from '@services/admin.service';
+import { R2ImageUploader } from '../components/R2ImageUploader';
 
 const PRODUCT_CATEGORIES: Array<{ value: ProductCategory; label: string }> = [
   { value: 'FOOD', label: 'Thức ăn' },
@@ -94,6 +95,7 @@ export default function AdminProductsPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Product | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Product | null>(null);
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
 
   useEffect(() => {
     const paramStock = searchParams.get('stock') as StockFilter | null;
@@ -193,7 +195,7 @@ export default function AdminProductsPage() {
       price: product.price,
       originalPrice: product.originalPrice ?? 0,
       stock: product.stock,
-      imageUrl: product.imageUrl,
+      imageUrl: product.imageObjectKey || product.imageUrl,
       shortDescription: product.shortDescription,
       description: product.description,
       isFlashSale: Boolean(product.isFlashSale),
@@ -204,8 +206,11 @@ export default function AdminProductsPage() {
 
   const onSubmit = async (values: ProductFormValues) => {
     try {
+      const normalizedImage = values.imageUrl.trim();
       const payload: ProductUpsertPayload = {
         ...values,
+        imageUrl: normalizedImage,
+        imageObjectKey: isR2ObjectKey(normalizedImage) ? normalizedImage : null,
         originalPrice: values.originalPrice && values.originalPrice > values.price ? values.originalPrice : undefined,
       };
       if (editing) {
@@ -349,7 +354,7 @@ export default function AdminProductsPage() {
                     <td className="py-3 pl-5 pr-3">
                       <div className="flex items-center gap-3 min-w-[240px]">
                         <img
-                          src={p.imageUrl}
+                          src={resolveImageUrl(p.imageObjectKey || p.imageUrl)}
                           alt={p.name}
                           width={44}
                           height={44}
@@ -498,26 +503,14 @@ export default function AdminProductsPage() {
             />
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2 items-end">
-            <div className="space-y-1.5">
-              <label className="block text-sm font-medium text-ink">Chọn nhanh ảnh studio có sẵn</label>
-              <select
-                value={PRESET_PRODUCT_IMAGES.some((i) => i.url === currentImgUrl) ? currentImgUrl : ''}
-                onChange={(e) => {
-                  if (e.target.value) setValue('imageUrl', e.target.value, { shouldValidate: true });
-                }}
-                className="h-11 w-full rounded-xl border border-surface-strong bg-white px-3 text-sm text-ink focus:border-ink focus:outline-none"
-              >
-                <option value="">-- Hoặc nhập URL bên cạnh --</option>
-                {PRESET_PRODUCT_IMAGES.map((img) => (
-                  <option key={img.url} value={img.url}>
-                    {img.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <Input label="Đường dẫn ảnh *" {...register('imageUrl')} error={errors.imageUrl?.message} />
-          </div>
+          <R2ImageUploader
+            folder="products"
+            value={currentImgUrl ?? ''}
+            onChange={(nextVal) => setValue('imageUrl', nextVal, { shouldValidate: true })}
+            presets={PRESET_PRODUCT_IMAGES}
+            error={errors.imageUrl?.message}
+            onUploadingChange={setIsUploadingImage}
+          />
 
           <Input label="Mô tả ngắn *" {...register('shortDescription')} error={errors.shortDescription?.message} />
           <div className="space-y-1.5">
@@ -551,10 +544,10 @@ export default function AdminProductsPage() {
           </div>
 
           <div className="flex justify-end gap-2 border-t border-surface-border pt-4">
-            <Button variant="secondary" onClick={() => setModalOpen(false)}>
+            <Button variant="secondary" onClick={() => setModalOpen(false)} disabled={isUploadingImage}>
               Hủy
             </Button>
-            <Button type="submit" variant="cta" isLoading={isSubmitting}>
+            <Button type="submit" variant="cta" isLoading={isSubmitting} disabled={isUploadingImage}>
               {editing ? 'Lưu thay đổi' : 'Thêm sản phẩm'}
             </Button>
           </div>

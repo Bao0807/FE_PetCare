@@ -4,7 +4,7 @@ import { toast } from 'sonner';
 import { EVENT_NAMES, ROUTES, routeHelpers } from '@common/constants';
 import { useTrackEvent } from '@common/hooks';
 import type { Product, ProductCartItem } from '@common/types';
-import { getPurchasableStock } from '@common/utils';
+import { getPurchasableStock, resolveImageUrl } from '@common/utils';
 import { useCartStore } from '@stores/cart.store';
 import { useAuthStore } from '@stores/auth.store';
 import { Badge } from '../ui/Badge';
@@ -51,7 +51,7 @@ export function ProductCard({ product, isCrossSell = false }: ProductCardProps) 
         productId: product.id,
         slug: product.slug,
         name: product.name,
-        imageUrl: product.imageUrl,
+        imageUrl: product.imageObjectKey || product.imageUrl,
         unitPrice: product.price,
         quantity: 1,
         isCrossSell,
@@ -83,7 +83,7 @@ export function ProductCard({ product, isCrossSell = false }: ProductCardProps) 
         className="relative block aspect-[4/3] overflow-hidden bg-surface-subtle cursor-pointer"
       >
         <img
-          src={product.imageUrl}
+          src={resolveImageUrl(product.imageObjectKey || product.imageUrl)}
           alt={product.name}
           width={400}
           height={300}

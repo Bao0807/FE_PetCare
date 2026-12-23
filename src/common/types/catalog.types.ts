@@ -25,6 +25,7 @@ export interface Product {
   originalPrice?: number;
   stock: number;
   imageUrl: string;
+  imageObjectKey?: string | null;
   ratingAvg: number;
   reviewCount: number;
   isFlashSale?: boolean;
@@ -45,6 +46,7 @@ export interface PetService {
   price: number;
   originalPrice?: number;
   imageUrl: string;
+  imageObjectKey?: string | null;
   ratingAvg: number;
   reviewCount: number;
   reminderCycleDays?: number | null;

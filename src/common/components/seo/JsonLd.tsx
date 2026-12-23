@@ -1,10 +1,11 @@
 import { Helmet } from 'react-helmet-async';
 import type { Branch, PetService, Product } from '@common/types';
+import { resolveAbsoluteImageUrl } from '@common/utils';
 
 const SITE_URL = (import.meta.env.VITE_SITE_URL || 'https://fe-pet-care.vercel.app').replace(/\/$/, '');
 
 function toAbsoluteUrl(url: string): string {
-  return url.startsWith('http') ? url : `${SITE_URL}${url}`;
+  return resolveAbsoluteImageUrl(url, SITE_URL);
 }
 
 export function JsonLd({ data }: { data: Record<string, unknown> }) {
@@ -20,7 +21,7 @@ export function buildProductJsonLd(product: Product) {
     '@context': 'https://schema.org',
     '@type': 'Product',
     name: product.name,
-    image: toAbsoluteUrl(product.imageUrl),
+    image: toAbsoluteUrl(product.imageObjectKey || product.imageUrl),
     description: product.shortDescription,
     sku: product.sku,
     brand: { '@type': 'Brand', name: product.brand },

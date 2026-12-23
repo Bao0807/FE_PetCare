@@ -6,7 +6,7 @@ import { Link } from 'react-router-dom';
 import { Badge, Container, Skeleton } from '@common/components';
 import { ROUTES, routeHelpers } from '@common/constants';
 import type { PetService } from '@common/types';
-import { cn, formatCurrency } from '@common/utils';
+import { cn, formatCurrency, resolveImageUrl } from '@common/utils';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -129,7 +129,7 @@ export function FeaturedServicesTrack({ services, isLoading }: FeaturedServicesT
                     className="relative block aspect-[16/10] overflow-hidden bg-surface-subtle cursor-pointer"
                   >
                     <img
-                      src={service.imageUrl}
+                      src={resolveImageUrl(service.imageObjectKey || service.imageUrl, '/images/srv-grooming-korean.webp')}
                       alt={service.name}
                       width={640}
                       height={400}

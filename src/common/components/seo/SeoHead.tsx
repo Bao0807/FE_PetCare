@@ -1,4 +1,5 @@
 import { Helmet } from 'react-helmet-async';
+import { resolveAbsoluteImageUrl } from '@common/utils';
 
 const SITE_URL = (import.meta.env.VITE_SITE_URL || 'https://fe-pet-care.vercel.app').replace(/\/$/, '');
 const SITE_NAME = 'PetCare O2O';
@@ -22,7 +23,7 @@ export function SeoHead({
 }: SeoHeadProps) {
   const fullTitle = title.includes(SITE_NAME) ? title : `${title} | ${SITE_NAME}`;
   const canonicalUrl = canonicalPath ? `${SITE_URL}${canonicalPath}` : undefined;
-  const resolvedOgImage = ogImage.startsWith('http') ? ogImage : `${SITE_URL}${ogImage}`;
+  const resolvedOgImage = resolveAbsoluteImageUrl(ogImage, SITE_URL);
 
   return (
     <Helmet>

@@ -2,6 +2,7 @@ import { CalendarCheck, Clock } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ROUTES, routeHelpers } from '@common/constants';
 import type { PetService } from '@common/types';
+import { resolveImageUrl } from '@common/utils';
 import { Badge } from '../ui/Badge';
 import { buttonVariants } from '../ui/Button';
 import { Card } from '../ui/Card';
@@ -23,7 +24,7 @@ export function ServiceCard({ service, branchId }: { service: PetService; branch
         className="relative block aspect-[16/10] overflow-hidden bg-surface-subtle cursor-pointer"
       >
         <img
-          src={service.imageUrl}
+          src={resolveImageUrl(service.imageObjectKey || service.imageUrl, '/images/srv-grooming-korean.webp')}
           alt={service.name}
           width={480}
           height={300}

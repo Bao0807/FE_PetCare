@@ -19,6 +19,7 @@ import {
 import { buttonVariants } from '@common/components/ui/Button';
 import { EVENT_NAMES, ROUTES } from '@common/constants';
 import { useTrackEvent } from '@common/hooks';
+import { resolveImageUrl } from '@common/utils';
 import { catalogService } from '@services/catalog.service';
 import { ReviewsSection } from './components/ReviewsSection';
 
@@ -74,7 +75,7 @@ export default function ServiceDetailPage() {
         title={service.name}
         description={service.shortDescription}
         canonicalPath={`/dich-vu/${service.slug}`}
-        ogImage={service.imageUrl}
+        ogImage={service.imageObjectKey || service.imageUrl}
       />
       <JsonLd data={buildServiceJsonLd(service)} />
       <Container className="py-8 space-y-12">
@@ -82,7 +83,7 @@ export default function ServiceDetailPage() {
         <Card className="grid gap-8 lg:grid-cols-12">
           <div className="lg:col-span-5">
             <img
-              src={service.imageUrl}
+              src={resolveImageUrl(service.imageObjectKey || service.imageUrl, '/images/srv-grooming-korean.webp')}
               alt={service.name}
               width={640}
               height={420}

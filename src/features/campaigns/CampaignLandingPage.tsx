@@ -12,6 +12,7 @@ import {
 } from '@common/components';
 import { buttonVariants } from '@common/components/ui/Button';
 import { ROUTES } from '@common/constants';
+import { resolveImageUrl } from '@common/utils';
 import { catalogService } from '@services/catalog.service';
 
 export default function CampaignLandingPage() {
@@ -73,7 +74,7 @@ export default function CampaignLandingPage() {
             <Card key={combo.id} className="flex flex-col sm:flex-row gap-5 items-center">
               <div className="relative h-40 w-full sm:w-48 overflow-hidden rounded-xl bg-surface-subtle shrink-0">
                 <img
-                  src={combo.imageUrl}
+                  src={resolveImageUrl(combo.imageUrl, '/images/shop-combo.webp')}
                   alt={combo.name}
                   width={200}
                   height={160}

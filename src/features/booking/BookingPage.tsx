@@ -12,7 +12,7 @@ import {
   SeoHead,
 } from '@common/components';
 import { ROUTES } from '@common/constants';
-import { cn, computeComboProductSavings, formatCurrency, formatDateVi, getNextDays } from '@common/utils';
+import { cn, computeComboProductSavings, formatCurrency, formatDateVi, getNextDays, resolveImageUrl } from '@common/utils';
 import { TimeSlotGrid } from './components/TimeSlotGrid';
 import { useBookingFlow } from './hooks/useBookingFlow';
 
@@ -287,7 +287,7 @@ export default function BookingPage() {
                         )}
                       >
                         <img
-                          src={p.imageUrl}
+                          src={resolveImageUrl(p.imageObjectKey || p.imageUrl)}
                           alt={p.name}
                           width={44}
                           height={44}

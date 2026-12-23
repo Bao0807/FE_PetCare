@@ -34,6 +34,7 @@ export interface ProductUpsertPayload {
   originalPrice?: number;
   stock: number;
   imageUrl: string;
+  imageObjectKey?: string | null;
   shortDescription: string;
   description: string;
   isFlashSale: boolean;
@@ -48,6 +49,7 @@ export interface ServiceUpsertPayload {
   price: number;
   originalPrice?: number;
   imageUrl: string;
+  imageObjectKey?: string | null;
   shortDescription: string;
   description: string;
   reminderCycleDays?: number | null;

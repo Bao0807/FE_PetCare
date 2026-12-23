@@ -22,6 +22,7 @@ import {
   formatDateVi,
   FREE_SHIPPING_THRESHOLD,
   getPurchasableStock,
+  resolveImageUrl,
 } from '@common/utils';
 import { branchService } from '@services/branch.service';
 import { catalogService } from '@services/catalog.service';
@@ -327,7 +328,7 @@ export default function CartPage() {
                   return (
                     <div key={item.id} className="flex items-center justify-between gap-4 border-t border-surface-border pt-4">
                       <div className="flex items-center gap-3 min-w-0">
-                        <img src={item.imageUrl} alt={item.name} width={64} height={64} className="h-16 w-16 rounded-xl border border-surface-border object-cover bg-surface-subtle shrink-0" />
+                        <img src={resolveImageUrl(item.imageUrl)} alt={item.name} width={64} height={64} className="h-16 w-16 rounded-xl border border-surface-border object-cover bg-surface-subtle shrink-0" />
                         <div className="min-w-0">
                           <div className="truncate font-heading text-sm font-semibold text-ink">{item.name}</div>
                           <div className="flex flex-wrap items-baseline gap-2">

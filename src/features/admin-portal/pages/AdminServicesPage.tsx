@@ -7,10 +7,19 @@ import { toast } from 'sonner';
 import { z } from 'zod';
 import { Badge, Button, Card, Input, Modal, SeoHead, Skeleton } from '@common/components';
 import type { PetService, PetType, ServiceCategory, ServiceUpsertPayload } from '@common/types';
-import { formatCurrency } from '@common/utils';
+import { formatCurrency, isR2ObjectKey, resolveImageUrl } from '@common/utils';
 import { adminService } from '@services/admin.service';
 import { branchService } from '@services/branch.service';
 import { catalogService } from '@services/catalog.service';
+import { R2ImageUploader } from '../components/R2ImageUploader';
+
+const PRESET_SERVICE_IMAGES = [
+  { label: 'Cắt tỉa kiểu Hàn Quốc', url: '/images/srv-grooming-korean.webp' },
+  { label: 'Spa Tắm & Vệ sinh', url: '/images/banner-spa-hero.webp' },
+  { label: 'Chăm sóc thú cưng nhỏ', url: '/images/srv-puppy-care.webp' },
+  { label: 'Khám & Tiêm phòng', url: '/images/journal-editorial.webp' },
+  { label: 'Combo Spa & Phụ kiện', url: '/images/banner-combo-hero.webp' },
+];
 
 const SERVICE_CATEGORIES: Array<{ value: ServiceCategory; label: string }> = [
   { value: 'SPA', label: 'Spa & Tắm' },
@@ -74,6 +83,7 @@ export default function AdminServicesPage() {
   const [editing, setEditing] = useState<PetService | null>(null);
   const [selectedBranchIds, setSelectedBranchIds] = useState<string[]>([]);
   const [deleteTarget, setDeleteTarget] = useState<PetService | null>(null);
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
 
   const { data: services = [], isLoading } = useQuery({
     queryKey: ['services'],
@@ -89,10 +99,14 @@ export default function AdminServicesPage() {
     register,
     handleSubmit,
     reset,
+    watch,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<ServiceFormValues>({
     resolver: zodResolver(serviceSchema),
   });
+
+  const currentImgUrl = watch('imageUrl');
 
   const invalidateAll = async () => {
     await Promise.all([
@@ -144,7 +158,7 @@ export default function AdminServicesPage() {
       durationMinutes: srv.durationMinutes,
       price: srv.price,
       originalPrice: srv.originalPrice ?? 0,
-      imageUrl: srv.imageUrl,
+      imageUrl: srv.imageObjectKey || srv.imageUrl,
       shortDescription: srv.shortDescription,
       description: srv.description,
       reminderCycleDays: srv.reminderCycleDays ?? null,
@@ -164,8 +178,11 @@ export default function AdminServicesPage() {
       return;
     }
     try {
+      const normalizedImage = values.imageUrl.trim();
       const payload: ServiceUpsertPayload = {
         ...values,
+        imageUrl: normalizedImage,
+        imageObjectKey: isR2ObjectKey(normalizedImage) ? normalizedImage : null,
         originalPrice: values.originalPrice && values.originalPrice > values.price ? values.originalPrice : undefined,
         reminderCycleDays: values.reminderCycleDays ? values.reminderCycleDays : 0,
         branchIds: selectedBranchIds,
@@ -240,7 +257,7 @@ export default function AdminServicesPage() {
               <Card key={srv.id} className="flex flex-col justify-between gap-4">
                 <div className="flex gap-4">
                   <img
-                    src={srv.imageUrl}
+                    src={resolveImageUrl(srv.imageObjectKey || srv.imageUrl, '/images/srv-grooming-korean.webp')}
                     alt={srv.name}
                     width={96}
                     height={80}
@@ -362,16 +379,22 @@ export default function AdminServicesPage() {
             />
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Input label="Đường dẫn ảnh *" {...register('imageUrl')} error={errors.imageUrl?.message} />
-            <Input
-              label="Chu kỳ nhắc lịch tự động (ngày)"
-              type="number"
-              helperText="VD: 30 (Spa), 180 (Khám), 365 (Vaccine). Để trống nếu không nhắc."
-              {...register('reminderCycleDays')}
-              error={errors.reminderCycleDays?.message}
-            />
-          </div>
+          <R2ImageUploader
+            folder="services"
+            value={currentImgUrl ?? ''}
+            onChange={(nextVal) => setValue('imageUrl', nextVal, { shouldValidate: true })}
+            presets={PRESET_SERVICE_IMAGES}
+            error={errors.imageUrl?.message}
+            onUploadingChange={setIsUploadingImage}
+          />
+
+          <Input
+            label="Chu kỳ nhắc lịch tự động (ngày)"
+            type="number"
+            helperText="VD: 30 (Spa), 180 (Khám), 365 (Vaccine). Để trống nếu không nhắc."
+            {...register('reminderCycleDays')}
+            error={errors.reminderCycleDays?.message}
+          />
           <Input label="Mô tả ngắn *" {...register('shortDescription')} error={errors.shortDescription?.message} />
           <div className="space-y-1.5">
             <label className="block text-sm font-medium text-ink">Mô tả chi tiết *</label>
@@ -409,10 +432,10 @@ export default function AdminServicesPage() {
           </div>
 
           <div className="flex justify-end gap-2 border-t border-surface-border pt-4">
-            <Button variant="secondary" onClick={() => setModalOpen(false)}>
+            <Button variant="secondary" onClick={() => setModalOpen(false)} disabled={isUploadingImage}>
               Hủy
             </Button>
-            <Button type="submit" variant="cta" isLoading={isSubmitting}>
+            <Button type="submit" variant="cta" isLoading={isSubmitting} disabled={isUploadingImage}>
               {editing ? 'Lưu dịch vụ' : 'Tạo dịch vụ'}
             </Button>
           </div>

@@ -12,6 +12,7 @@ import {
 import { buttonVariants } from '@common/components/ui/Button';
 import { ROUTES } from '@common/constants';
 import type { ComboPackage, Product } from '@common/types';
+import { resolveImageUrl } from '@common/utils';
 
 interface CuratedCommerceSectionProps {
   products: Product[];
@@ -86,7 +87,7 @@ export function CuratedCommerceSection({
               <Card key={combo.id} className="group flex flex-col sm:flex-row gap-5 items-center">
                 <div className="relative h-40 w-full sm:w-48 overflow-hidden rounded-xl bg-surface-subtle shrink-0">
                   <img
-                    src={combo.imageUrl}
+                    src={resolveImageUrl(combo.imageUrl, '/images/shop-combo.webp')}
                     alt={combo.name}
                     width={200}
                     height={160}

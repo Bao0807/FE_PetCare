@@ -21,7 +21,7 @@ import { buttonVariants } from '@common/components/ui/Button';
 import { EVENT_NAMES, ROUTES } from '@common/constants';
 import { useTrackEvent } from '@common/hooks';
 import type { ProductCartItem } from '@common/types';
-import { getPurchasableStock } from '@common/utils';
+import { getPurchasableStock, resolveImageUrl } from '@common/utils';
 import { catalogService } from '@services/catalog.service';
 import { useAuthStore } from '@stores/auth.store';
 import { useCartStore } from '@stores/cart.store';
@@ -126,7 +126,7 @@ export default function ProductDetailPage() {
         productId: product.id,
         slug: product.slug,
         name: product.name,
-        imageUrl: product.imageUrl,
+        imageUrl: product.imageObjectKey || product.imageUrl,
         unitPrice: product.price,
         quantity: addedQty,
         isCrossSell: goToBooking,
@@ -159,7 +159,7 @@ export default function ProductDetailPage() {
         title={product.name}
         description={product.shortDescription}
         canonicalPath={`/san-pham/${product.slug}`}
-        ogImage={product.imageUrl}
+        ogImage={product.imageObjectKey || product.imageUrl}
         ogType="product"
       />
       <JsonLd data={buildProductJsonLd(product)} />
@@ -173,7 +173,7 @@ export default function ProductDetailPage() {
         <Card className="grid gap-8 lg:grid-cols-12">
           <div className="lg:col-span-5">
             <img
-              src={product.imageUrl}
+              src={resolveImageUrl(product.imageObjectKey || product.imageUrl)}
               alt={product.name}
               width={640}
               height={480}

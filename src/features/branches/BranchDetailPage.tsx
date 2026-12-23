@@ -16,7 +16,7 @@ import {
 } from '@common/components';
 import { buttonVariants } from '@common/components/ui/Button';
 import { ROUTES, routeHelpers } from '@common/constants';
-import { buildGoogleMapsDirectionsUrl, buildGoogleMapsEmbedUrl } from '@common/utils';
+import { buildGoogleMapsDirectionsUrl, buildGoogleMapsEmbedUrl, resolveImageUrl } from '@common/utils';
 import { branchService } from '@services/branch.service';
 import { catalogService } from '@services/catalog.service';
 
@@ -70,7 +70,7 @@ export default function BranchDetailPage() {
         <Card className="grid gap-6 lg:grid-cols-12">
           <div className="lg:col-span-5">
             <img
-              src={branch.imageUrl}
+              src={resolveImageUrl(branch.imageUrl, '/images/banner-spa-hero.webp')}
               alt={branch.name}
               width={640}
               height={400}
