@@ -8,7 +8,7 @@ import { toast } from 'sonner';
 import { z } from 'zod';
 import { Badge, Button, Card, Input, Modal, SeoHead, Skeleton } from '@common/components';
 import type { PetType, Product, ProductCategory, ProductUpsertPayload } from '@common/types';
-import { cn, formatCurrency, isR2ObjectKey, resolveImageUrl } from '@common/utils';
+import { cn, formatCurrency, isR2ObjectKey, matchesVietnameseQuery, resolveImageUrl } from '@common/utils';
 import { adminService } from '@services/admin.service';
 import { R2ImageUploader } from '../components/R2ImageUploader';
 
@@ -246,11 +246,7 @@ export default function AdminProductsPage() {
       if (stockFilter === 'FLASH' && !p.isFlashSale) return false;
       if (
         q &&
-        !(
-          p.name.toLowerCase().includes(q) ||
-          p.sku.toLowerCase().includes(q) ||
-          p.brand.toLowerCase().includes(q)
-        )
+        !matchesVietnameseQuery(`${p.name} ${p.sku} ${p.brand}`, q)
       ) {
         return false;
       }

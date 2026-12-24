@@ -2,7 +2,7 @@ import { CalendarCheck, Clock } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ROUTES, routeHelpers } from '@common/constants';
 import type { PetService } from '@common/types';
-import { resolveImageUrl } from '@common/utils';
+import { formatServiceDuration, resolveImageUrl } from '@common/utils';
 import { Badge } from '../ui/Badge';
 import { buttonVariants } from '../ui/Button';
 import { Card } from '../ui/Card';
@@ -36,7 +36,7 @@ export function ServiceCard({ service, branchId }: { service: PetService; branch
           className="absolute left-3 top-3 rounded-full bg-white/95 backdrop-blur-sm shadow-sm text-ink"
         >
           <Clock className="w-3 h-3 text-ink-muted" aria-hidden="true" />
-          {service.durationMinutes} phút
+          {formatServiceDuration(service.durationMinutes, service.category, true)}
         </Badge>
       </Link>
       <div className="flex flex-1 flex-col gap-2.5 p-5">

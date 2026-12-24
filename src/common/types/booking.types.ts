@@ -23,6 +23,8 @@ export interface TimeSlot {
   bookedCount: number;
   available: boolean;
   isPast?: boolean;
+  exceedsClosingTime?: boolean;
+  estimatedEndTime?: string | null;
 }
 
 export interface PetBookingInfo {

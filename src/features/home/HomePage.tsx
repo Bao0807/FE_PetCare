@@ -1,8 +1,9 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SeoHead } from '@common/components';
 import { ROUTES } from '@common/constants';
+import { getNextFlashSaleDeadlineIso } from '@common/utils';
 import { catalogService } from '@services/catalog.service';
 import { BehindTheScenesSection } from './components/BehindTheScenesSection';
 import { BrandManifesto } from './components/BrandManifesto';
@@ -14,9 +15,8 @@ import { FinalEditorialCta } from './components/FinalEditorialCta';
 import { JournalPreviewSection } from './components/JournalPreviewSection';
 import { StoryChapters } from './components/StoryChapters';
 
-const FLASH_SALE_END = new Date(Date.now() + 6 * 3600 * 1000).toISOString();
-
 export default function HomePage() {
+  const [flashSaleEndIso] = useState(() => getNextFlashSaleDeadlineIso());
   const { data: flashProductsData, isLoading: loadingFlashProducts } = useQuery({
     queryKey: ['home-products', { flashSale: true }],
     queryFn: () => catalogService.getProducts({ isFlashSale: true, page: 1, pageSize: 4 }),
@@ -70,7 +70,7 @@ export default function HomePage() {
         products={products}
         loadingProducts={loadingProducts}
         combos={combos}
-        flashSaleEndIso={FLASH_SALE_END}
+        flashSaleEndIso={flashSaleEndIso}
       />
       <JournalPreviewSection />
       <EditorialTestimonials />

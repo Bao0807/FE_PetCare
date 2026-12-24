@@ -1,6 +1,7 @@
 export const STORAGE_KEYS = {
   AUTH: 'petcare_auth_v1',
   CART: 'petcare_cart_v1',
+  BOOKING_DRAFT: 'petcare_booking_draft_v1',
   ATTRIBUTION: 'petcare_attribution_v1',
   SESSION_ID: 'petcare_session_id_v1',
   PURCHASED_ORDERS: 'petcare_tracked_orders_v1',

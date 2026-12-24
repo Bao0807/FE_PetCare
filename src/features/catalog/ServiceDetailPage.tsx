@@ -19,7 +19,7 @@ import {
 import { buttonVariants } from '@common/components/ui/Button';
 import { EVENT_NAMES, ROUTES } from '@common/constants';
 import { useTrackEvent } from '@common/hooks';
-import { resolveImageUrl } from '@common/utils';
+import { formatServiceDuration, resolveImageUrl } from '@common/utils';
 import { catalogService } from '@services/catalog.service';
 import { ReviewsSection } from './components/ReviewsSection';
 
@@ -93,7 +93,7 @@ export default function ServiceDetailPage() {
           <div className="space-y-4 lg:col-span-7">
             <Badge variant="neutral" className="rounded-full px-3 py-1 text-ink">
               <Clock className="w-3.5 h-3.5 text-ink-muted" aria-hidden="true" />
-              Thời lượng dự kiến: {service.durationMinutes} phút
+              Thời lượng dự kiến: {formatServiceDuration(service.durationMinutes, service.category)}
             </Badge>
             <h1 className="font-serif text-2xl sm:text-4xl font-semibold tracking-tight leading-tight text-ink">{service.name}</h1>
             <RatingStars rating={service.ratingAvg} count={service.reviewCount} />

@@ -19,6 +19,32 @@ Quy ước ghi log theo chuẩn [Keep a Changelog](https://keepachangelog.com/en
 
 ---
 
+## [2026-12-24] Khắc phục toàn bộ 9 lỗi từ Báo cáo kiểm thử (PC-01 → PC-09)
+
+### Added
+- **`src/common/utils/vietnameseSearch.ts`**:
+  - Tiện ích tìm kiếm tiếng Việt không dấu (`normalizeVietnameseText`, `matchesVietnameseQuery`, hỗ trợ `đ/Đ → d`) dùng cho bộ lọc sản phẩm ở chế độ mock và trang quản trị kho.
+
+### Changed
+- **`src/common/utils/formatDate.ts`**, **`src/common/constants/storageKeys.ts`**, **`src/common/types/booking.types.ts`**:
+  - Thêm helper định dạng thời lượng dịch vụ (`formatServiceDuration`, `isOvernightService`, `parseBranchClosingTime`, `addMinutesToTime`, `slotFitsBeforeClosing`), mốc kết thúc Flash Sale cố định theo khung 6 giờ giờ VN (`getNextFlashSaleDeadlineIso`), và key `STORAGE_KEYS.BOOKING_DRAFT`.
+- **`src/features/booking/hooks/useBookingFlow.ts`**, **`src/features/booking/BookingPage.tsx`**, **`src/features/booking/components/TimeSlotGrid.tsx`**:
+  - **PC-01:** Phân tách rõ **khung giờ tiếp nhận (check-in)** với **thời lượng dịch vụ dự kiến** (hiển thị `24 giờ / đêm (1 ngày)` cho Khách sạn và giờ dự kiến hoàn tất cho dịch vụ Spa/Thú y); tự khóa các khung giờ không đủ thời lượng trước giờ đóng cửa chi nhánh.
+  - **PC-02:** Lưu bản nháp đặt lịch vào `sessionStorage` để tự khôi phục ngày, khung giờ, dịch vụ, tên thú cưng và ghi chú khi quay lại từ màn hình đăng nhập; hiển thị thông báo rõ cho phiên khách.
+  - **PC-03:** Tự đồng bộ loài thú cưng (`CAT`/`DOG`) theo dịch vụ chuyên biệt khi người dùng chưa chỉnh tay hoặc chưa chọn hồ sơ thú cưng.
+  - **PC-04:** Hiển thị toast cảnh báo + banner nêu rõ việc đổi dịch vụ đã bỏ ưu đãi Combo (chuyển sang giảm 10% mua kèm) kèm tạm tính mới và nút **Khôi phục gói Combo**.
+  - **PC-09:** Bổ sung `aria-pressed`, `role="group"` và `aria-label` mô tả đầy đủ cho nút chọn ngày, khung giờ và thú cưng đã lưu.
+- **`src/features/home/HomePage.tsx`**:
+  - **PC-05:** Đếm ngược Flash Sale theo mốc cố định khung 6 giờ giờ VN (`getNextFlashSaleDeadlineIso`) thay vì reset về `05:59:59` sau mỗi lần tải lại trang.
+- **`src/features/catalog/components/ReviewsSection.tsx`**:
+  - **PC-07:** Ghi rõ sự khác biệt giữa điểm & lượt đánh giá tổng hợp tại hệ thống chi nhánh với số bình luận công khai trực tuyến để tránh mâu thuẫn khi chưa có bình luận online.
+- **`src/common/constants/journal.ts`**:
+  - **PC-08:** Thay liên kết 404 bằng bài viết dinh dưỡng đang hoạt động của Royal Canin Việt Nam (`https://www.royalcanin.com/vn/tailored-nutrition`).
+- **`src/common/components/shared/ServiceCard.tsx`**, **`src/features/catalog/ServiceDetailPage.tsx`**, **`src/features/home/components/FeaturedServicesTrack.tsx`**:
+  - Hiển thị đồng nhất thời lượng dịch vụ lưu trú `24 giờ / đêm` thay vì `1440 phút`.
+
+---
+
 ## [2026-12-23] Upload ảnh trực tiếp lên Cloudflare R2 bằng Presigned PUT URL & R2 Public Domain
 
 ### Added

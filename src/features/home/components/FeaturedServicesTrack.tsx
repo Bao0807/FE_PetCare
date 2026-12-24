@@ -6,7 +6,7 @@ import { Link } from 'react-router-dom';
 import { Badge, Container, Skeleton } from '@common/components';
 import { ROUTES, routeHelpers } from '@common/constants';
 import type { PetService } from '@common/types';
-import { cn, formatCurrency, resolveImageUrl } from '@common/utils';
+import { cn, formatCurrency, formatServiceDuration, resolveImageUrl } from '@common/utils';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -141,7 +141,7 @@ export function FeaturedServicesTrack({ services, isLoading }: FeaturedServicesT
                       className="absolute left-3.5 top-3.5 rounded-full bg-white/95 backdrop-blur-sm shadow-sm text-ink"
                     >
                       <Clock className="w-3 h-3 text-ink-muted" aria-hidden="true" />
-                      {service.durationMinutes} phút
+                      {formatServiceDuration(service.durationMinutes, service.category, true)}
                     </Badge>
                   </Link>
 

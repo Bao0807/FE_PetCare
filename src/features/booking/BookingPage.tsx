@@ -1,6 +1,17 @@
 import { useMemo } from 'react';
-import { CalendarCheck, Check, Gift, MapPin, PawPrint, Plus } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import {
+  AlertTriangle,
+  CalendarCheck,
+  Check,
+  Clock,
+  Gift,
+  Info,
+  MapPin,
+  PawPrint,
+  Plus,
+  RotateCcw,
+} from 'lucide-react';
+import { Link, useLocation } from 'react-router-dom';
 import {
   Badge,
   Breadcrumb,
@@ -12,14 +23,41 @@ import {
   SeoHead,
 } from '@common/components';
 import { ROUTES } from '@common/constants';
-import { cn, computeComboProductSavings, formatCurrency, formatDateVi, getNextDays, resolveImageUrl } from '@common/utils';
+import {
+  addMinutesToTime,
+  cn,
+  computeComboProductSavings,
+  formatCurrency,
+  formatDateVi,
+  formatServiceDuration,
+  getNextDays,
+  isOvernightService,
+  parseBranchClosingTime,
+  resolveImageUrl,
+} from '@common/utils';
 import { TimeSlotGrid } from './components/TimeSlotGrid';
 import { useBookingFlow } from './hooks/useBookingFlow';
 
 export default function BookingPage() {
   const flow = useBookingFlow();
+  const location = useLocation();
   const nextDays = useMemo(() => getNextDays(7), []);
   const estimatedTotal = flow.estimatedTotal;
+
+  const isHotel = isOvernightService(
+    flow.selectedService?.durationMinutes,
+    flow.selectedService?.category
+  );
+  const serviceDurationLabel = flow.selectedService
+    ? formatServiceDuration(flow.selectedService.durationMinutes, flow.selectedService.category)
+    : '';
+  const estimatedFinishTime =
+    flow.selectedSlot && flow.selectedService && !isHotel
+      ? flow.selectedSlot.estimatedEndTime ??
+        addMinutesToTime(flow.selectedSlot.startTime, flow.selectedService.durationMinutes)
+      : null;
+  const closingInfo = parseBranchClosingTime(flow.selectedBranch?.openHours);
+  const loginRedirect = encodeURIComponent(`${location.pathname}${location.search}`);
 
   return (
     <>
@@ -35,10 +73,27 @@ export default function BookingPage() {
           <span>Đặt lịch Spa &amp; Khám định kỳ</span>
         </h1>
 
+        {!flow.isAuthenticated && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-surface-border bg-surface-subtle px-4 py-3 text-xs sm:text-sm text-ink-body">
+            <div className="flex items-center gap-2">
+              <Info className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+              <span>
+                Cần đăng nhập để giữ chỗ &amp; thanh toán. Thông tin bạn chọn bên dưới sẽ được tự động lưu tạm khi chuyển sang trang đăng nhập.
+              </span>
+            </div>
+            <Link
+              to={`${ROUTES.LOGIN}?redirect=${loginRedirect}`}
+              className="font-semibold text-primary hover:underline shrink-0"
+            >
+              Đăng nhập ngay
+            </Link>
+          </div>
+        )}
+
         {flow.activeCombo && flow.selectedService?.id === flow.activeCombo.serviceId && (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-ink bg-white px-4 py-3 text-xs sm:text-sm">
             <div className="flex items-center gap-2 text-ink">
-              <Gift className="w-4 h-4 text-emerald-700 shrink-0" />
+              <Gift className="w-4 h-4 text-emerald-700 shrink-0" aria-hidden="true" />
               <span>
                 Đang đặt gói <strong>{flow.activeCombo.name}</strong> — trọn gói chỉ{' '}
                 <strong className="text-emerald-700">{formatCurrency(flow.activeCombo.comboPrice)}</strong>{' '}
@@ -52,6 +107,30 @@ export default function BookingPage() {
                 {flow.activeCombo.badgeText}
               </Badge>
             )}
+          </div>
+        )}
+
+        {flow.activeCombo && flow.comboLostDueToServiceChange && (
+          <div
+            role="status"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs sm:text-sm text-amber-900"
+          >
+            <div className="flex items-start gap-2">
+              <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
+              <span>
+                Bạn đã đổi dịch vụ khỏi gói <strong>{flow.activeCombo.name}</strong> nên ưu đãi giá Combo ({formatCurrency(flow.activeCombo.comboPrice)}) không còn áp dụng. Sản phẩm mua kèm được tính theo mức giảm 10% — tạm tính mới:{' '}
+                <strong>{formatCurrency(estimatedTotal)}</strong>.
+              </span>
+            </div>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={flow.restoreComboService}
+              className="shrink-0 bg-white"
+            >
+              <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" /> Khôi phục gói Combo
+            </Button>
           </div>
         )}
 
@@ -96,31 +175,58 @@ export default function BookingPage() {
             </Card>
 
             <Card className="min-w-0 overflow-hidden space-y-4">
-              <h2 className="font-serif text-xl font-semibold text-ink">2. Chọn Ngày &amp; Khung giờ trống</h2>
-              <div className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 py-1">
-                {nextDays.map((d) => (
-                  <button
-                    key={d.iso}
-                    type="button"
-                    onClick={() => flow.setBookingDate(d.iso)}
-                    className={cn(
-                      'shrink-0 min-w-[76px] rounded-xl border px-3 py-2 text-center transition-all duration-150 cursor-pointer active:scale-[0.98]',
-                      flow.bookingDate === d.iso
-                        ? 'border-primary bg-white text-primary ring-1 ring-primary shadow-sm'
-                        : 'border-surface-border bg-white text-ink hover:border-primary'
+              <div className="space-y-1">
+                <h2 className="font-serif text-xl font-semibold text-ink">
+                  {isHotel ? '2. Chọn Ngày & Khung giờ nhận bé (Check-in)' : '2. Chọn Ngày & Khung giờ tiếp nhận'}
+                </h2>
+                {flow.selectedService && (
+                  <p className="inline-flex flex-wrap items-center gap-1.5 text-xs text-ink-muted">
+                    <Clock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    {isHotel ? (
+                      <span>
+                        Khung 1 giờ dùng để tiếp nhận bé check-in tại quầy · Thời lượng lưu trú: <strong className="text-ink">{serviceDurationLabel}</strong>.
+                      </span>
+                    ) : (
+                      <span>
+                        Khung 1 giờ là khung tiếp nhận tại quầy · Thời lượng thực hiện dự kiến: <strong className="text-ink">{serviceDurationLabel}</strong> (chi nhánh đóng cửa lúc {closingInfo.label}).
+                      </span>
                     )}
-                  >
-                    <div
+                  </p>
+                )}
+              </div>
+              <div
+                role="group"
+                aria-label="Chọn ngày đặt lịch"
+                className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 py-1"
+              >
+                {nextDays.map((d) => {
+                  const isDateSelected = flow.bookingDate === d.iso;
+                  return (
+                    <button
+                      key={d.iso}
+                      type="button"
+                      aria-pressed={isDateSelected}
+                      aria-label={`${d.dayLabel}, ngày ${d.dateLabel}`}
+                      onClick={() => flow.setBookingDate(d.iso)}
                       className={cn(
-                        'text-xs font-medium',
-                        flow.bookingDate === d.iso ? 'text-primary' : 'text-ink-muted'
+                        'shrink-0 min-w-[76px] rounded-xl border px-3 py-2 text-center transition-all duration-150 cursor-pointer active:scale-[0.98]',
+                        isDateSelected
+                          ? 'border-primary bg-white text-primary ring-1 ring-primary shadow-sm'
+                          : 'border-surface-border bg-white text-ink hover:border-primary'
                       )}
                     >
-                      {d.dayLabel}
-                    </div>
-                    <div className="font-heading text-sm font-bold">{d.dateLabel}</div>
-                  </button>
-                ))}
+                      <div
+                        className={cn(
+                          'text-xs font-medium',
+                          isDateSelected ? 'text-primary' : 'text-ink-muted'
+                        )}
+                      >
+                        {d.dayLabel}
+                      </div>
+                      <div className="font-heading text-sm font-bold">{d.dateLabel}</div>
+                    </button>
+                  );
+                })}
               </div>
               <TimeSlotGrid
                 slots={flow.slots}
@@ -147,13 +253,14 @@ export default function BookingPage() {
                       Quản lý thú cưng
                     </Link>
                   </div>
-                  <div className="flex flex-wrap gap-2">
+                  <div role="group" aria-label="Thú cưng đã lưu" className="flex flex-wrap gap-2">
                     {flow.savedPets.map((pet) => {
                       const isSelected = flow.selectedPetId === pet.id;
                       return (
                         <button
                           key={pet.id}
                           type="button"
+                          aria-pressed={isSelected}
                           onClick={() => flow.applySavedPet(pet)}
                           className={cn(
                             'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-all duration-150 cursor-pointer active:scale-[0.98]',
@@ -245,8 +352,27 @@ export default function BookingPage() {
               {flow.selectedService && (
                 <div className="rounded-xl border border-surface-border bg-surface-subtle p-3.5 space-y-1.5">
                   <div className="font-serif text-base font-semibold text-ink">{flow.selectedService.name}</div>
-                  <div className="text-xs text-ink-muted">
-                    {formatDateVi(flow.bookingDate)} · {flow.selectedSlot ? `${flow.selectedSlot.startTime} - ${flow.selectedSlot.endTime}` : 'Chưa chọn khung giờ'}
+                  <div className="text-xs text-ink-muted space-y-0.5">
+                    <div>
+                      {isHotel ? 'Nhận bé (Check-in): ' : 'Giờ tiếp nhận: '}
+                      <strong className="text-ink">{formatDateVi(flow.bookingDate)}</strong> ·{' '}
+                      {flow.selectedSlot ? (
+                        <strong className="text-ink">
+                          {flow.selectedSlot.startTime} - {flow.selectedSlot.endTime}
+                        </strong>
+                      ) : (
+                        'Chưa chọn khung giờ'
+                      )}
+                    </div>
+                    <div>
+                      Thời lượng dự kiến: <strong className="text-ink">{serviceDurationLabel}</strong>
+                      {flow.selectedSlot && estimatedFinishTime && (
+                        <span>
+                          {' '}
+                          (dự kiến {flow.selectedSlot.startTime} – {estimatedFinishTime})
+                        </span>
+                      )}
+                    </div>
                   </div>
                   <PriceDisplay price={flow.selectedService.price} originalPrice={flow.selectedService.originalPrice} />
                 </div>

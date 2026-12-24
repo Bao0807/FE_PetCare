@@ -119,12 +119,21 @@ export function ReviewsSection({
 
   const redirectParam = encodeURIComponent(`${location.pathname}${location.search}`);
 
+  const targetLabel = targetType === 'PRODUCT' ? 'sản phẩm' : 'dịch vụ';
+
   return (
     <Card className={cn('space-y-5', className)}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-serif text-xl font-semibold text-ink">
-          Đánh giá từ khách hàng
-        </h2>
+        <div>
+          <h2 className="font-serif text-xl font-semibold text-ink">
+            Đánh giá từ khách hàng
+          </h2>
+          {reviewCount > reviews.length && (
+            <p className="mt-0.5 text-xs text-ink-muted">
+              Tổng hợp {reviewCount} lượt đánh giá tại hệ thống chi nhánh · {reviews.length} bình luận công khai trực tuyến
+            </p>
+          )}
+        </div>
         <RatingStars rating={ratingAvg} count={reviewCount} />
       </div>
 
@@ -191,7 +200,17 @@ export function ReviewsSection({
       {/* Review List */}
       {reviews.length === 0 ? (
         <div className="rounded-xl border border-surface-border bg-surface-subtle p-6 text-center text-sm text-ink-muted">
-          Chưa có đánh giá nào được gửi cho {targetType === 'PRODUCT' ? 'sản phẩm' : 'dịch vụ'} này. Hãy là khách hàng đầu tiên chia sẻ trải nghiệm!
+          {reviewCount > 0 ? (
+            <>
+              Điểm trung bình <strong className="text-ink">{ratingAvg.toFixed(1)}/5</strong> được tổng hợp từ{' '}
+              <strong className="text-ink">{reviewCount} lượt đánh giá</strong> đã xác thực tại hệ thống chi nhánh PetCare.
+              Hiện chưa có bình luận công khai trực tuyến nào cho {targetLabel} này — hãy là khách hàng đầu tiên chia sẻ nhận xét!
+            </>
+          ) : (
+            <>
+              Chưa có đánh giá nào được gửi cho {targetLabel} này. Hãy là khách hàng đầu tiên chia sẻ trải nghiệm!
+            </>
+          )}
         </div>
       ) : (
         <div className="divide-y divide-surface-border">

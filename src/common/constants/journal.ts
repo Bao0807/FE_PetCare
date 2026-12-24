@@ -45,6 +45,6 @@ export const STATIC_JOURNAL_ARTICLES: StaticJournalArticle[] = [
     sourceName: 'Royal Canin Việt Nam',
     coverImage: '/images/banner-shop-hero.webp',
     coverAlt: 'Thức ăn hạt và phụ kiện thú cưng chọn lọc tại PetCare',
-    externalUrl: 'https://www.royalcanin.com/vn/about-us/our-nutritional-approach',
+    externalUrl: 'https://www.royalcanin.com/vn/tailored-nutrition',
   },
 ];

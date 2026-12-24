@@ -1,19 +1,100 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { EVENT_NAMES, ROUTES } from '@common/constants';
+import { EVENT_NAMES, ROUTES, STORAGE_KEYS } from '@common/constants';
 import { useTrackEvent } from '@common/hooks';
 import type { PetProfile, ProductCartItem, TimeSlot } from '@common/types';
-import { computeComboProductSavings, getPurchasableStock, getTodayIsoDate } from '@common/utils';
+import {
+  addMinutesToTime,
+  computeComboProductSavings,
+  getPurchasableStock,
+  getTodayIsoDate,
+  isOvernightService,
+  slotFitsBeforeClosing,
+} from '@common/utils';
 import { authService } from '@services/auth.service';
 import { branchService } from '@services/branch.service';
 import { catalogService } from '@services/catalog.service';
 import { useAuthStore } from '@stores/auth.store';
 import { useCartStore } from '@stores/cart.store';
 
+const DRAFT_TTL_MS = 30 * 60 * 1000; // 30 minutes
+
+interface BookingDraft {
+  searchKey: string;
+  branchId: string;
+  serviceId: string;
+  bookingDate: string;
+  selectedSlotStartTime: string | null;
+  selectedAddOnIds: string[];
+  petName: string;
+  petType: 'DOG' | 'CAT';
+  petTypeTouchedByUser: boolean;
+  weightKg: string;
+  notes: string;
+  savedAt: number;
+}
+
+function readBookingDraft(searchKey: string): BookingDraft | null {
+  try {
+    const raw = sessionStorage.getItem(STORAGE_KEYS.BOOKING_DRAFT);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<BookingDraft>;
+    if (
+      !parsed ||
+      parsed.searchKey !== searchKey ||
+      typeof parsed.savedAt !== 'number' ||
+      Date.now() - parsed.savedAt > DRAFT_TTL_MS
+    ) {
+      return null;
+    }
+    const today = getTodayIsoDate();
+    const safeDate =
+      typeof parsed.bookingDate === 'string' && parsed.bookingDate >= today
+        ? parsed.bookingDate
+        : today;
+    return {
+      searchKey,
+      branchId: typeof parsed.branchId === 'string' ? parsed.branchId : '',
+      serviceId: typeof parsed.serviceId === 'string' ? parsed.serviceId : '',
+      bookingDate: safeDate,
+      selectedSlotStartTime:
+        typeof parsed.selectedSlotStartTime === 'string' ? parsed.selectedSlotStartTime : null,
+      selectedAddOnIds: Array.isArray(parsed.selectedAddOnIds)
+        ? parsed.selectedAddOnIds.filter((x): x is string => typeof x === 'string')
+        : [],
+      petName: typeof parsed.petName === 'string' ? parsed.petName : '',
+      petType: parsed.petType === 'CAT' ? 'CAT' : 'DOG',
+      petTypeTouchedByUser: Boolean(parsed.petTypeTouchedByUser),
+      weightKg: typeof parsed.weightKg === 'string' && parsed.weightKg ? parsed.weightKg : '5',
+      notes: typeof parsed.notes === 'string' ? parsed.notes : '',
+      savedAt: parsed.savedAt,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writeBookingDraft(draft: BookingDraft): void {
+  try {
+    sessionStorage.setItem(STORAGE_KEYS.BOOKING_DRAFT, JSON.stringify(draft));
+  } catch {
+    // Ignore storage quota / private mode errors
+  }
+}
+
+function clearBookingDraft(): void {
+  try {
+    sessionStorage.removeItem(STORAGE_KEYS.BOOKING_DRAFT);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 export function useBookingFlow() {
   const [searchParams] = useSearchParams();
+  const location = useLocation();
   const navigate = useNavigate();
   const track = useTrackEvent();
   const user = useAuthStore((s) => s.user);
@@ -21,24 +102,36 @@ export function useBookingFlow() {
   const addBooking = useCartStore((s) => s.addBooking);
   const addProduct = useCartStore((s) => s.addProduct);
 
+  const searchKey = location.search || '';
   const comboId = searchParams.get('comboId') || '';
   const petIdParam = searchParams.get('petId') || '';
   const urlServiceId = searchParams.get('serviceId') || '';
   const urlBranchId = searchParams.get('branchId') || '';
-  const comboAppliedRef = useRef<string | null>(null);
+
+  const initialDraft = useMemo(() => readBookingDraft(searchKey), [searchKey]);
+  const restoredFromDraftRef = useRef(Boolean(initialDraft));
+  const comboAppliedRef = useRef<string | null>(initialDraft ? '__RESTORED__' : null);
   const petAppliedRef = useRef<string | null>(null);
   const urlValidatedRef = useRef(false);
+  const petTypeTouchedRef = useRef(Boolean(initialDraft?.petTypeTouchedByUser));
+  const pendingRestoreSlotStartRef = useRef<string | null>(
+    initialDraft?.selectedSlotStartTime ?? null
+  );
 
-  const [branchId, setBranchId] = useState(urlBranchId || 'br_q1');
-  const [serviceId, setServiceId] = useState(urlServiceId || 'srv_spa_basic');
-  const [bookingDate, setBookingDate] = useState(getTodayIsoDate());
+  const [branchId, setBranchId] = useState(initialDraft?.branchId || urlBranchId || 'br_q1');
+  const [serviceId, setServiceId] = useState(
+    initialDraft?.serviceId || urlServiceId || 'srv_spa_basic'
+  );
+  const [bookingDate, setBookingDate] = useState(initialDraft?.bookingDate || getTodayIsoDate());
   const [selectedSlot, setSelectedSlot] = useState<TimeSlot | null>(null);
-  const [selectedAddOnIds, setSelectedAddOnIds] = useState<string[]>([]);
+  const [selectedAddOnIds, setSelectedAddOnIds] = useState<string[]>(
+    initialDraft?.selectedAddOnIds ?? []
+  );
   const [selectedPetId, setSelectedPetId] = useState<string | null>(null);
-  const [petName, setPetName] = useState('');
-  const [petType, setPetType] = useState<'DOG' | 'CAT'>('DOG');
-  const [weightKg, setWeightKg] = useState('5');
-  const [notes, setNotes] = useState('');
+  const [petName, setPetName] = useState(initialDraft?.petName ?? '');
+  const [petType, setPetType] = useState<'DOG' | 'CAT'>(initialDraft?.petType ?? 'DOG');
+  const [weightKg, setWeightKg] = useState(initialDraft?.weightKg ?? '5');
+  const [notes, setNotes] = useState(initialDraft?.notes ?? '');
 
   const { data: savedPets = [] } = useQuery({
     queryKey: ['my-pets', user?.id],
@@ -56,7 +149,7 @@ export function useBookingFlow() {
     queryFn: () => catalogService.getServices(),
   });
 
-  const { data: slots = [], isLoading: loadingSlots } = useQuery({
+  const { data: rawSlots = [], isLoading: loadingSlots } = useQuery({
     queryKey: ['time-slots', branchId, serviceId, bookingDate],
     queryFn: () => branchService.getTimeSlots(branchId, serviceId, bookingDate),
     enabled: Boolean(branchId && serviceId && bookingDate),
@@ -90,6 +183,33 @@ export function useBookingFlow() {
     services.find((s) => s.id === serviceId) ??
     availableServices[0];
 
+  // Apply service duration vs branch closing-time guard uniformly across live API & mock mode (PC-01)
+  const slots = useMemo(() => {
+    return rawSlots.map((slot) => {
+      const fitsClosing =
+        !slot.exceedsClosingTime &&
+        slotFitsBeforeClosing(
+          slot.startTime,
+          selectedService?.durationMinutes,
+          selectedService?.category,
+          selectedBranch?.openHours
+        );
+      const estimatedEndTime =
+        slot.estimatedEndTime !== undefined
+          ? slot.estimatedEndTime
+          : selectedService &&
+              !isOvernightService(selectedService.durationMinutes, selectedService.category)
+            ? addMinutesToTime(slot.startTime, selectedService.durationMinutes)
+            : null;
+      return {
+        ...slot,
+        exceedsClosingTime: !fitsClosing,
+        available: slot.available && fitsClosing,
+        estimatedEndTime,
+      };
+    });
+  }, [rawSlots, selectedBranch?.openHours, selectedService]);
+
   const addOnList = useMemo(() => {
     const items = crossSellProducts?.items ?? [];
     if (items.length === 0) return [];
@@ -116,6 +236,7 @@ export function useBookingFlow() {
     setSelectedPetId(pet.id);
     setPetName(pet.name);
     setPetType(pet.petType);
+    petTypeTouchedRef.current = true;
     setWeightKg(String(pet.weightKg));
     setNotes(pet.notes ?? '');
   };
@@ -128,20 +249,34 @@ export function useBookingFlow() {
     applySavedPet(matched);
   }, [petIdParam, savedPets]);
 
+  // Auto-sync pet species to match species-specific services like cat-only or dog-only spa (PC-03)
+  useEffect(() => {
+    if (!selectedService || selectedPetId || petTypeTouchedRef.current) return;
+    if (selectedService.petType === 'CAT' && petType !== 'CAT') {
+      setPetType('CAT');
+    } else if (selectedService.petType === 'DOG' && petType !== 'DOG') {
+      setPetType('DOG');
+    }
+  }, [petType, selectedPetId, selectedService]);
+
   useEffect(() => {
     if (urlValidatedRef.current || branches.length === 0 || services.length === 0) return;
     urlValidatedRef.current = true;
     const targetBranch =
-      branches.find((b) => b.id === branchId || (b as { code?: string }).code === branchId) ?? branches[0];
+      branches.find((b) => b.id === branchId || (b as { code?: string }).code === branchId) ??
+      branches[0];
     const targetService =
-      services.find((s) => s.id === serviceId || (s as { code?: string }).code === serviceId) ?? services[0];
+      services.find((s) => s.id === serviceId || (s as { code?: string }).code === serviceId) ??
+      services[0];
 
     if (targetBranch && branchId !== targetBranch.id) {
       setBranchId(targetBranch.id);
     }
     if (targetService && targetBranch && !targetBranch.servicesAvailable.includes(targetService.id)) {
-      if (urlServiceId && targetService.id === urlServiceId) {
-        const compatibleBranch = branches.find((b) => b.servicesAvailable.includes(targetService.id));
+      if ((urlServiceId && targetService.id === urlServiceId) || restoredFromDraftRef.current) {
+        const compatibleBranch = branches.find((b) =>
+          b.servicesAvailable.includes(targetService.id)
+        );
         if (compatibleBranch) {
           setBranchId(compatibleBranch.id);
           setSelectedSlot(null);
@@ -158,7 +293,13 @@ export function useBookingFlow() {
   }, [branchId, branches, serviceId, services, urlServiceId]);
 
   useEffect(() => {
-    if (!activeCombo || comboAppliedRef.current === activeCombo.id || branches.length === 0 || !crossSellProducts) {
+    if (
+      !activeCombo ||
+      comboAppliedRef.current === '__RESTORED__' ||
+      comboAppliedRef.current === activeCombo.id ||
+      branches.length === 0 ||
+      !crossSellProducts
+    ) {
       return;
     }
     comboAppliedRef.current = activeCombo.id;
@@ -167,7 +308,9 @@ export function useBookingFlow() {
 
     const currentBr = branches.find((b) => b.id === branchId) ?? branches[0];
     if (currentBr && !currentBr.servicesAvailable.includes(activeCombo.serviceId)) {
-      const compatibleBr = branches.find((b) => b.servicesAvailable.includes(activeCombo.serviceId));
+      const compatibleBr = branches.find((b) =>
+        b.servicesAvailable.includes(activeCombo.serviceId)
+      );
       if (compatibleBr) {
         setBranchId(compatibleBr.id);
         toast.info(`Đã chuyển sang ${compatibleBr.name} để hỗ trợ dịch vụ trong gói Combo.`);
@@ -182,7 +325,69 @@ export function useBookingFlow() {
     }
   }, [activeCombo, branchId, branches, crossSellProducts]);
 
+  // Restore previously chosen time slot after returning from /dang-nhap (PC-02)
+  useEffect(() => {
+    const targetStart = pendingRestoreSlotStartRef.current;
+    if (!targetStart || loadingSlots || slots.length === 0) return;
+    pendingRestoreSlotStartRef.current = null;
+    const matched = slots.find((s) => s.startTime === targetStart && s.available);
+    if (matched) {
+      setSelectedSlot(matched);
+    }
+  }, [loadingSlots, slots]);
+
+  // Clear selectedSlot if slot list updates and invalidates it (e.g. closing-time rule)
+  useEffect(() => {
+    if (!selectedSlot || loadingSlots || slots.length === 0) return;
+    const current = slots.find((s) => s.slotId === selectedSlot.slotId);
+    if (!current || !current.available) {
+      setSelectedSlot(null);
+    }
+  }, [loadingSlots, selectedSlot, slots]);
+
+  // Persist booking form draft continuously in sessionStorage so guest never loses progress (PC-02)
+  useEffect(() => {
+    const hasMeaningfulDraft = Boolean(
+      petName.trim() ||
+        notes.trim() ||
+        selectedSlot ||
+        pendingRestoreSlotStartRef.current ||
+        bookingDate !== getTodayIsoDate() ||
+        restoredFromDraftRef.current ||
+        (activeCombo && selectedService && selectedService.id !== activeCombo.serviceId)
+    );
+    if (!hasMeaningfulDraft) return;
+    writeBookingDraft({
+      searchKey,
+      branchId,
+      serviceId,
+      bookingDate,
+      selectedSlotStartTime: selectedSlot?.startTime ?? pendingRestoreSlotStartRef.current,
+      selectedAddOnIds,
+      petName,
+      petType,
+      petTypeTouchedByUser: petTypeTouchedRef.current,
+      weightKg,
+      notes,
+      savedAt: Date.now(),
+    });
+  }, [
+    activeCombo,
+    bookingDate,
+    branchId,
+    notes,
+    petName,
+    petType,
+    searchKey,
+    selectedAddOnIds,
+    selectedService,
+    selectedSlot,
+    serviceId,
+    weightKg,
+  ]);
+
   const handleSelectSlot = (slot: TimeSlot) => {
+    pendingRestoreSlotStartRef.current = null;
     setSelectedSlot(slot);
     track({
       eventName: EVENT_NAMES.SELECT_TIMESLOT,
@@ -209,6 +414,10 @@ export function useBookingFlow() {
       selectedAddOnIds.includes(activeCombo.productId)
   );
 
+  const comboLostDueToServiceChange = Boolean(
+    activeCombo && selectedService && selectedService.id !== activeCombo.serviceId
+  );
+
   const estimatedTotal = useMemo(() => {
     const srvPrice = selectedService?.price ?? 0;
     const selectedProds = addOnList.filter((p) => selectedAddOnIds.includes(p.id) && p.stock > 0);
@@ -231,17 +440,56 @@ export function useBookingFlow() {
     selectedService && selectedService.petType !== 'ALL' && selectedService.petType !== petType
   );
 
+  const restoreComboService = () => {
+    if (!activeCombo) return;
+    setServiceId(activeCombo.serviceId);
+    setSelectedSlot(null);
+    pendingRestoreSlotStartRef.current = null;
+    const currentBr = branches.find((b) => b.id === branchId) ?? branches[0];
+    if (currentBr && !currentBr.servicesAvailable.includes(activeCombo.serviceId)) {
+      const compatibleBr = branches.find((b) =>
+        b.servicesAvailable.includes(activeCombo.serviceId)
+      );
+      if (compatibleBr) {
+        setBranchId(compatibleBr.id);
+      }
+    }
+    const comboProd = crossSellProducts?.items.find((p) => p.id === activeCombo.productId);
+    if (comboProd && getPurchasableStock(comboProd) > 0) {
+      setSelectedAddOnIds((prev) =>
+        prev.includes(activeCombo.productId) ? prev : [activeCombo.productId, ...prev]
+      );
+    }
+    toast.success(`Đã khôi phục dịch vụ và ưu đãi gói "${activeCombo.name}".`);
+  };
+
   const handleConfirmBooking = () => {
-    const { accessToken, user } = useAuthStore.getState();
-    if (!accessToken || !user) {
-      toast.info('Vui lòng đăng nhập để đặt lịch và thêm vào giỏ hàng.');
+    const { accessToken, user: currentUser } = useAuthStore.getState();
+    if (!accessToken || !currentUser) {
+      writeBookingDraft({
+        searchKey,
+        branchId,
+        serviceId,
+        bookingDate,
+        selectedSlotStartTime: selectedSlot?.startTime ?? pendingRestoreSlotStartRef.current,
+        selectedAddOnIds,
+        petName,
+        petType,
+        petTypeTouchedByUser: petTypeTouchedRef.current,
+        weightKg,
+        notes,
+        savedAt: Date.now(),
+      });
+      toast.info('Vui lòng đăng nhập để đặt lịch. Thông tin bạn đã điền được lưu tạm tự động.');
       const redirect = encodeURIComponent(`${window.location.pathname}${window.location.search}`);
       navigate(`${ROUTES.LOGIN}?redirect=${redirect}`);
       return;
     }
     if (!selectedBranch || !selectedService) return;
     if (!selectedBranch.servicesAvailable.includes(selectedService.id)) {
-      toast.error('Chi nhánh này hiện chưa hỗ trợ dịch vụ vừa chọn. Vui lòng đổi chi nhánh hoặc dịch vụ.');
+      toast.error(
+        'Chi nhánh này hiện chưa hỗ trợ dịch vụ vừa chọn. Vui lòng đổi chi nhánh hoặc dịch vụ.'
+      );
       return;
     }
     if (!selectedSlot) {
@@ -266,7 +514,9 @@ export function useBookingFlow() {
         i.startTime === selectedSlot.startTime
     ).length;
     if (selectedSlot.bookedCount + sameSlotInCart >= selectedSlot.capacity) {
-      toast.error('Khung giờ này đã đạt số lượng đặt tối đa (bao gồm lịch đang chờ trong giỏ hàng).');
+      toast.error(
+        'Khung giờ này đã đạt số lượng đặt tối đa (bao gồm lịch đang chờ trong giỏ hàng).'
+      );
       return;
     }
 
@@ -274,7 +524,7 @@ export function useBookingFlow() {
       serviceId: selectedService.id,
       serviceSlug: selectedService.slug,
       serviceName: selectedService.name,
-      imageUrl: selectedService.imageUrl,
+      imageUrl: selectedService.imageObjectKey || selectedService.imageUrl,
       branchId: selectedBranch.id,
       branchName: selectedBranch.name,
       bookingDate,
@@ -314,11 +564,12 @@ export function useBookingFlow() {
           productId: prod.id,
           slug: prod.slug,
           name: prod.name,
-          imageUrl: prod.imageUrl,
+          imageUrl: prod.imageObjectKey || prod.imageUrl,
           unitPrice: prod.price,
           quantity: 1,
           isCrossSell: true,
-          comboId: isComboPairActive && prod.id === activeCombo?.productId ? activeCombo.id : undefined,
+          comboId:
+            isComboPairActive && prod.id === activeCombo?.productId ? activeCombo.id : undefined,
         },
         maxPurchasable
       );
@@ -332,6 +583,7 @@ export function useBookingFlow() {
       });
     }
 
+    clearBookingDraft();
     toast.success(
       addedProductsCount > 0
         ? `Đã thêm lịch hẹn và ${addedProductsCount} sản phẩm mua kèm vào giỏ hàng!`
@@ -341,6 +593,7 @@ export function useBookingFlow() {
   };
 
   return {
+    isAuthenticated: Boolean(user),
     branches,
     services: availableServices,
     slots,
@@ -350,28 +603,43 @@ export function useBookingFlow() {
     toggleAddOn,
     estimatedTotal,
     isComboPairActive,
+    comboLostDueToServiceChange,
+    restoreComboService,
     petTypeMismatch,
     branchId,
     setBranchId: (id: string) => {
       setBranchId(id);
       setSelectedSlot(null);
+      pendingRestoreSlotStartRef.current = null;
       const nextBranch = branches.find((b) => b.id === id);
       if (nextBranch && !nextBranch.servicesAvailable.includes(serviceId)) {
         const nextSrv = services.find((s) => nextBranch.servicesAvailable.includes(s.id));
         if (nextSrv) {
+          if (activeCombo && serviceId === activeCombo.serviceId && nextSrv.id !== activeCombo.serviceId) {
+            toast.warning(
+              `Chi nhánh mới chưa có dịch vụ trong gói "${activeCombo.name}" — ưu đãi combo tạm hủy và sản phẩm mua kèm chuyển sang giảm 10%.`
+            );
+          }
           setServiceId(nextSrv.id);
         }
       }
     },
     serviceId,
     setServiceId: (id: string) => {
+      if (activeCombo && serviceId === activeCombo.serviceId && id !== activeCombo.serviceId) {
+        toast.warning(
+          `Đổi dịch vụ sẽ bỏ ưu đãi gói "${activeCombo.name}". Sản phẩm mua kèm chuyển sang giảm 10%.`
+        );
+      }
       setServiceId(id);
       setSelectedSlot(null);
+      pendingRestoreSlotStartRef.current = null;
     },
     bookingDate,
     setBookingDate: (date: string) => {
       setBookingDate(date);
       setSelectedSlot(null);
+      pendingRestoreSlotStartRef.current = null;
     },
     selectedSlot,
     handleSelectSlot,
@@ -384,7 +652,10 @@ export function useBookingFlow() {
       setSelectedPetId(null);
     },
     petType,
-    setPetType,
+    setPetType: (next: 'DOG' | 'CAT') => {
+      petTypeTouchedRef.current = true;
+      setPetType(next);
+    },
     weightKg,
     setWeightKg,
     notes,

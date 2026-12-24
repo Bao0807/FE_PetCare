@@ -20,15 +20,29 @@ export function TimeSlotGrid({ slots, loading, selectedSlotId, onSelect }: TimeS
   }
 
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+    <div
+      role="group"
+      aria-label="Chọn khung giờ tiếp nhận"
+      className="grid grid-cols-2 sm:grid-cols-3 gap-2.5"
+    >
       {slots.map((slot) => {
         const remaining = slot.capacity - slot.bookedCount;
         const isSelected = slot.slotId === selectedSlotId;
+        const statusLabel = slot.available
+          ? `Còn ${remaining}/${slot.capacity} chỗ`
+          : slot.exceedsClosingTime
+            ? 'Quá giờ đóng cửa'
+            : slot.isPast || remaining > 0
+              ? 'Đã qua giờ'
+              : 'Hết chỗ';
+
         return (
           <button
             key={slot.slotId}
             type="button"
             disabled={!slot.available}
+            aria-pressed={isSelected}
+            aria-label={`Khung giờ tiếp nhận ${slot.startTime} đến ${slot.endTime}, ${statusLabel}`}
             onClick={() => onSelect(slot)}
             className={cn(
               'min-w-0 flex flex-col items-start rounded-xl border p-3 text-left transition-all duration-150',
@@ -55,11 +69,7 @@ export function TimeSlotGrid({ slots, loading, selectedSlotId, onSelect }: TimeS
                       : 'text-ink-muted'
               )}
             >
-              {slot.available
-                ? `Còn ${remaining}/${slot.capacity} chỗ`
-                : slot.isPast || remaining > 0
-                  ? 'Đã qua giờ'
-                  : 'Hết chỗ'}
+              {statusLabel}
             </span>
           </button>
         );

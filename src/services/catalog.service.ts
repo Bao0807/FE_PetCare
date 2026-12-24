@@ -7,6 +7,7 @@ import type {
   Product,
   ReviewItem,
 } from '@common/types';
+import { matchesVietnameseQuery } from '@common/utils';
 import { apiRequest, USE_MOCK } from '@lib/apiClient';
 import { mockAdminStore } from '@mocks/adminStore.mock';
 import { MOCK_COMBOS } from '@mocks/combos.mock';
@@ -27,12 +28,8 @@ export const catalogService = {
     let list = [...mockAdminStore.getProducts()];
 
     if (query.search) {
-      const q = query.search.toLowerCase().trim();
-      list = list.filter(
-        (p) =>
-          p.name.toLowerCase().includes(q) ||
-          p.brand.toLowerCase().includes(q) ||
-          p.shortDescription.toLowerCase().includes(q)
+      list = list.filter((p) =>
+        matchesVietnameseQuery(`${p.name} ${p.brand} ${p.shortDescription} ${p.sku}`, query.search!)
       );
     }
     if (query.category && query.category !== 'ALL') {
