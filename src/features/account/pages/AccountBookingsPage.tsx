@@ -95,7 +95,7 @@ export default function AccountBookingsPage() {
           </Link>
         </div>
 
-        <div className="flex flex-wrap gap-1.5 border-t border-surface-border pt-3">
+        <div className="flex gap-1.5 overflow-x-auto no-scrollbar border-t border-surface-border pt-3 pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0">
           {(
             [
               { id: 'ALL', label: 'Tất cả' },
@@ -109,7 +109,7 @@ export default function AccountBookingsPage() {
               type="button"
               onClick={() => setFilter(tab.id)}
               className={cn(
-                'rounded-full border px-3 py-1 text-xs font-semibold transition-all duration-150 cursor-pointer active:scale-[0.98]',
+                'shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold transition-all duration-150 cursor-pointer active:scale-[0.98]',
                 filter === tab.id
                   ? 'border-primary bg-white text-primary ring-1 ring-primary shadow-sm'
                   : 'border-surface-border bg-white text-ink-body hover:border-primary hover:text-primary'
@@ -163,11 +163,11 @@ export default function AccountBookingsPage() {
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <div className="flex flex-wrap items-center gap-2 shrink-0 w-full sm:w-auto">
                   {bk.status !== 'CANCELLED' &&
                     bk.status !== 'COMPLETED' &&
                     bk.status !== 'PENDING_PAYMENT' && (
-                    <Button variant="cta" size="sm" onClick={() => setSelectedQr(bk)}>
+                    <Button variant="cta" size="sm" onClick={() => setSelectedQr(bk)} className="flex-1 sm:flex-initial">
                       <QrCode className="w-4 h-4" /> Vé QR Check-in
                     </Button>
                   )}
@@ -179,7 +179,7 @@ export default function AccountBookingsPage() {
                       const qs = q.toString();
                       return qs ? `${ROUTES.BOOKING}?${qs}` : ROUTES.BOOKING;
                     })()}
-                    className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full border border-surface-strong bg-white px-4 py-1.5 font-heading text-xs font-semibold text-ink hover:border-ink hover:bg-surface-subtle transition-colors"
+                    className="inline-flex min-h-9 flex-1 sm:flex-initial items-center justify-center gap-1.5 rounded-full border border-surface-strong bg-white px-4 py-1.5 font-heading text-xs font-semibold text-ink hover:border-ink hover:bg-surface-subtle transition-colors"
                   >
                     <RotateCcw className="w-3.5 h-3.5" /> Đặt lại
                   </Link>

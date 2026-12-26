@@ -90,12 +90,89 @@ export function AccountLayout() {
   }
 
   return (
-    <Container className="py-8 space-y-6">
+    <Container className="py-5 sm:py-8 space-y-4 sm:space-y-6">
       <Breadcrumb items={[{ label: 'Tài khoản của tôi' }]} />
 
+      {/* Mobile / Tablet Compact Account Header & Horizontal Tabs */}
+      <div className="space-y-3 lg:hidden">
+        <Card className="flex items-center justify-between gap-3 py-3.5">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-ink font-heading text-xs font-bold text-white shrink-0">
+              {getInitials(user.fullName)}
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <span className="truncate font-heading text-sm font-bold text-ink">{user.fullName}</span>
+                {user.role !== 'CUSTOMER' && <Badge variant="neutral">{user.role}</Badge>}
+              </div>
+              <div className="truncate text-xs text-ink-muted">{user.email}</div>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={handleLogout}
+            aria-label="Đăng xuất"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-surface-border text-ink-muted hover:border-red-600 hover:text-red-600 transition-colors cursor-pointer"
+          >
+            <LogOut className="w-4 h-4" aria-hidden="true" />
+          </button>
+        </Card>
+
+        <nav
+          aria-label="Điều hướng tài khoản di động"
+          className="-mx-4 flex gap-2 overflow-x-auto no-scrollbar px-4 pb-1"
+        >
+          {ACCOUNT_TABS.map((item) => {
+            const Icon = item.icon;
+            const isNotifTab = item.to === ROUTES.ACCOUNT_NOTIFICATIONS;
+            return (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.end}
+                className={({ isActive }) =>
+                  cn(
+                    'inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold transition-all duration-150 cursor-pointer',
+                    isActive
+                      ? 'border-primary bg-primary text-white shadow-sm'
+                      : 'border-surface-border bg-white text-ink-body hover:border-ink hover:text-ink'
+                  )
+                }
+              >
+                <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>{item.label}</span>
+                {isNotifTab && unreadCount > 0 && (
+                  <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold text-white">
+                    {unreadCount > 99 ? '99+' : unreadCount}
+                  </span>
+                )}
+              </NavLink>
+            );
+          })}
+          {(user.role === 'STAFF' || user.role === 'ADMIN') && (
+            <Link
+              to={ROUTES.STAFF_CHECKIN}
+              className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border border-surface-border bg-white px-3.5 py-2 text-xs font-semibold text-ink-body hover:border-ink hover:text-ink transition-colors"
+            >
+              <QrCode className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>Check-in QR</span>
+            </Link>
+          )}
+          {user.role === 'ADMIN' && (
+            <Link
+              to={ROUTES.ADMIN_DASHBOARD}
+              className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border border-primary/40 bg-white px-3.5 py-2 text-xs font-semibold text-primary hover:border-primary transition-colors"
+            >
+              <BarChart3 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>Admin BI</span>
+            </Link>
+          )}
+        </nav>
+      </div>
+
       <div className="grid gap-6 lg:grid-cols-12 items-start">
-        {/* Left Account Sidebar */}
-        <aside className="lg:col-span-3 space-y-4">
+        {/* Desktop Left Account Sidebar */}
+        <aside className="hidden lg:block lg:col-span-3 space-y-4">
           <Card className="space-y-4">
             <div className="flex items-center gap-3">
               <div className="flex h-11 w-11 items-center justify-center rounded-full bg-ink font-heading text-sm font-bold text-white shrink-0">

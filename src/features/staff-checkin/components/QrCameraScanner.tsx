@@ -262,7 +262,7 @@ export function QrCameraScanner({
 
   return (
     <div className="space-y-3">
-      <div className="relative overflow-hidden rounded-2xl border border-surface-border bg-zinc-950 aspect-[4/3] w-full">
+      <div className="relative overflow-hidden rounded-2xl border border-surface-border bg-zinc-950 aspect-square sm:aspect-[4/3] w-full">
         <video
           ref={videoRef}
           playsInline
@@ -275,7 +275,7 @@ export function QrCameraScanner({
         {/* Khung ngắm QR */}
         {!starting && !paused && (
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-6">
-            <div className="relative h-52 w-52 sm:h-60 sm:w-60 rounded-2xl border border-white/30 shadow-[0_0_0_9999px_rgba(0,0,0,0.42)]">
+            <div className="relative h-48 w-48 sm:h-60 sm:w-60 rounded-2xl border border-white/30 shadow-[0_0_0_9999px_rgba(0,0,0,0.42)]">
               <span className="absolute -left-0.5 -top-0.5 h-6 w-6 rounded-tl-xl border-l-4 border-t-4 border-emerald-400" />
               <span className="absolute -right-0.5 -top-0.5 h-6 w-6 rounded-tr-xl border-r-4 border-t-4 border-emerald-400" />
               <span className="absolute -bottom-0.5 -left-0.5 h-6 w-6 rounded-bl-xl border-b-4 border-l-4 border-emerald-400" />

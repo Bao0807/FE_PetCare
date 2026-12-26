@@ -210,15 +210,15 @@ export default function AdminServicesPage() {
     <div className="space-y-5">
       <SeoHead title="Quản lý Dịch vụ & Chi nhánh — PetCare Admin" description="Quản lý dịch vụ Spa thú y." noIndex />
 
-      <Card className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-2">
+      <Card className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3">
+        <div className="flex gap-2 overflow-x-auto no-scrollbar pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0">
           <button
             type="button"
             onClick={() => setCategoryFilter('ALL')}
             className={
               categoryFilter === 'ALL'
-                ? 'inline-flex min-h-9 items-center justify-center rounded-full border border-primary bg-white px-4 py-1.5 font-heading text-xs sm:text-sm font-semibold text-primary ring-1 ring-primary shadow-sm transition-all duration-150 cursor-pointer active:scale-[0.98]'
-                : 'inline-flex min-h-9 items-center justify-center rounded-full border border-surface-strong bg-white px-4 py-1.5 font-heading text-xs sm:text-sm font-semibold text-ink hover:border-primary hover:text-primary transition-all duration-150 cursor-pointer active:scale-[0.98]'
+                ? 'inline-flex min-h-9 shrink-0 items-center justify-center rounded-full border border-primary bg-white px-4 py-1.5 font-heading text-xs sm:text-sm font-semibold text-primary ring-1 ring-primary shadow-sm transition-all duration-150 cursor-pointer active:scale-[0.98]'
+                : 'inline-flex min-h-9 shrink-0 items-center justify-center rounded-full border border-surface-strong bg-white px-4 py-1.5 font-heading text-xs sm:text-sm font-semibold text-ink hover:border-primary hover:text-primary transition-all duration-150 cursor-pointer active:scale-[0.98]'
             }
           >
             Tất cả ({services.length})
@@ -230,15 +230,15 @@ export default function AdminServicesPage() {
               onClick={() => setCategoryFilter(c.value)}
               className={
                 categoryFilter === c.value
-                  ? 'inline-flex min-h-9 items-center justify-center rounded-full border border-primary bg-white px-4 py-1.5 font-heading text-xs sm:text-sm font-semibold text-primary ring-1 ring-primary shadow-sm transition-all duration-150 cursor-pointer active:scale-[0.98]'
-                  : 'inline-flex min-h-9 items-center justify-center rounded-full border border-surface-strong bg-white px-4 py-1.5 font-heading text-xs sm:text-sm font-semibold text-ink hover:border-primary hover:text-primary transition-all duration-150 cursor-pointer active:scale-[0.98]'
+                  ? 'inline-flex min-h-9 shrink-0 items-center justify-center rounded-full border border-primary bg-white px-4 py-1.5 font-heading text-xs sm:text-sm font-semibold text-primary ring-1 ring-primary shadow-sm transition-all duration-150 cursor-pointer active:scale-[0.98]'
+                  : 'inline-flex min-h-9 shrink-0 items-center justify-center rounded-full border border-surface-strong bg-white px-4 py-1.5 font-heading text-xs sm:text-sm font-semibold text-ink hover:border-primary hover:text-primary transition-all duration-150 cursor-pointer active:scale-[0.98]'
               }
             >
               {c.label}
             </button>
           ))}
         </div>
-        <Button variant="cta" onClick={openCreateModal}>
+        <Button variant="cta" onClick={openCreateModal} className="w-full sm:w-auto shrink-0">
           <Plus className="w-4 h-4" /> Thêm dịch vụ
         </Button>
       </Card>
@@ -255,13 +255,13 @@ export default function AdminServicesPage() {
             const activeBranches = branches.filter((b) => b.servicesAvailable.includes(srv.id));
             return (
               <Card key={srv.id} className="flex flex-col justify-between gap-4">
-                <div className="flex gap-4">
+                <div className="flex flex-col sm:flex-row gap-3 sm:gap-4">
                   <img
                     src={resolveImageUrl(srv.imageObjectKey || srv.imageUrl, '/images/srv-grooming-korean.webp')}
                     alt={srv.name}
                     width={96}
                     height={80}
-                    className="h-20 w-24 rounded-xl border border-surface-border object-cover bg-surface-subtle shrink-0"
+                    className="h-36 w-full sm:h-20 sm:w-24 rounded-xl border border-surface-border object-cover bg-surface-subtle shrink-0"
                   />
                   <div className="min-w-0 flex-1 space-y-1.5">
                     <div className="flex flex-wrap items-center gap-1.5">

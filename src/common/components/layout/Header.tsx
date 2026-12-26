@@ -321,11 +321,21 @@ export function Header() {
             <button
               type="button"
               onClick={() => setMobileOpen((v) => !v)}
-              aria-label="Mở menu điều hướng"
+              aria-label={
+                user && unreadNotifCount > 0
+                  ? `Mở menu điều hướng (${unreadNotifCount} thông báo chưa đọc)`
+                  : 'Mở menu điều hướng'
+              }
               aria-expanded={mobileOpen}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-surface-strong text-ink hover:border-ink lg:hidden transition-colors cursor-pointer"
+              className="relative inline-flex h-10 w-10 items-center justify-center rounded-full border border-surface-strong text-ink hover:border-ink lg:hidden transition-colors cursor-pointer"
             >
               {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+              {user && unreadNotifCount > 0 && !mobileOpen && (
+                <span
+                  className="absolute right-0 top-0 h-2.5 w-2.5 rounded-full bg-red-600 ring-2 ring-white sm:hidden"
+                  aria-hidden="true"
+                />
+              )}
             </button>
           </div>
         </div>
@@ -346,7 +356,7 @@ export function Header() {
                 placeholder="Tìm hạt Royal Canin, sữa tắm SOS, cát mèo Cature..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="h-10 w-full rounded-full border border-surface-strong bg-surface-subtle pl-10 pr-4 text-sm text-ink placeholder:text-zinc-400 focus:border-ink focus:bg-white focus:outline-none"
+                className="h-10 w-full rounded-full border border-surface-strong bg-surface-subtle pl-10 pr-4 text-base sm:text-sm text-ink placeholder:text-zinc-400 focus:border-ink focus:bg-white focus:outline-none"
               />
             </div>
             <Button type="submit" variant="cta" size="sm">
@@ -358,7 +368,7 @@ export function Header() {
         {mobileOpen && (
           <nav
             aria-label="Điều hướng di động"
-            className="border-t border-surface-border py-4 space-y-1 lg:hidden"
+            className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-surface-border py-4 space-y-1 lg:hidden"
           >
             {navLinks.map((item) => (
               <NavLink
@@ -375,20 +385,68 @@ export function Header() {
                 {item.label}
               </NavLink>
             ))}
+
+            {user && (
+              <div className="pt-2 mt-2 border-t border-surface-border space-y-0.5">
+                <div className="px-4 pb-1 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                  Tài khoản · {user.fullName}
+                </div>
+                <Link
+                  to={ROUTES.ACCOUNT_NOTIFICATIONS}
+                  onClick={() => setMobileOpen(false)}
+                  className="flex items-center justify-between rounded-xl px-4 py-2.5 text-sm font-medium text-ink-body hover:bg-surface-subtle hover:text-ink transition-colors"
+                >
+                  <span className="flex items-center gap-2.5">
+                    <Bell className="w-4 h-4 text-ink-muted shrink-0" aria-hidden="true" />
+                    Thông báo
+                  </span>
+                  {unreadNotifCount > 0 && (
+                    <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1.5 text-[11px] font-bold text-white">
+                      {unreadNotifCount > 99 ? '99+' : unreadNotifCount}
+                    </span>
+                  )}
+                </Link>
+                <Link
+                  to={ROUTES.ACCOUNT_ORDERS}
+                  onClick={() => setMobileOpen(false)}
+                  className="flex items-center gap-2.5 rounded-xl px-4 py-2.5 text-sm font-medium text-ink-body hover:bg-surface-subtle hover:text-ink transition-colors"
+                >
+                  <ShoppingBag className="w-4 h-4 text-ink-muted shrink-0" aria-hidden="true" />
+                  Đơn hàng của tôi
+                </Link>
+                <Link
+                  to={ROUTES.ACCOUNT_BOOKINGS}
+                  onClick={() => setMobileOpen(false)}
+                  className="flex items-center gap-2.5 rounded-xl px-4 py-2.5 text-sm font-medium text-ink-body hover:bg-surface-subtle hover:text-ink transition-colors"
+                >
+                  <CalendarCheck className="w-4 h-4 text-ink-muted shrink-0" aria-hidden="true" />
+                  Lịch hẹn &amp; Vé QR
+                </Link>
+                <Link
+                  to={ROUTES.ACCOUNT_PETS}
+                  onClick={() => setMobileOpen(false)}
+                  className="flex items-center gap-2.5 rounded-xl px-4 py-2.5 text-sm font-medium text-ink-body hover:bg-surface-subtle hover:text-ink transition-colors"
+                >
+                  <PawPrint className="w-4 h-4 text-ink-muted shrink-0" aria-hidden="true" />
+                  Thú cưng của tôi
+                </Link>
+              </div>
+            )}
+
             <div className="grid grid-cols-2 gap-2 pt-3 border-t border-surface-border">
               {!user ? (
                 <>
                   <Link
                     to={ROUTES.REGISTER}
                     onClick={() => setMobileOpen(false)}
-                    className="inline-flex h-9 w-full items-center justify-center rounded-full border border-surface-strong bg-white px-4 text-sm font-semibold text-ink hover:border-ink hover:bg-surface-subtle transition-colors"
+                    className="inline-flex min-h-10 w-full items-center justify-center rounded-full border border-surface-strong bg-white px-4 text-sm font-semibold text-ink hover:border-ink hover:bg-surface-subtle transition-colors"
                   >
                     Đăng ký
                   </Link>
                   <Link
                     to={ROUTES.LOGIN}
                     onClick={() => setMobileOpen(false)}
-                    className="inline-flex h-9 w-full items-center justify-center rounded-full bg-primary px-4 text-sm font-semibold text-white hover:bg-primary-hover active:bg-[#174EA6] transition-colors"
+                    className="inline-flex min-h-10 w-full items-center justify-center rounded-full bg-primary px-4 text-sm font-semibold text-white hover:bg-primary-hover active:bg-[#174EA6] transition-colors"
                   >
                     Đăng nhập
                   </Link>
@@ -398,20 +456,15 @@ export function Header() {
                   <Link
                     to={ROUTES.ACCOUNT}
                     onClick={() => setMobileOpen(false)}
-                    className="relative inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-full bg-primary px-4 text-sm font-semibold text-white hover:bg-primary-hover active:bg-[#174EA6] transition-colors"
+                    className="inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-full bg-primary px-4 text-sm font-semibold text-white hover:bg-primary-hover active:bg-[#174EA6] transition-colors"
                   >
                     <User className="w-4 h-4" aria-hidden="true" />
-                    <span>Tài khoản</span>
-                    {unreadNotifCount > 0 && (
-                      <span className="ml-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold text-white">
-                        {unreadNotifCount > 9 ? '9+' : unreadNotifCount}
-                      </span>
-                    )}
+                    <span>Hồ sơ</span>
                   </Link>
                   <button
                     type="button"
                     onClick={handleLogout}
-                    className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-full border border-surface-strong bg-white px-4 text-sm font-semibold text-red-600 hover:border-red-600 hover:bg-surface-subtle transition-colors cursor-pointer"
+                    className="inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-full border border-surface-strong bg-white px-4 text-sm font-semibold text-red-600 hover:border-red-600 hover:bg-surface-subtle transition-colors cursor-pointer"
                   >
                     <LogOut className="w-4 h-4" aria-hidden="true" /> Đăng xuất
                   </button>
@@ -419,7 +472,7 @@ export function Header() {
                     <Link
                       to={ROUTES.STAFF_CHECKIN}
                       onClick={() => setMobileOpen(false)}
-                      className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-full border border-surface-strong bg-white px-4 text-sm font-semibold text-ink hover:border-ink hover:bg-surface-subtle transition-colors"
+                      className="inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-full border border-surface-strong bg-white px-4 text-sm font-semibold text-ink hover:border-ink hover:bg-surface-subtle transition-colors"
                     >
                       <QrCode className="w-4 h-4" aria-hidden="true" /> Check-in QR
                     </Link>
@@ -428,7 +481,7 @@ export function Header() {
                     <Link
                       to={ROUTES.ADMIN_DASHBOARD}
                       onClick={() => setMobileOpen(false)}
-                      className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-full border border-surface-strong bg-white px-4 text-sm font-semibold text-primary hover:border-primary hover:bg-surface-subtle transition-colors"
+                      className="inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-full border border-surface-strong bg-white px-4 text-sm font-semibold text-primary hover:border-primary hover:bg-surface-subtle transition-colors"
                     >
                       <BarChart3 className="w-4 h-4" aria-hidden="true" /> Quản trị Admin
                     </Link>

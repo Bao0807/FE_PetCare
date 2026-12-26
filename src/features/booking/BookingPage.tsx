@@ -66,10 +66,10 @@ export default function BookingPage() {
         description="Chọn chi nhánh PetCare gần bạn, giữ khung giờ trống thực tế, check-in QR nhanh và nhận ưu đãi mua kèm thức ăn giảm 10%."
         canonicalPath={ROUTES.BOOKING}
       />
-      <Container className="py-8 pb-24 lg:pb-8 space-y-6">
+      <Container className="py-6 sm:py-8 pb-24 lg:pb-8 space-y-6">
         <Breadcrumb items={[{ label: 'Đặt lịch dịch vụ' }]} />
-        <h1 className="inline-flex items-center gap-3 font-serif text-3xl sm:text-4xl font-semibold tracking-tight text-ink">
-          <CalendarCheck className="w-7 h-7 sm:w-8 sm:h-8 text-ink shrink-0" strokeWidth={1.75} aria-hidden="true" />
+        <h1 className="inline-flex items-center gap-2.5 sm:gap-3 font-serif text-2xl sm:text-4xl font-semibold tracking-tight text-ink">
+          <CalendarCheck className="w-6 h-6 sm:w-8 sm:h-8 text-ink shrink-0" strokeWidth={1.75} aria-hidden="true" />
           <span>Đặt lịch Spa &amp; Khám định kỳ</span>
         </h1>
 
@@ -148,7 +148,7 @@ export default function BookingPage() {
                     name="branchId"
                     value={flow.branchId}
                     onChange={(e) => flow.setBranchId(e.target.value)}
-                    className="h-11 w-full rounded-xl border border-surface-strong bg-white px-3 text-sm font-medium text-ink focus:border-ink focus:outline-none"
+                    className="h-11 w-full rounded-xl border border-surface-strong bg-white px-3 text-base sm:text-sm font-medium text-ink focus:border-ink focus:outline-none"
                   >
                     {flow.branches.map((b) => (
                       <option key={b.id} value={b.id}>{b.name}</option>
@@ -164,7 +164,7 @@ export default function BookingPage() {
                     name="serviceId"
                     value={flow.serviceId}
                     onChange={(e) => flow.setServiceId(e.target.value)}
-                    className="h-11 w-full rounded-xl border border-surface-strong bg-white px-3 text-sm font-medium text-ink focus:border-ink focus:outline-none"
+                    className="h-11 w-full rounded-xl border border-surface-strong bg-white px-3 text-base sm:text-sm font-medium text-ink focus:border-ink focus:outline-none"
                   >
                     {flow.services.map((s) => (
                       <option key={s.id} value={s.id}>{s.name} ({formatCurrency(s.price)})</option>
@@ -303,7 +303,7 @@ export default function BookingPage() {
                     name="petType"
                     value={flow.petType}
                     onChange={(e) => flow.setPetType(e.target.value as 'DOG' | 'CAT')}
-                    className="h-11 w-full rounded-xl border border-surface-strong bg-white px-3 text-sm font-medium text-ink focus:border-ink focus:outline-none"
+                    className="h-11 w-full rounded-xl border border-surface-strong bg-white px-3 text-base sm:text-sm font-medium text-ink focus:border-ink focus:outline-none"
                   >
                     <option value="DOG">Chó</option>
                     <option value="CAT">Mèo</option>
@@ -465,7 +465,7 @@ export default function BookingPage() {
         </div>
       </Container>
 
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-surface-border bg-white/95 backdrop-blur-md px-4 py-3 lg:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-surface-border bg-white/95 backdrop-blur-md px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden">
         <div className="mx-auto flex max-w-lg items-center justify-between gap-3">
           <div className="min-w-0">
             <div className="text-[11px] font-medium text-ink-muted">

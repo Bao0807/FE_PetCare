@@ -261,7 +261,7 @@ export default function AdminProductsPage() {
       <SeoHead title="Quản trị Kho & Sản phẩm — PetCare Admin" description="Quản trị tồn kho PetCare." noIndex />
 
       {/* Quick Inventory Metric Filters */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
         {(
           [
             { key: 'ALL', label: 'Tổng sản phẩm', value: summary.total, tone: 'text-ink' },
@@ -305,7 +305,7 @@ export default function AdminProductsPage() {
           aria-label="Lọc danh mục sản phẩm"
           value={categoryFilter}
           onChange={(e) => setCategoryFilter(e.target.value as ProductCategory | 'ALL')}
-          className="h-11 rounded-xl border border-surface-strong bg-white px-3 text-sm font-medium text-ink focus:border-ink focus:outline-none"
+          className="h-11 rounded-xl border border-surface-strong bg-white px-3 text-base sm:text-sm font-medium text-ink focus:border-ink focus:outline-none"
         >
           <option value="ALL">Tất cả danh mục</option>
           {PRODUCT_CATEGORIES.map((c) => (

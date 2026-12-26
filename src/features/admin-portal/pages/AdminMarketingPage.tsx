@@ -110,7 +110,7 @@ export default function AdminMarketingPage() {
               name="landingPath"
               value={landingPath}
               onChange={(e) => setLandingPath(e.target.value)}
-              className="h-11 w-full rounded-xl border border-surface-strong bg-white px-3 text-sm text-ink focus:border-ink focus:outline-none"
+              className="h-11 w-full rounded-xl border border-surface-strong bg-white px-3 text-base sm:text-sm text-ink focus:border-ink focus:outline-none"
             >
               <option value={ROUTES.CAMPAIGN_COMBO}>Landing Combo Ưu đãi</option>
               <option value={ROUTES.BOOKING}>Trang Đặt lịch Spa</option>
@@ -132,7 +132,7 @@ export default function AdminMarketingPage() {
         </div>
 
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 rounded-xl border border-surface-border bg-surface-subtle p-3">
-          <code className="flex-1 truncate font-mono text-xs text-ink">{generatedUrl}</code>
+          <code className="flex-1 break-all sm:truncate font-mono text-xs text-ink">{generatedUrl}</code>
           <Button variant="cta" size="sm" onClick={() => copyText(generatedUrl)} className="shrink-0">
             <Copy className="w-3.5 h-3.5" /> Sao chép URL
           </Button>

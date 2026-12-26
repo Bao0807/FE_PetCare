@@ -32,7 +32,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             aria-invalid={Boolean(error)}
             aria-describedby={props['aria-describedby'] ?? messageId}
             className={cn(
-              'w-full min-h-11 rounded-xl border bg-white px-4 py-2.5 text-sm sm:text-base text-ink placeholder:text-zinc-400 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-primary/20',
+              'w-full min-h-11 rounded-xl border bg-white px-4 py-2.5 text-base sm:text-sm text-ink placeholder:text-zinc-400 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-primary/20',
               error ? 'border-red-600 focus:border-red-600' : 'border-surface-strong focus:border-ink',
               isPassword && 'pr-11',
               className

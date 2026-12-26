@@ -16,7 +16,7 @@ export function Card({
     <div
       className={cn(
         'rounded-2xl border border-surface-border bg-white',
-        padded && 'p-5 sm:p-6',
+        padded && 'p-4 sm:p-6',
         interactive && 'transition-colors duration-200 hover:border-ink/40 cursor-pointer',
         className
       )}

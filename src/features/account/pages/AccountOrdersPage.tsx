@@ -200,7 +200,7 @@ export default function AccountOrdersPage() {
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-1.5 border-t border-surface-border pt-3">
+        <div className="flex gap-1.5 overflow-x-auto no-scrollbar border-t border-surface-border pt-3 pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0">
           {FILTER_TABS.map((tab) => {
             const active = statusFilter === tab.value;
             const count =
@@ -213,7 +213,7 @@ export default function AccountOrdersPage() {
                 type="button"
                 onClick={() => setStatusFilter(tab.value)}
                 className={cn(
-                  'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-all duration-150 cursor-pointer active:scale-[0.98]',
+                  'inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-all duration-150 cursor-pointer active:scale-[0.98]',
                   active
                     ? 'border-primary bg-white text-primary ring-1 ring-primary shadow-sm'
                     : 'border-surface-border bg-white text-ink-body hover:border-primary hover:text-primary'

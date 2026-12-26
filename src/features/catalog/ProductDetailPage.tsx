@@ -219,31 +219,47 @@ export default function ProductDetailPage() {
                 Giảm tự động 10% giá sản phẩm này và miễn phí vận chuyển khi đặt kèm bất kỳ lịch hẹn Spa/Khám thú y nào trong cùng giỏ hàng.
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-3 pt-2">
-              <QuantityInput
-                size="md"
-                value={quantity}
-                min={1}
-                max={remainingStock}
+            <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 pt-2">
+              <div className="flex items-center gap-2.5">
+                <QuantityInput
+                  size="md"
+                  value={quantity}
+                  min={1}
+                  max={remainingStock}
+                  disabled={purchasableStock <= 0 || remainingStock <= 0}
+                  ariaLabel={`Số lượng ${product.name}`}
+                  onChange={setQuantity}
+                  onExceedMax={(allowed) =>
+                    toast.info(`Chỉ còn tối đa ${allowed} sản phẩm khả dụng để thêm vào giỏ.`, {
+                      id: `pdp-max-${product.id}`,
+                    })
+                  }
+                />
+                <Button
+                  variant="cta"
+                  size="lg"
+                  onClick={() => handleAdd(false)}
+                  disabled={purchasableStock <= 0 || remainingStock <= 0}
+                  className="flex-1 sm:flex-initial"
+                >
+                  <ShoppingCart className="w-4 h-4 shrink-0" />
+                  <span className="truncate">
+                    {purchasableStock <= 0
+                      ? 'Tạm hết hàng'
+                      : remainingStock <= 0
+                        ? `Đã đạt tối đa (${purchasableStock})`
+                        : 'Thêm vào giỏ hàng'}
+                  </span>
+                </Button>
+              </div>
+              <Button
+                variant="secondary"
+                size="lg"
+                onClick={() => handleAdd(true)}
                 disabled={purchasableStock <= 0 || remainingStock <= 0}
-                ariaLabel={`Số lượng ${product.name}`}
-                onChange={setQuantity}
-                onExceedMax={(allowed) =>
-                  toast.info(`Chỉ còn tối đa ${allowed} sản phẩm khả dụng để thêm vào giỏ.`, {
-                    id: `pdp-max-${product.id}`,
-                  })
-                }
-              />
-              <Button variant="cta" size="lg" onClick={() => handleAdd(false)} disabled={purchasableStock <= 0 || remainingStock <= 0}>
-                <ShoppingCart className="w-4 h-4" />
-                {purchasableStock <= 0
-                  ? 'Tạm hết hàng'
-                  : remainingStock <= 0
-                    ? `Đã đạt tối đa trong giỏ (${purchasableStock})`
-                    : 'Thêm vào giỏ hàng'}
-              </Button>
-              <Button variant="secondary" size="lg" onClick={() => handleAdd(true)} disabled={purchasableStock <= 0 || remainingStock <= 0}>
-                <CalendarCheck className="w-4 h-4" /> Đặt lịch kèm sản phẩm
+                className="w-full sm:w-auto"
+              >
+                <CalendarCheck className="w-4 h-4 shrink-0" /> Đặt lịch kèm sản phẩm
               </Button>
             </div>
             {inCartQty > 0 && purchasableStock > 0 && (

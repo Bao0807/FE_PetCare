@@ -117,8 +117,8 @@ export default function AdminOverviewPage() {
       {/* Mode Switcher & Dynamic Filter Bar */}
       <Card className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="inline-flex items-center gap-2.5 font-serif text-2xl sm:text-[26px] font-semibold tracking-tight text-ink">
-            <BarChart3 className="w-6 h-6 text-ink shrink-0" strokeWidth={1.75} aria-hidden="true" />
+          <h1 className="inline-flex items-center gap-2.5 font-serif text-xl sm:text-[26px] font-semibold tracking-tight text-ink">
+            <BarChart3 className="w-5 h-5 sm:w-6 sm:h-6 text-ink shrink-0" strokeWidth={1.75} aria-hidden="true" />
             <span>Phân tích Kinh doanh &amp; Vận hành O2O</span>
           </h1>
 
@@ -171,14 +171,14 @@ export default function AdminOverviewPage() {
               <Filter className="w-3.5 h-3.5 text-ink" /> Bộ lọc:
             </div>
 
-            <div className="inline-flex rounded-xl border border-surface-border bg-surface-subtle p-0.5">
+            <div className="inline-flex w-full sm:w-auto overflow-x-auto no-scrollbar rounded-xl border border-surface-border bg-surface-subtle p-0.5">
               {RANGE_OPTIONS.map((opt) => (
                 <button
                   key={opt.value}
                   type="button"
                   onClick={() => setFilter((f) => ({ ...f, range: opt.value, selectedMonth: undefined }))}
                   className={cn(
-                    'rounded-lg px-2.5 py-1 text-xs font-semibold transition-all duration-150 cursor-pointer',
+                    'flex-1 sm:flex-initial shrink-0 rounded-lg px-2.5 py-1.5 sm:py-1 text-xs font-semibold transition-all duration-150 cursor-pointer',
                     filter.range === opt.value
                       ? 'bg-white text-primary shadow-sm'
                       : 'text-ink-muted hover:text-ink'
@@ -195,7 +195,7 @@ export default function AdminOverviewPage() {
               aria-label="Lọc theo chi nhánh"
               value={filter.branchId}
               onChange={(e) => setFilter((f) => ({ ...f, branchId: e.target.value, selectedMonth: undefined }))}
-              className="h-9 rounded-xl border border-surface-strong bg-white px-3 text-xs font-medium text-ink focus:border-ink focus:outline-none"
+              className="h-10 sm:h-9 w-full sm:w-auto rounded-xl border border-surface-strong bg-white px-3 text-base sm:text-xs font-medium text-ink focus:border-ink focus:outline-none"
             >
               <option value="ALL">Tất cả chi nhánh (4)</option>
               {branches.map((b) => (
@@ -211,7 +211,7 @@ export default function AdminOverviewPage() {
               aria-label="Lọc theo kênh tiếp thị"
               value={filter.utmSource}
               onChange={(e) => setFilter((f) => ({ ...f, utmSource: e.target.value, selectedMonth: undefined }))}
-              className="h-9 rounded-xl border border-surface-strong bg-white px-3 text-xs font-medium text-ink focus:border-ink focus:outline-none"
+              className="h-10 sm:h-9 w-full sm:w-auto rounded-xl border border-surface-strong bg-white px-3 text-base sm:text-xs font-medium text-ink focus:border-ink focus:outline-none"
             >
               {UTM_OPTIONS.map((u) => (
                 <option key={u.value} value={u.value}>
@@ -267,7 +267,7 @@ export default function AdminOverviewPage() {
           <iframe
             src={DASHBOARD_URL}
             title="PetCare External BI Dashboard (SV3)"
-            className="h-[740px] w-full border-0"
+            className="h-[520px] sm:h-[740px] w-full border-0"
           />
         </Card>
       ) : isLoading || !overview ? (
@@ -283,13 +283,13 @@ export default function AdminOverviewPage() {
         <>
           {/* Stripe-style Unified KPI Metric Strip + Daily Action Drill-Down Bar */}
           <Card padded={false} className="overflow-hidden">
-            <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-surface-border">
-              <div className="p-5 space-y-1">
-                <div className="text-xs font-medium text-ink-muted">Doanh thu hợp lệ</div>
-                <div className="font-heading text-2xl font-bold tracking-tight text-ink">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-surface-border">
+              <div className="bg-white p-3.5 sm:p-5 space-y-1 min-w-0">
+                <div className="text-[11px] sm:text-xs font-medium text-ink-muted">Doanh thu hợp lệ</div>
+                <div className="font-heading text-lg sm:text-2xl font-bold tracking-tight text-ink break-words">
                   {formatCurrency(overview.kpis.totalRevenue)}
                 </div>
-                <div className="text-xs">
+                <div className="text-[11px] sm:text-xs">
                   <span
                     className={cn(
                       'font-semibold',
@@ -303,22 +303,22 @@ export default function AdminOverviewPage() {
                 </div>
               </div>
 
-              <div className="p-5 space-y-1">
-                <div className="text-xs font-medium text-ink-muted">Tổng đơn hàng &amp; lịch hẹn</div>
-                <div className="font-heading text-2xl font-bold tracking-tight text-ink">
+              <div className="bg-white p-3.5 sm:p-5 space-y-1 min-w-0">
+                <div className="text-[11px] sm:text-xs font-medium text-ink-muted">Tổng đơn hàng &amp; lịch hẹn</div>
+                <div className="font-heading text-lg sm:text-2xl font-bold tracking-tight text-ink">
                   {overview.kpis.totalOrders}
                 </div>
-                <div className="text-xs text-ink-muted">
+                <div className="text-[11px] sm:text-xs text-ink-muted">
                   <strong className="text-ink">{overview.kpis.completedOrders}</strong> đơn đã thanh toán / hoàn tất
                 </div>
               </div>
 
-              <div className="p-5 space-y-1">
-                <div className="text-xs font-medium text-ink-muted">Tỷ lệ Cross-sell O2O</div>
-                <div className="font-heading text-2xl font-bold tracking-tight text-emerald-700">
+              <div className="bg-white p-3.5 sm:p-5 space-y-1 min-w-0">
+                <div className="text-[11px] sm:text-xs font-medium text-ink-muted">Tỷ lệ Cross-sell O2O</div>
+                <div className="font-heading text-lg sm:text-2xl font-bold tracking-tight text-emerald-700">
                   {overview.kpis.crossSellRatePct}%
                 </div>
-                <div className="text-xs text-ink-muted">
+                <div className="text-[11px] sm:text-xs text-ink-muted">
                   Giá trị đơn TB thay đổi{' '}
                   <strong className="text-ink">
                     {overview.kpis.crossSellAovLiftPct >= 0 ? '+' : ''}
@@ -327,13 +327,13 @@ export default function AdminOverviewPage() {
                 </div>
               </div>
 
-              <div className="p-5 space-y-1">
-                <div className="text-xs font-medium text-ink-muted">Công suất khung giờ TB</div>
-                <div className="font-heading text-2xl font-bold tracking-tight text-ink">
+              <div className="bg-white p-3.5 sm:p-5 space-y-1 min-w-0">
+                <div className="text-[11px] sm:text-xs font-medium text-ink-muted">Công suất khung giờ TB</div>
+                <div className="font-heading text-lg sm:text-2xl font-bold tracking-tight text-ink">
                   {overview.kpis.avgUtilizationPct}%
                 </div>
-                <div className="text-xs text-ink-muted">
-                  CLV trung bình: <strong className="text-ink">{formatCurrency(overview.kpis.avgClv)}</strong>
+                <div className="text-[11px] sm:text-xs text-ink-muted">
+                  CLV TB: <strong className="text-ink">{formatCurrency(overview.kpis.avgClv)}</strong>
                 </div>
               </div>
             </div>

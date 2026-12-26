@@ -10,6 +10,12 @@
     scroll-behavior: smooth;
     color: var(--color-text-body);
     background-color: var(--color-background);
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-x: none;
+  }
+
+  body {
+    overscroll-behavior-x: none;
   }
 
   h1,

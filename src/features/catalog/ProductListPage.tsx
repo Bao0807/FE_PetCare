@@ -81,10 +81,10 @@ export default function ProductListPage() {
         description="Mua sắm thức ăn hạt, pate, sữa tắm, đồ chơi và phụ kiện chó mèo chính hãng tại PetCare. Giảm thêm 10% khi nhận tại chi nhánh kèm lịch Spa."
         canonicalPath={ROUTES.PRODUCTS}
       />
-      <Container className="py-8 space-y-6">
+      <Container className="py-6 sm:py-8 space-y-5 sm:space-y-6">
         <Breadcrumb items={[{ label: 'Phụ kiện & Thức ăn' }]} />
-        <h1 className="inline-flex items-center gap-3 font-serif text-3xl sm:text-4xl font-semibold tracking-tight text-ink">
-          <ShoppingBag className="w-7 h-7 sm:w-8 sm:h-8 text-ink shrink-0" strokeWidth={1.75} aria-hidden="true" />
+        <h1 className="inline-flex items-center gap-2.5 sm:gap-3 font-serif text-2xl sm:text-4xl font-semibold tracking-tight text-ink">
+          <ShoppingBag className="w-6 h-6 sm:w-8 sm:h-8 text-ink shrink-0" strokeWidth={1.75} aria-hidden="true" />
           <span>Thức ăn &amp; Phụ kiện Thú cưng</span>
         </h1>
 
@@ -118,7 +118,7 @@ export default function ProductListPage() {
                 setPetType(e.target.value as PetType);
                 setPage(1);
               }}
-              className="h-11 rounded-xl border border-surface-strong bg-white px-3 text-sm font-medium text-ink focus:border-ink focus:outline-none md:col-span-3"
+              className="h-11 rounded-xl border border-surface-strong bg-white px-3 text-base sm:text-sm font-medium text-ink focus:border-ink focus:outline-none md:col-span-3"
             >
               <option value="ALL">Tất cả thú cưng</option>
               <option value="DOG">Dành cho Chó</option>
@@ -133,7 +133,7 @@ export default function ProductListPage() {
                 setSortBy(e.target.value as typeof sortBy);
                 setPage(1);
               }}
-              className="h-11 rounded-xl border border-surface-strong bg-white px-3 text-sm font-medium text-ink focus:border-ink focus:outline-none md:col-span-4"
+              className="h-11 rounded-xl border border-surface-strong bg-white px-3 text-base sm:text-sm font-medium text-ink focus:border-ink focus:outline-none md:col-span-4"
             >
               <option value="featured">Sắp xếp: Nổi bật</option>
               <option value="price_asc">Giá tăng dần</option>
@@ -141,7 +141,7 @@ export default function ProductListPage() {
               <option value="rating_desc">Đánh giá cao nhất</option>
             </select>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex gap-2 overflow-x-auto no-scrollbar pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0">
             {CATEGORIES.map((cat) => {
               const active = category === cat.value;
               return (
@@ -154,8 +154,8 @@ export default function ProductListPage() {
                   }}
                   className={
                     active
-                      ? 'inline-flex min-h-9 items-center justify-center rounded-full border border-primary bg-white px-4 py-1.5 font-heading text-xs sm:text-sm font-semibold text-primary ring-1 ring-primary shadow-sm transition-all duration-150 cursor-pointer active:scale-[0.98]'
-                      : 'inline-flex min-h-9 items-center justify-center rounded-full border border-surface-strong bg-white px-4 py-1.5 font-heading text-xs sm:text-sm font-semibold text-ink hover:border-primary hover:text-primary transition-all duration-150 cursor-pointer active:scale-[0.98]'
+                      ? 'inline-flex min-h-9 shrink-0 items-center justify-center rounded-full border border-primary bg-white px-4 py-1.5 font-heading text-xs sm:text-sm font-semibold text-primary ring-1 ring-primary shadow-sm transition-all duration-150 cursor-pointer active:scale-[0.98]'
+                      : 'inline-flex min-h-9 shrink-0 items-center justify-center rounded-full border border-surface-strong bg-white px-4 py-1.5 font-heading text-xs sm:text-sm font-semibold text-ink hover:border-primary hover:text-primary transition-all duration-150 cursor-pointer active:scale-[0.98]'
                   }
                 >
                   {cat.label}

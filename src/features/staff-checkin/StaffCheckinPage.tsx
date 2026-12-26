@@ -151,16 +151,16 @@ export default function StaffCheckinPage() {
         description="Xác thực mã QR lịch hẹn tại cửa hàng PetCare."
         noIndex
       />
-      <Container className="py-10">
-        <div className="mx-auto max-w-2xl space-y-6">
-          <Card className="space-y-5">
+      <Container className="py-6 sm:py-10">
+        <div className="mx-auto max-w-2xl space-y-5 sm:space-y-6">
+          <Card className="space-y-4 sm:space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-surface-subtle border border-surface-border text-ink shrink-0">
-                  <QrCode className="w-6 h-6" strokeWidth={1.75} aria-hidden="true" />
+                <div className="inline-flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-2xl bg-surface-subtle border border-surface-border text-ink shrink-0">
+                  <QrCode className="w-5 h-5 sm:w-6 sm:h-6" strokeWidth={1.75} aria-hidden="true" />
                 </div>
                 <div>
-                  <h1 className="font-serif text-2xl font-semibold tracking-tight text-ink">
+                  <h1 className="font-serif text-xl sm:text-2xl font-semibold tracking-tight text-ink">
                     Cổng Check-in QR Nhân viên
                   </h1>
                   <p className="text-xs sm:text-sm text-ink-muted">
@@ -174,7 +174,7 @@ export default function StaffCheckinPage() {
             <div
               role="tablist"
               aria-label="Phương thức check-in QR"
-              className="grid grid-cols-3 gap-1.5 rounded-2xl border border-surface-border bg-surface-subtle p-1"
+              className="grid grid-cols-3 gap-1 sm:gap-1.5 rounded-2xl border border-surface-border bg-surface-subtle p-1"
             >
               {MODE_TABS.map((tab) => {
                 const Icon = tab.icon;
@@ -192,14 +192,14 @@ export default function StaffCheckinPage() {
                       }
                     }}
                     className={cn(
-                      'inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs sm:text-sm font-heading font-semibold transition-all cursor-pointer',
+                      'inline-flex min-h-11 sm:min-h-10 flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 rounded-xl px-1.5 sm:px-3 py-2 text-[11px] sm:text-sm font-heading font-semibold leading-tight transition-all cursor-pointer',
                       isSelected
                         ? 'bg-white text-ink shadow-sm border border-surface-border'
                         : 'text-ink-muted hover:text-ink'
                     )}
                   >
                     <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
-                    <span className="truncate">{tab.label}</span>
+                    <span className="text-center">{tab.label}</span>
                   </button>
                 );
               })}

@@ -40,7 +40,7 @@ export function Footer({ flushTop = false }: FooterProps) {
     <footer
       className={cn(
         'border-t border-surface-border bg-surface-subtle text-ink-body',
-        flushTop ? 'mt-0' : 'mt-20'
+        flushTop ? 'mt-0' : 'mt-14 sm:mt-20'
       )}
     >
       <Container className="py-12 space-y-10">
@@ -61,19 +61,19 @@ export function Footer({ flushTop = false }: FooterProps) {
               <span>Cảm ơn bạn đã đăng ký nhận bản tin PetCare.</span>
             </div>
           ) : (
-            <form onSubmit={handleSubscribe} className="flex w-full max-w-md items-center gap-2">
+            <form onSubmit={handleSubscribe} className="flex flex-col sm:flex-row w-full max-w-md items-stretch sm:items-center gap-2">
               <input
                 type="email"
                 aria-label="Email nhận Tạp chí PetCare"
                 placeholder="email@example.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="h-11 flex-1 rounded-full border border-surface-strong bg-white px-4 text-sm text-ink placeholder:text-zinc-400 focus:border-ink focus:outline-none"
+                className="h-11 flex-1 rounded-full border border-surface-strong bg-white px-4 text-base sm:text-sm text-ink placeholder:text-zinc-400 focus:border-ink focus:outline-none"
               />
               <button
                 type="submit"
                 disabled={submitting}
-                className="inline-flex h-11 shrink-0 items-center justify-center rounded-full bg-primary px-5 font-heading text-xs sm:text-sm font-semibold text-white hover:bg-primary-hover transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                className="inline-flex h-11 shrink-0 items-center justify-center rounded-full bg-primary px-5 font-heading text-sm font-semibold text-white hover:bg-primary-hover transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 {submitting ? 'Đang gửi...' : 'Đăng ký'}
               </button>

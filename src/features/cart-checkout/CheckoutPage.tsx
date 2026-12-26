@@ -163,13 +163,13 @@ export default function CheckoutPage() {
   return (
     <>
       <SeoHead title="Thanh toán đơn hàng" description="Xác nhận thông tin và thanh toán đơn hàng PetCare." noIndex />
-      <Container className="py-8 space-y-6">
+      <Container className="py-6 sm:py-8 pb-24 lg:pb-8 space-y-6">
         <Breadcrumb items={[{ label: 'Giỏ hàng', path: ROUTES.CART }, { label: 'Thanh toán' }]} />
-        <h1 className="inline-flex items-center gap-3 font-serif text-3xl sm:text-4xl font-semibold tracking-tight text-ink">
-          <CreditCard className="w-7 h-7 sm:w-8 sm:h-8 text-ink shrink-0" strokeWidth={1.75} aria-hidden="true" />
+        <h1 className="inline-flex items-center gap-2.5 sm:gap-3 font-serif text-2xl sm:text-4xl font-semibold tracking-tight text-ink">
+          <CreditCard className="w-6 h-6 sm:w-8 sm:h-8 text-ink shrink-0" strokeWidth={1.75} aria-hidden="true" />
           <span>Xác nhận thông tin &amp; Thanh toán</span>
         </h1>
-        <form onSubmit={handleSubmit(onSubmit)} className="grid gap-6 lg:grid-cols-12">
+        <form id="checkout-form" onSubmit={handleSubmit(onSubmit)} className="grid gap-6 lg:grid-cols-12">
           <div className="space-y-6 lg:col-span-7">
             <Card className="space-y-4">
               <h2 className="font-serif text-xl font-semibold text-ink">Thông tin khách hàng &amp; nhận vé QR</h2>
@@ -310,6 +310,28 @@ export default function CheckoutPage() {
           </Card>
         </form>
       </Container>
+
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-surface-border bg-white/95 backdrop-blur-md px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden">
+        <div className="mx-auto flex max-w-lg items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="text-[11px] font-medium text-ink-muted">Tổng thanh toán</div>
+            <div className="font-heading text-base font-bold text-ink">
+              {formatCurrency(totals.finalTotal)}
+            </div>
+          </div>
+          <Button
+            type="submit"
+            form="checkout-form"
+            variant="cta"
+            size="md"
+            isLoading={isSubmitting || isRedirecting}
+            className="shrink-0"
+          >
+            <ShieldCheck className="w-4 h-4" />
+            {paymentMethod === 'VNPAY' ? 'Thanh toán VNPay' : 'Xác nhận đơn'}
+          </Button>
+        </div>
+      </div>
     </>
   );
 }

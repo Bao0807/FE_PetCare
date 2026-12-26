@@ -53,7 +53,7 @@ export function Modal({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-50 !mt-0 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 !mt-0 flex items-end sm:items-center justify-center bg-black/50 p-2.5 sm:p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-label={title}
@@ -63,18 +63,18 @@ export function Modal({
         ref={panelRef}
         tabIndex={-1}
         className={cn(
-          'w-full rounded-2xl bg-white p-6 shadow-xl border border-surface-border max-h-[90vh] overflow-y-auto focus:outline-none',
+          'w-full rounded-2xl bg-white p-4 sm:p-6 shadow-xl border border-surface-border max-h-[88dvh] overflow-y-auto focus:outline-none',
           maxWidthClass
         )}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="mb-4 flex items-center justify-between gap-4 border-b border-surface-border pb-3">
-          <h2 className="font-serif text-xl font-semibold tracking-tight text-ink">{title}</h2>
+        <div className="sticky -top-4 sm:-top-6 z-10 -mx-4 sm:-mx-6 mb-4 flex items-center justify-between gap-3 border-b border-surface-border bg-white px-4 sm:px-6 pt-4 sm:pt-6 pb-3">
+          <h2 className="font-serif text-lg sm:text-xl font-semibold tracking-tight text-ink">{title}</h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Đóng hộp thoại"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full text-ink-muted hover:bg-surface-subtle hover:text-ink transition-colors cursor-pointer"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-surface-subtle hover:text-ink transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>

@@ -182,7 +182,7 @@ export default function AdminOrdersPage() {
       <SeoHead title="Quản lý Đơn hàng & Lịch hẹn — PetCare Admin" description="Quản lý đơn hàng PetCare." noIndex />
 
       {/* Status Filter Pills */}
-      <div className="flex flex-wrap gap-2">
+      <div className="flex gap-2 overflow-x-auto no-scrollbar pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0">
         {ORDER_STATUSES.map((st) => {
           const active = statusFilter === st;
           const label = st === 'ALL' ? 'Tất cả đơn' : ORDER_STATUS_META[st].label;
@@ -195,7 +195,7 @@ export default function AdminOrdersPage() {
                 setPage(1);
               }}
               className={cn(
-                'inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all duration-150 cursor-pointer active:scale-[0.98]',
+                'inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all duration-150 cursor-pointer active:scale-[0.98]',
                 active
                   ? 'border-primary bg-white text-primary ring-1 ring-primary shadow-sm'
                   : 'border-surface-border bg-white text-ink-body hover:border-primary hover:text-primary'
@@ -241,7 +241,7 @@ export default function AdminOrdersPage() {
             setBranchFilter(e.target.value);
             setPage(1);
           }}
-          className="h-11 rounded-xl border border-surface-strong bg-white px-3 text-sm font-medium text-ink focus:border-ink focus:outline-none md:col-span-3"
+          className="h-11 rounded-xl border border-surface-strong bg-white px-3 text-base sm:text-sm font-medium text-ink focus:border-ink focus:outline-none md:col-span-3"
         >
           <option value="ALL">Tất cả chi nhánh</option>
           {branches.map((b) => (
@@ -259,7 +259,7 @@ export default function AdminOrdersPage() {
             setPaymentFilter(e.target.value as 'ALL' | 'VNPAY' | 'PAY_AT_STORE');
             setPage(1);
           }}
-          className="h-11 rounded-xl border border-surface-strong bg-white px-3 text-sm font-medium text-ink focus:border-ink focus:outline-none md:col-span-3"
+          className="h-11 rounded-xl border border-surface-strong bg-white px-3 text-base sm:text-sm font-medium text-ink focus:border-ink focus:outline-none md:col-span-3"
         >
           <option value="ALL">Mọi thanh toán</option>
           <option value="VNPAY">VNPay Online</option>

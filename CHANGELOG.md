@@ -19,6 +19,23 @@ Quy ước ghi log theo chuẩn [Keep a Changelog](https://keepachangelog.com/en
 
 ---
 
+## [2026-12-27] Rà soát và tối ưu toàn diện giao diện Mobile (Storefront, Tài khoản, Check-in QR & Admin)
+
+### Changed
+- **Nền tảng UI & Điều hướng** (`src/index.css`, `Input.tsx`, `Card.tsx`, `Modal.tsx`, `Header.tsx`, `Footer.tsx`):
+  - Đặt cỡ chữ `text-base sm:text-sm` cho toàn bộ `<input>` và `<select>` trên mobile để ngăn Safari iOS tự động zoom khi chạm nhập liệu; thêm `-webkit-tap-highlight-color: transparent` và `overscroll-behavior-x: none`.
+  - Tinh gọn padding `Card` (`p-4 sm:p-6`), nâng cấp `Modal` theo dạng bottom-sheet gọn trên mobile kèm thanh tiêu đề dính (`sticky`) khi cuộn biểu mẫu dài.
+  - Gắn chấm đỏ báo thông báo chưa đọc trên nút menu hamburger mobile và bổ sung lối tắt trực tiếp (Thông báo, Đơn hàng, Lịch hẹn & Vé QR, Thú cưng) trong drawer di động của `Header`; căn dọc form đăng ký bản tin ở `Footer` trên màn nhỏ.
+- **Luồng khách hàng & Đặt lịch / Thanh toán** (`AccountLayout.tsx`, `CartPage.tsx`, `CheckoutPage.tsx`, `BookingPage.tsx`, `ProductDetailPage.tsx`, `ServiceDetailPage.tsx`, `ProductListPage.tsx`, `StoreLocatorPage.tsx`, `BranchDetailPage.tsx`, `AccountOrdersPage.tsx`, `AccountBookingsPage.tsx`, `AccountNotificationsPage.tsx`, `AffiliatePage.tsx`):
+  - Thay sidebar dọc chiếm màn hình bằng **thanh tab cuộn ngang gọn + thẻ hồ sơ ngắn** trên mobile trong `AccountLayout` (giữ nguyên sidebar dọc trên desktop).
+  - Xếp gọn dòng sản phẩm/lịch hẹn trên `CartPage` để tên không bị cắt cụt, đồng thời bổ sung **thanh thanh toán dính đáy màn hình** (`safe-area-inset-bottom`) cho cả `CartPage`, `CheckoutPage` và `BookingPage`.
+  - Chuyển các dải chip lọc danh mục/trạng thái dài sang vuốt ngang (`overflow-x-auto no-scrollbar`) trên mobile, chuẩn hóa lưới sản phẩm 2 cột trên `ServiceDetailPage`, tối ưu chiều cao bản đồ chi nhánh và cụm nút CTA chi tiết sản phẩm.
+- **Cổng Check-in QR & Trang quản trị Admin** (`StaffCheckinPage.tsx`, `QrCameraScanner.tsx`, `AdminOverviewPage.tsx`, `AdminOrdersPage.tsx`, `AdminProductsPage.tsx`, `AdminServicesPage.tsx`, `AdminVouchersPage.tsx`, `AdminMarketingPage.tsx`):
+  - Xếp icon phía trên nhãn ở 3 tab chế độ Check-in QR để không bị cắt chữ trên màn `360px` và dùng khung camera vuông `aspect-square` cho tư thế cầm dọc điện thoại.
+  - Khắc phục lỗi viền chia `divide-y` trong lưới 2x2 KPI của `AdminOverviewPage` bằng `gap-px`, thu gọn các khối chỉ số sang lưới 2 cột trên mobile, cho các bộ lọc Admin cuộn ngang và tránh tràn URL ở `AdminMarketingPage`.
+
+---
+
 ## [2026-12-26] Nâng cấp Cổng Check-in QR Nhân viên (Quét Camera & Tải ảnh QR)
 
 ### Added

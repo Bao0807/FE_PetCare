@@ -174,16 +174,16 @@ export default function AdminVouchersPage() {
     <div className="space-y-5">
       <SeoHead title="Quản lý Mã giảm giá — PetCare Admin" description="Quản trị voucher PetCare." noIndex />
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 sm:grid-cols-3">
         <Card className="space-y-1">
           <div className="text-xs font-semibold text-ink-muted">Tổng mã giảm giá</div>
           <div className="font-heading text-2xl font-bold text-ink">{vouchers.length}</div>
         </Card>
         <Card className="space-y-1">
-          <div className="text-xs font-semibold text-ink-muted">Đang kích hoạt ngoài Giỏ hàng</div>
+          <div className="text-xs font-semibold text-ink-muted">Đang kích hoạt</div>
           <div className="font-heading text-2xl font-bold text-emerald-700">{activeCount}</div>
         </Card>
-        <Card className="space-y-1">
+        <Card className="col-span-2 sm:col-span-1 space-y-1">
           <div className="text-xs font-semibold text-ink-muted">Tổng lượt áp dụng</div>
           <div className="font-heading text-2xl font-bold text-ink">{totalUsage}</div>
         </Card>

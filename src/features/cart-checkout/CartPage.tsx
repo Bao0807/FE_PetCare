@@ -256,10 +256,10 @@ export default function CartPage() {
   return (
     <>
       <SeoHead title="Giỏ hàng của bạn" description="Giỏ hàng lịch hẹn & phụ kiện PetCare." noIndex />
-      <Container className="py-8 space-y-6">
+      <Container className="py-6 sm:py-8 pb-24 lg:pb-8 space-y-6">
         <Breadcrumb items={[{ label: 'Giỏ hàng' }]} />
-        <h1 className="inline-flex items-center gap-3 font-serif text-3xl sm:text-4xl font-semibold tracking-tight text-ink">
-          <ShoppingCart className="w-7 h-7 sm:w-8 sm:h-8 text-ink shrink-0" strokeWidth={1.75} aria-hidden="true" />
+        <h1 className="inline-flex items-center gap-2.5 sm:gap-3 font-serif text-2xl sm:text-4xl font-semibold tracking-tight text-ink">
+          <ShoppingCart className="w-6 h-6 sm:w-8 sm:h-8 text-ink shrink-0" strokeWidth={1.75} aria-hidden="true" />
           <span>Giỏ hàng của bạn</span>
         </h1>
 
@@ -286,17 +286,17 @@ export default function CartPage() {
                   <CalendarCheck className="w-5 h-5 text-ink" /> Lịch hẹn Dịch vụ ({bookingItems.length})
                 </div>
                 {bookingItems.map((item) => (
-                  <div key={item.id} className="flex items-start justify-between gap-4 border-t border-surface-border pt-4">
-                    <div className="space-y-1">
+                  <div key={item.id} className="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 sm:gap-4 border-t border-surface-border pt-4">
+                    <div className="space-y-1 min-w-0">
                       <div className="font-heading font-semibold text-ink">{item.serviceName}</div>
                       <div className="text-xs text-ink-muted">{item.branchName}</div>
                       <div className="text-xs font-medium text-ink">
                         {formatDateVi(item.bookingDate)} · {item.startTime} - {item.endTime} · Bé: {item.petInfo.petName}
                       </div>
                     </div>
-                    <div className="flex items-center gap-3 shrink-0">
+                    <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
                       <span className="font-heading font-bold text-ink">{formatCurrency(item.unitPrice)}</span>
-                      <button type="button" onClick={() => removeItem(item.id)} aria-label="Xóa lịch hẹn" className="text-zinc-400 hover:text-red-600 transition-colors cursor-pointer">
+                      <button type="button" onClick={() => removeItem(item.id)} aria-label="Xóa lịch hẹn" className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 hover:bg-surface-subtle hover:text-red-600 transition-colors cursor-pointer">
                         <Trash2 className="w-4 h-4" />
                       </button>
                     </div>
@@ -328,12 +328,12 @@ export default function CartPage() {
                   const priceChanged = Boolean(liveProd && liveProd.price !== item.unitPrice);
 
                   return (
-                    <div key={item.id} className="flex items-center justify-between gap-4 border-t border-surface-border pt-4">
-                      <div className="flex items-center gap-3 min-w-0">
+                    <div key={item.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 border-t border-surface-border pt-4">
+                      <div className="flex items-start sm:items-center gap-3 min-w-0">
                         <img src={resolveImageUrl(item.imageUrl)} alt={item.name} width={64} height={64} className="h-16 w-16 rounded-xl border border-surface-border object-cover bg-surface-subtle shrink-0" />
-                        <div className="min-w-0">
-                          <div className="truncate font-heading text-sm font-semibold text-ink">{item.name}</div>
-                          <div className="flex flex-wrap items-baseline gap-2">
+                        <div className="min-w-0 flex-1">
+                          <div className="line-clamp-2 sm:truncate font-heading text-sm font-semibold text-ink">{item.name}</div>
+                          <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                             <span className="text-sm font-bold text-ink">
                               {formatCurrency(item.unitPrice * item.quantity)}
                             </span>
@@ -360,7 +360,7 @@ export default function CartPage() {
                           )}
                         </div>
                       </div>
-                      <div className="flex items-center gap-2 shrink-0">
+                      <div className="flex items-center justify-end gap-2 shrink-0 pl-[76px] sm:pl-0">
                         <QuantityInput
                           size="sm"
                           value={item.quantity}
@@ -375,7 +375,7 @@ export default function CartPage() {
                             })
                           }
                         />
-                        <button type="button" onClick={() => removeItem(item.id)} aria-label="Xóa sản phẩm" className="text-zinc-400 hover:text-red-600 transition-colors cursor-pointer">
+                        <button type="button" onClick={() => removeItem(item.id)} aria-label="Xóa sản phẩm" className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 hover:bg-surface-subtle hover:text-red-600 transition-colors cursor-pointer">
                           <Trash2 className="w-4 h-4" />
                         </button>
                       </div>
@@ -426,7 +426,7 @@ export default function CartPage() {
                       id="cart-pickup-branch"
                       value={pickupBranchId}
                       onChange={(e) => setPickupBranchId(e.target.value)}
-                      className="h-10 w-full rounded-xl border border-surface-strong bg-white px-3 text-xs sm:text-sm font-medium text-ink focus:border-ink focus:outline-none"
+                      className="h-11 w-full rounded-xl border border-surface-strong bg-white px-3 text-base sm:text-sm font-medium text-ink focus:border-ink focus:outline-none"
                     >
                       {branches.map((br) => (
                         <option key={br.id} value={br.id}>{br.name}</option>
@@ -569,6 +569,26 @@ export default function CartPage() {
           </div>
         </div>
       </Container>
+
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-surface-border bg-white/95 backdrop-blur-md px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden">
+        <div className="mx-auto flex max-w-lg items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="text-[11px] font-medium text-ink-muted">Tổng thanh toán</div>
+            <div className="font-heading text-base font-bold text-ink">
+              {formatCurrency(totals.finalTotal)}
+            </div>
+          </div>
+          <Button
+            variant="cta"
+            size="md"
+            disabled={catalogIssues.hasBlockingIssue}
+            onClick={() => navigate(ROUTES.CHECKOUT)}
+            className="shrink-0"
+          >
+            Thanh toán ngay
+          </Button>
+        </div>
+      </div>
     </>
   );
 }

@@ -102,7 +102,7 @@ export default function ServiceDetailPage() {
             <div className="pt-2">
               <Link
                 to={`${ROUTES.BOOKING}?serviceId=${service.id}`}
-                className={buttonVariants({ variant: 'cta', size: 'lg' })}
+                className={buttonVariants({ variant: 'cta', size: 'lg', className: 'w-full sm:w-auto' })}
               >
                 <CalendarCheck className="w-4 h-4" /> Chọn chi nhánh &amp; khung giờ trống
               </Link>
@@ -123,7 +123,7 @@ export default function ServiceDetailPage() {
           <h2 className="font-serif text-2xl font-semibold tracking-tight text-ink">
             Gợi ý mua kèm khi đến làm dịch vụ (Giảm thêm 10% + Freeship tại quầy)
           </h2>
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-4">
             {(relatedProducts?.items ?? []).map((p) => (
               <ProductCard key={p.id} product={p} isCrossSell />
             ))}

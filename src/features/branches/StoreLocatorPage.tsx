@@ -62,14 +62,14 @@ export default function StoreLocatorPage() {
         description="Tìm chi nhánh Spa & Phòng khám Thú y PetCare gần bạn nhất, xem giờ mở cửa, chỉ đường nhanh và đặt lịch khung giờ trống."
         canonicalPath={ROUTES.BRANCHES}
       />
-      <Container className="py-8 space-y-6">
+      <Container className="py-6 sm:py-8 space-y-5 sm:space-y-6">
         <Breadcrumb items={[{ label: 'Hệ thống chi nhánh' }]} />
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <h1 className="inline-flex items-center gap-3 font-serif text-3xl sm:text-4xl font-semibold tracking-tight text-ink">
-            <MapPin className="w-7 h-7 sm:w-8 sm:h-8 text-ink shrink-0" strokeWidth={1.75} aria-hidden="true" />
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+          <h1 className="inline-flex items-center gap-2.5 sm:gap-3 font-serif text-2xl sm:text-4xl font-semibold tracking-tight text-ink">
+            <MapPin className="w-6 h-6 sm:w-8 sm:h-8 text-ink shrink-0" strokeWidth={1.75} aria-hidden="true" />
             <span>Hệ thống Chi nhánh PetCare</span>
           </h1>
-          <Button variant="secondary" onClick={handleLocate} isLoading={geoLoading}>
+          <Button variant="secondary" onClick={handleLocate} isLoading={geoLoading} className="w-full sm:w-auto">
             <Compass className="w-4 h-4 text-primary" /> Tìm chi nhánh gần tôi
           </Button>
         </div>
@@ -129,14 +129,14 @@ export default function StoreLocatorPage() {
             ))}
           </div>
 
-          <Card padded={false} className="relative z-0 isolate overflow-hidden lg:col-span-7 min-h-[420px] flex flex-col">
+          <Card padded={false} className="relative z-0 isolate overflow-hidden lg:col-span-7 min-h-[300px] sm:min-h-[420px] flex flex-col">
             {GOOGLE_MAPS_KEY && activeBranch ? (
               <APIProvider apiKey={GOOGLE_MAPS_KEY}>
                 <GoogleMap
                   key={activeBranch.id}
                   defaultCenter={{ lat: activeBranch.lat, lng: activeBranch.lng }}
                   defaultZoom={14}
-                  className="h-full min-h-[420px] w-full flex-1"
+                  className="h-full min-h-[300px] sm:min-h-[420px] w-full flex-1"
                 >
                   {sortedBranches.map((b) => (
                     <Marker
@@ -154,7 +154,7 @@ export default function StoreLocatorPage() {
                 src={buildGoogleMapsEmbedUrl(activeBranch.lat, activeBranch.lng)}
                 loading="lazy"
                 referrerPolicy="no-referrer-when-downgrade"
-                className="h-[460px] w-full flex-1 border-0 bg-surface-subtle"
+                className="h-[300px] sm:h-[460px] w-full flex-1 border-0 bg-surface-subtle"
               />
             ) : null}
             {activeBranch && (

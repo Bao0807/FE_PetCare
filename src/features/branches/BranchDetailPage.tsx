@@ -85,10 +85,10 @@ export default function BranchDetailPage() {
               <p className="flex items-center gap-2"><Phone className="w-4 h-4 text-ink-muted shrink-0" /> Hotline chi nhánh: {branch.phone}</p>
               <p className="flex items-center gap-2"><Clock className="w-4 h-4 text-ink-muted shrink-0" /> Giờ mở cửa: {branch.openHours}</p>
             </div>
-            <div className="flex flex-wrap gap-3 pt-2">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2.5 sm:gap-3 pt-2">
               <Link
                 to={routeHelpers.bookingWithBranch(branch.id)}
-                className={buttonVariants({ variant: 'cta', size: 'lg' })}
+                className={buttonVariants({ variant: 'cta', size: 'lg', className: 'w-full sm:w-auto' })}
               >
                 <CalendarCheck className="w-4 h-4" /> Đặt lịch tại chi nhánh này
               </Link>
@@ -96,7 +96,7 @@ export default function BranchDetailPage() {
                 href={buildGoogleMapsDirectionsUrl(branch.lat, branch.lng)}
                 target="_blank"
                 rel="noreferrer"
-                className={buttonVariants({ variant: 'secondary', size: 'lg' })}
+                className={buttonVariants({ variant: 'secondary', size: 'lg', className: 'w-full sm:w-auto' })}
               >
                 Chỉ đường Google Maps <ExternalLink className="w-4 h-4" />
               </a>
@@ -110,7 +110,7 @@ export default function BranchDetailPage() {
               <GoogleMap
                 defaultCenter={{ lat: branch.lat, lng: branch.lng }}
                 defaultZoom={15}
-                className="h-[340px] w-full"
+                className="h-[260px] sm:h-[340px] w-full"
               >
                 <Marker position={{ lat: branch.lat, lng: branch.lng }} title={branch.name} />
               </GoogleMap>
@@ -121,7 +121,7 @@ export default function BranchDetailPage() {
               src={buildGoogleMapsEmbedUrl(branch.lat, branch.lng)}
               loading="lazy"
               referrerPolicy="no-referrer-when-downgrade"
-              className="h-[340px] w-full border-0 bg-surface-subtle"
+              className="h-[260px] sm:h-[340px] w-full border-0 bg-surface-subtle"
             />
           )}
         </Card>

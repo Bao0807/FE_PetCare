@@ -70,47 +70,47 @@ export default function AffiliatePage() {
         </div>
       ) : (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
             <Card className="space-y-1">
-              <div className="flex items-center gap-2 text-xs font-semibold text-ink-muted">
-                <MousePointerClick className="w-4 h-4 text-ink shrink-0" /> Lượt truy cập hợp lệ
+              <div className="flex items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs font-semibold text-ink-muted">
+                <MousePointerClick className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-ink shrink-0" /> Lượt truy cập hợp lệ
               </div>
-              <div className="font-heading text-2xl font-bold text-ink">{summary.validClicks}</div>
-              <div className="text-xs text-ink-muted">Tổng {summary.totalClicks} lượt bấm</div>
+              <div className="font-heading text-xl sm:text-2xl font-bold text-ink">{summary.validClicks}</div>
+              <div className="text-[11px] sm:text-xs text-ink-muted">Tổng {summary.totalClicks} lượt bấm</div>
             </Card>
             <Card className="space-y-1">
-              <div className="flex items-center gap-2 text-xs font-semibold text-ink-muted">
+              <div className="flex items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs font-semibold text-ink-muted">
                 <ShieldCheck
-                  className={`w-4 h-4 shrink-0 ${
+                  className={`w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 ${
                     summary.suspiciousClicks > 0 ? 'text-amber-600' : 'text-ink'
                   }`}
                 />
                 Đã lọc trùng lặp
               </div>
               <div
-                className={`font-heading text-2xl font-bold ${
+                className={`font-heading text-xl sm:text-2xl font-bold ${
                   summary.suspiciousClicks > 0 ? 'text-amber-600' : 'text-ink'
                 }`}
               >
                 {summary.suspiciousClicks}
               </div>
-              <div className="text-xs text-ink-muted">Bảo vệ chống spam lượt bấm</div>
+              <div className="text-[11px] sm:text-xs text-ink-muted">Chống spam lượt bấm</div>
             </Card>
             <Card className="space-y-1">
-              <div className="flex items-center gap-2 text-xs font-semibold text-ink-muted">
-                <TrendingUp className="w-4 h-4 text-ink shrink-0" /> Đơn chuyển đổi
+              <div className="flex items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs font-semibold text-ink-muted">
+                <TrendingUp className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-ink shrink-0" /> Đơn chuyển đổi
               </div>
-              <div className="font-heading text-2xl font-bold text-ink">{summary.convertedOrders}</div>
-              <div className="text-xs text-emerald-700 font-semibold">Tỷ lệ: {summary.conversionRate}%</div>
+              <div className="font-heading text-xl sm:text-2xl font-bold text-ink">{summary.convertedOrders}</div>
+              <div className="text-[11px] sm:text-xs text-emerald-700 font-semibold">Tỷ lệ: {summary.conversionRate}%</div>
             </Card>
             <Card className="space-y-1">
-              <div className="flex items-center gap-2 text-xs font-semibold text-ink-muted">
-                <Wallet className="w-4 h-4 text-emerald-700 shrink-0" /> Hoa hồng tạm tính
+              <div className="flex items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs font-semibold text-ink-muted">
+                <Wallet className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-700 shrink-0" /> Hoa hồng tạm tính
               </div>
-              <div className="font-heading text-2xl font-bold text-emerald-700">
+              <div className="font-heading text-lg sm:text-2xl font-bold text-emerald-700 break-words">
                 {formatCurrency(summary.estimatedCommission)}
               </div>
-              <div className="text-xs text-ink-muted">
+              <div className="text-[11px] sm:text-xs text-ink-muted">
                 Tỷ lệ {(summary.commissionRate * 100).toFixed(0)}% / đơn
               </div>
             </Card>
