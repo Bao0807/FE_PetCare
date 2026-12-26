@@ -19,6 +19,22 @@ Quy ước ghi log theo chuẩn [Keep a Changelog](https://keepachangelog.com/en
 
 ---
 
+## [2026-12-24] Luồng đánh giá xác thực mua hàng từ Đơn hàng (Đánh giá / Xem / Sửa / Xóa)
+
+### Added
+- **`src/features/account/components/OrderItemReviewModal.tsx`**:
+  - Modal cho phép khách hàng gửi đánh giá mới (`POST /api/reviews`), xem lại đánh giá đã gửi, chỉnh sửa (`PUT /api/reviews/{id}`) và xóa (`DELETE /api/reviews/{id}`) trực tiếp từ từng sản phẩm/dịch vụ trong đơn hàng đã thanh toán/hoàn tất.
+
+### Changed
+- **`src/features/catalog/components/ReviewsSection.tsx`**:
+  - Vô hiệu hóa ô nhập đánh giá trực tiếp trên trang chi tiết sản phẩm & dịch vụ; hiển thị thông báo hướng dẫn khách đã mua hàng vào trang **Đơn hàng của tôi** để đánh giá và quản lý nhận xét.
+- **`src/features/account/pages/AccountOrdersPage.tsx`**:
+  - Tải danh sách đánh giá của người dùng (`GET /api/reviews/me`); gắn nút **Đánh giá** cạnh từng sản phẩm & lịch hẹn trong đơn `PAID`/`COMPLETED`, tự chuyển thành **Xem đánh giá** (kèm Sửa/Xóa) sau khi đã đánh giá.
+- **`src/common/constants/apiEndpoints.ts`**, **`src/common/types/catalog.types.ts`**, **`src/services/catalog.service.ts`**, **`src/common/constants/storageKeys.ts`**:
+  - Bổ sung API `GET /reviews/me`, `PUT /reviews/{id}`, `DELETE /reviews/{id}` và truyền `orderId` khi tạo đánh giá.
+
+---
+
 ## [2026-12-24] Khắc phục toàn bộ 9 lỗi từ Báo cáo kiểm thử (PC-01 → PC-09)
 
 ### Added

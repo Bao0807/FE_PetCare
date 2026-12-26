@@ -1,11 +1,14 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  CalendarCheck,
+  Eye,
   FileText,
   Printer,
   RotateCcw,
   Search,
   ShoppingBag,
+  Star,
   XCircle,
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -21,12 +24,13 @@ import {
   Skeleton,
 } from '@common/components';
 import { ORDER_STATUS_META, ROUTES, type OrderStatus } from '@common/constants';
-import type { OrderRecord, ProductCartItem } from '@common/types';
+import type { OrderRecord, ProductCartItem, ReviewItem } from '@common/types';
 import { cn, formatCurrency, formatDateTimeVi, formatDateVi, getPurchasableStock } from '@common/utils';
 import { catalogService } from '@services/catalog.service';
 import { orderService } from '@services/order.service';
 import { useAuthStore } from '@stores/auth.store';
 import { useCartStore } from '@stores/cart.store';
+import { OrderItemReviewModal, type ReviewModalTarget } from '../components/OrderItemReviewModal';
 
 const FILTER_TABS: Array<{ value: OrderStatus | 'ALL'; label: string }> = [
   { value: 'ALL', label: 'Tất cả' },
@@ -48,12 +52,35 @@ export default function AccountOrdersPage() {
   const [search, setSearch] = useState('');
   const [invoiceOrder, setInvoiceOrder] = useState<OrderRecord | null>(null);
   const [cancelTarget, setCancelTarget] = useState<OrderRecord | null>(null);
+  const [reviewTarget, setReviewTarget] = useState<ReviewModalTarget | null>(null);
 
   const { data: orders = [], isLoading } = useQuery({
     queryKey: ['my-orders', user?.id],
     queryFn: () => orderService.getMyOrders(),
     enabled: Boolean(user),
   });
+
+  const { data: myReviews = [] } = useQuery({
+    queryKey: ['my-reviews', user?.id],
+    queryFn: () => catalogService.getMyReviews(),
+    enabled: Boolean(user),
+  });
+
+  const findReviewForOrderItem = (
+    orderId: string,
+    targetType: 'PRODUCT' | 'SERVICE',
+    targetId: string
+  ): ReviewItem | null => {
+    const exactMatch = myReviews.find(
+      (r) => r.orderId === orderId && r.targetType === targetType && r.targetId === targetId
+    );
+    if (exactMatch) return exactMatch;
+    return (
+      myReviews.find(
+        (r) => !r.orderId && r.targetType === targetType && r.targetId === targetId
+      ) ?? null
+    );
+  };
 
   const cancelMutation = useMutation({
     mutationFn: (orderId: string) => orderService.cancelMyOrder(orderId),
@@ -238,6 +265,7 @@ export default function AccountOrdersPage() {
               order.status !== 'CANCELLED' &&
               order.status !== 'FAILED' &&
               order.status !== 'PENDING_PAYMENT';
+            const canReviewOrder = order.status === 'PAID' || order.status === 'COMPLETED';
 
             return (
               <Card key={order.orderId} className="space-y-4">
@@ -258,26 +286,128 @@ export default function AccountOrdersPage() {
                       <ShoppingBag className="w-3.5 h-3.5 text-ink" /> Sản phẩm ({order.productItems.length})
                     </div>
                     <div className="divide-y divide-surface-border rounded-xl border border-surface-border bg-surface-subtle px-3.5">
-                      {order.productItems.map((item, idx) => (
-                        <div key={`${item.productId}-${idx}`} className="flex items-center justify-between gap-3 py-2.5">
-                          <span className="text-ink">
-                            {item.name} <strong className="text-ink-muted">×{item.quantity}</strong>
-                          </span>
-                          <span className="font-semibold text-ink whitespace-nowrap">
-                            {formatCurrency(item.unitPrice * item.quantity)}
-                          </span>
-                        </div>
-                      ))}
+                      {order.productItems.map((item, idx) => {
+                        const existingReview = canReviewOrder
+                          ? findReviewForOrderItem(order.orderId, 'PRODUCT', item.productId)
+                          : null;
+                        return (
+                          <div
+                            key={`${item.productId}-${idx}`}
+                            className="flex flex-wrap items-center justify-between gap-3 py-2.5"
+                          >
+                            <span className="text-ink min-w-0 flex-1">
+                              {item.name} <strong className="text-ink-muted">×{item.quantity}</strong>
+                            </span>
+                            <div className="flex items-center gap-2.5 shrink-0">
+                              <span className="font-semibold text-ink whitespace-nowrap">
+                                {formatCurrency(item.unitPrice * item.quantity)}
+                              </span>
+                              {canReviewOrder && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setReviewTarget({
+                                      orderId: order.orderId,
+                                      orderCode: order.orderCode,
+                                      targetType: 'PRODUCT',
+                                      targetId: item.productId,
+                                      targetName: item.name,
+                                      existingReview,
+                                    })
+                                  }
+                                  className={cn(
+                                    'inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer',
+                                    existingReview
+                                      ? 'border-amber-300 bg-amber-50 text-amber-800 hover:border-amber-500'
+                                      : 'border-primary bg-white text-primary hover:bg-primary hover:text-white'
+                                  )}
+                                >
+                                  {existingReview ? (
+                                    <>
+                                      <Eye className="w-3 h-3" aria-hidden="true" /> Xem đánh giá
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Star className="w-3 h-3" aria-hidden="true" /> Đánh giá
+                                    </>
+                                  )}
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
                 )}
 
                 {order.bookings.length > 0 && (
-                  <div className="rounded-xl border border-surface-border bg-surface-subtle px-3.5 py-2.5 text-xs text-ink-muted">
-                    Đơn có kèm <strong className="text-ink">{order.bookings.length} lịch hẹn dịch vụ</strong> —{' '}
-                    <Link to={ROUTES.ACCOUNT_BOOKINGS} className="font-semibold text-primary hover:underline">
-                      Xem vé QR Check-in
-                    </Link>
+                  <div className="space-y-2 text-xs sm:text-sm">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-muted">
+                        <CalendarCheck className="w-3.5 h-3.5 text-ink" /> Dịch vụ đặt lịch ({order.bookings.length})
+                      </span>
+                      <Link to={ROUTES.ACCOUNT_BOOKINGS} className="text-xs font-semibold text-primary hover:underline">
+                        Xem vé QR Check-in
+                      </Link>
+                    </div>
+                    <div className="divide-y divide-surface-border rounded-xl border border-surface-border bg-surface-subtle px-3.5">
+                      {order.bookings.map((bk) => {
+                        const canReviewBooking =
+                          canReviewOrder && Boolean(bk.serviceId) && bk.status !== 'CANCELLED';
+                        const existingReview =
+                          canReviewBooking && bk.serviceId
+                            ? findReviewForOrderItem(order.orderId, 'SERVICE', bk.serviceId)
+                            : null;
+                        return (
+                          <div
+                            key={bk.bookingId}
+                            className="flex flex-wrap items-center justify-between gap-3 py-2.5"
+                          >
+                            <div className="min-w-0 flex-1">
+                              <div className="font-medium text-ink">
+                                {bk.serviceName}{' '}
+                                <span className="text-ink-muted font-normal">(Bé {bk.petName})</span>
+                              </div>
+                              <div className="text-xs text-ink-muted">
+                                {bk.branchName} · {formatDateVi(bk.bookingDate)} ({bk.startTime} - {bk.endTime})
+                              </div>
+                            </div>
+                            {canReviewBooking && bk.serviceId && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setReviewTarget({
+                                    orderId: order.orderId,
+                                    orderCode: order.orderCode,
+                                    targetType: 'SERVICE',
+                                    targetId: bk.serviceId!,
+                                    targetName: bk.serviceName,
+                                    existingReview,
+                                  })
+                                }
+                                className={cn(
+                                  'inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer shrink-0',
+                                  existingReview
+                                    ? 'border-amber-300 bg-amber-50 text-amber-800 hover:border-amber-500'
+                                    : 'border-primary bg-white text-primary hover:bg-primary hover:text-white'
+                                )}
+                              >
+                                {existingReview ? (
+                                  <>
+                                    <Eye className="w-3 h-3" aria-hidden="true" /> Xem đánh giá
+                                  </>
+                                ) : (
+                                  <>
+                                    <Star className="w-3 h-3" aria-hidden="true" /> Đánh giá
+                                  </>
+                                )}
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
                   </div>
                 )}
 
@@ -436,6 +566,9 @@ export default function AccountOrdersPage() {
           </div>
         )}
       </Modal>
+
+      {/* Order Item Review Create / View / Edit / Delete Modal */}
+      <OrderItemReviewModal target={reviewTarget} onClose={() => setReviewTarget(null)} />
     </div>
   );
 }

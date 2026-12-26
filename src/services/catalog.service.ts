@@ -1,4 +1,4 @@
-import { API_ENDPOINTS } from '@common/constants';
+import { API_ENDPOINTS, STORAGE_KEYS } from '@common/constants';
 import type {
   CatalogQuery,
   ComboPackage,
@@ -7,12 +7,31 @@ import type {
   Product,
   ReviewItem,
 } from '@common/types';
-import { matchesVietnameseQuery } from '@common/utils';
+import { getStoredAuthUser, matchesVietnameseQuery } from '@common/utils';
 import { apiRequest, USE_MOCK } from '@lib/apiClient';
 import { mockAdminStore } from '@mocks/adminStore.mock';
 import { MOCK_COMBOS } from '@mocks/combos.mock';
 
 const delay = (ms = 180) => new Promise((r) => setTimeout(r, ms));
+
+function readMockReviews(): ReviewItem[] {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.MOCK_REVIEWS);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as ReviewItem[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeMockReviews(list: ReviewItem[]): void {
+  try {
+    localStorage.setItem(STORAGE_KEYS.MOCK_REVIEWS, JSON.stringify(list));
+  } catch {
+    // Ignore storage errors
+  }
+}
 
 export const catalogService = {
   async getProducts(query: CatalogQuery = {}): Promise<PaginatedResult<Product>> {
@@ -103,12 +122,25 @@ export const catalogService = {
       return apiRequest<ReviewItem[]>(`${API_ENDPOINTS.CATALOG.REVIEWS}?${params.toString()}`);
     }
     await delay(80);
-    return [];
+    return readMockReviews().filter(
+      (r) => r.targetType === targetType && r.targetId === targetId
+    );
+  },
+
+  async getMyReviews(): Promise<ReviewItem[]> {
+    if (!USE_MOCK) {
+      return apiRequest<ReviewItem[]>(API_ENDPOINTS.CATALOG.MY_REVIEWS);
+    }
+    await delay(80);
+    const currentUser = getStoredAuthUser();
+    if (!currentUser) return [];
+    return readMockReviews().filter((r) => r.userId === currentUser.id);
   },
 
   async createReview(payload: {
     targetType: 'PRODUCT' | 'SERVICE';
     targetId: string;
+    orderId?: string;
     rating: number;
     comment: string;
   }): Promise<ReviewItem> {
@@ -119,13 +151,56 @@ export const catalogService = {
       });
     }
     await delay(120);
-    return {
+    const currentUser = getStoredAuthUser();
+    const created: ReviewItem = {
       id: `rev_${Date.now()}`,
-      authorName: 'Khách hàng PetCare',
+      userId: currentUser?.id,
+      orderId: payload.orderId ?? null,
+      targetType: payload.targetType,
+      targetId: payload.targetId,
+      authorName: currentUser?.fullName || 'Khách hàng PetCare',
       rating: payload.rating,
       comment: payload.comment.trim(),
       verifiedPurchase: true,
       createdAt: new Date().toISOString(),
     };
+    writeMockReviews([created, ...readMockReviews()]);
+    return created;
+  },
+
+  async updateReview(
+    reviewId: string,
+    payload: { rating: number; comment: string }
+  ): Promise<ReviewItem> {
+    if (!USE_MOCK) {
+      return apiRequest<ReviewItem>(API_ENDPOINTS.CATALOG.REVIEW_BY_ID(reviewId), {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      });
+    }
+    await delay(100);
+    const list = readMockReviews();
+    const idx = list.findIndex((r) => r.id === reviewId);
+    if (idx < 0) throw new Error('Không tìm thấy đánh giá cần chỉnh sửa.');
+    const updated: ReviewItem = {
+      ...list[idx],
+      rating: payload.rating,
+      comment: payload.comment.trim(),
+    };
+    const next = [...list];
+    next[idx] = updated;
+    writeMockReviews(next);
+    return updated;
+  },
+
+  async deleteReview(reviewId: string): Promise<void> {
+    if (!USE_MOCK) {
+      await apiRequest<void>(API_ENDPOINTS.CATALOG.REVIEW_BY_ID(reviewId), {
+        method: 'DELETE',
+      });
+      return;
+    }
+    await delay(100);
+    writeMockReviews(readMockReviews().filter((r) => r.id !== reviewId));
   },
 };

@@ -22,6 +22,8 @@ export const API_ENDPOINTS = {
     SERVICE_BY_SLUG: (slug: string) => `/services/${slug}`,
     COMBOS: '/combos',
     REVIEWS: '/reviews',
+    MY_REVIEWS: '/reviews/me',
+    REVIEW_BY_ID: (id: string) => `/reviews/${id}`,
   },
   NEWSLETTER: {
     SUBSCRIBE: '/newsletter/subscribe',

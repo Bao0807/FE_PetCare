@@ -4,6 +4,10 @@ export type ServiceCategory = 'SPA' | 'GROOMING' | 'VET_CHECKUP' | 'VACCINATION'
 
 export interface ReviewItem {
   id: string;
+  userId?: string;
+  orderId?: string | null;
+  targetType?: 'PRODUCT' | 'SERVICE';
+  targetId?: string;
   authorName: string;
   rating: number;
   comment: string;

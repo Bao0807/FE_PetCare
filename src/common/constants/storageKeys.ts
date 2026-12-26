@@ -15,6 +15,7 @@ export const STORAGE_KEYS = {
   MOCK_PETS: 'petcare_mock_pets_v1',
   MOCK_NOTIFICATIONS: 'petcare_mock_notifications_v1',
   MOCK_USERS: 'petcare_mock_users_v1',
+  MOCK_REVIEWS: 'petcare_mock_reviews_v1',
 } as const;
 
 export const ATTRIBUTION_TTL_DAYS = 30;

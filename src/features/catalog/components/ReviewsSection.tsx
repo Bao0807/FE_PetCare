@@ -1,45 +1,14 @@
-import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { BadgeCheck, Send, Star } from 'lucide-react';
+import { BadgeCheck, ShieldCheck, ShoppingBag, Trash2 } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { toast } from 'sonner';
-import { Button, Card, RatingStars } from '@common/components';
+import { Card, RatingStars } from '@common/components';
 import { ROUTES } from '@common/constants';
 import type { ReviewItem } from '@common/types';
 import { cn, formatDateVi } from '@common/utils';
 import { USE_MOCK } from '@lib/apiClient';
 import { catalogService } from '@services/catalog.service';
 import { useAuthStore } from '@stores/auth.store';
-
-const MOCK_FALLBACK_REVIEWS: ReviewItem[] = [
-  {
-    id: 'rev_mock_1',
-    authorName: 'Trần Thu Hà',
-    rating: 5,
-    comment:
-      'Hàng chính hãng nguyên tem, mình đặt kèm lịch tắm cho bé Poodle được giảm thêm 10% rồi nhận luôn tại quầy rất tiện.',
-    verifiedPurchase: true,
-    createdAt: '2026-12-08T10:00:00Z',
-  },
-  {
-    id: 'rev_mock_2',
-    authorName: 'Nguyễn Hoàng Nam',
-    rating: 5,
-    comment:
-      'Đóng gói kỹ, hạn sử dụng còn rất dài. Bé nhà mình dùng hợp ngay từ lần đầu, sẽ tiếp tục ủng hộ PetCare.',
-    verifiedPurchase: true,
-    createdAt: '2026-12-02T14:30:00Z',
-  },
-  {
-    id: 'rev_mock_3',
-    authorName: 'Lê Ngọc Linh',
-    rating: 5,
-    comment:
-      'Nhân viên tư vấn rất kỹ theo cân nặng của bé. Giá tốt hơn mua lẻ bên ngoài khi áp thêm mã giảm giá.',
-    verifiedPurchase: true,
-    createdAt: '2026-11-26T09:15:00Z',
-  },
-];
 
 export interface ReviewsSectionProps {
   targetType: 'PRODUCT' | 'SERVICE';
@@ -65,61 +34,38 @@ export function ReviewsSection({
   const location = useLocation();
   const queryClient = useQueryClient();
 
-  const [rating, setRating] = useState(5);
-  const [comment, setComment] = useState('');
-  const [localMockReviews, setLocalMockReviews] = useState<ReviewItem[]>([]);
-
   const { data: apiReviews = [] } = useQuery({
     queryKey: ['reviews', targetType, targetId],
     queryFn: () => catalogService.getReviews(targetType, targetId),
-    enabled: Boolean(targetId) && !USE_MOCK,
+    enabled: Boolean(targetId),
     initialData: !USE_MOCK && initialReviews && initialReviews.length > 0 ? initialReviews : undefined,
   });
 
-  const submitMutation = useMutation({
-    mutationFn: () =>
-      catalogService.createReview({
-        targetType,
-        targetId,
-        rating,
-        comment: comment.trim(),
-      }),
-    onSuccess: (created) => {
-      setComment('');
-      setRating(5);
-      if (USE_MOCK) {
-        setLocalMockReviews((prev) => [created, ...prev]);
-      } else {
-        queryClient.invalidateQueries({ queryKey: ['reviews', targetType, targetId] });
+  const adminDeleteMutation = useMutation({
+    mutationFn: (reviewId: string) => catalogService.deleteReview(reviewId),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['reviews', targetType, targetId] }),
+        queryClient.invalidateQueries({ queryKey: ['my-reviews'] }),
         queryClient.invalidateQueries({
           queryKey: [targetType === 'PRODUCT' ? 'product' : 'service', slug],
-        });
-      }
-      toast.success('Cảm ơn bạn đã gửi đánh giá cho PetCare!');
+        }),
+        queryClient.invalidateQueries({ queryKey: ['products'] }),
+        queryClient.invalidateQueries({ queryKey: ['services'] }),
+      ]);
+      toast.success('Đã xóa đánh giá và cập nhật lại điểm trung bình.');
     },
     onError: (err) => {
-      toast.error(err instanceof Error ? err.message : 'Không thể gửi đánh giá lúc này.');
+      toast.error(err instanceof Error ? err.message : 'Không thể xóa đánh giá lúc này.');
     },
   });
 
-  const reviews: ReviewItem[] = USE_MOCK
-    ? [...localMockReviews, ...(initialReviews ?? []), ...(reviewCount > 0 ? MOCK_FALLBACK_REVIEWS : [])]
-    : apiReviews.length > 0
-      ? apiReviews
-      : (initialReviews ?? []);
-
-  const handleSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    if (comment.trim().length < 5) {
-      toast.error('Vui lòng nhập nội dung đánh giá tối thiểu 5 ký tự.');
-      return;
-    }
-    submitMutation.mutate();
-  };
+  const reviews: ReviewItem[] =
+    apiReviews.length > 0 ? apiReviews : (initialReviews ?? []);
 
   const redirectParam = encodeURIComponent(`${location.pathname}${location.search}`);
-
   const targetLabel = targetType === 'PRODUCT' ? 'sản phẩm' : 'dịch vụ';
+  const isAdmin = Boolean(user && accessToken && user.role === 'ADMIN');
 
   return (
     <Card className={cn('space-y-5', className)}>
@@ -137,65 +83,34 @@ export function ReviewsSection({
         <RatingStars rating={ratingAvg} count={reviewCount} />
       </div>
 
-      {/* Review Submission Box */}
-      {user && accessToken ? (
-        <form
-          onSubmit={handleSubmit}
-          className="rounded-xl border border-surface-border bg-surface-subtle p-4 space-y-3"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-ink">
-              Viết đánh giá của bạn ({user.fullName})
-            </span>
-            <div className="inline-flex items-center gap-1" role="radiogroup" aria-label="Chọn số sao">
-              {[1, 2, 3, 4, 5].map((star) => (
-                <button
-                  key={star}
-                  type="button"
-                  onClick={() => setRating(star)}
-                  aria-label={`${star} sao`}
-                  className="p-0.5 cursor-pointer transition-transform active:scale-95"
-                >
-                  <Star
-                    className={cn(
-                      'w-4 h-4',
-                      star <= rating ? 'fill-amber-400 text-amber-400' : 'text-zinc-300'
-                    )}
-                  />
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <textarea
-            rows={2}
-            value={comment}
-            onChange={(e) => setComment(e.target.value)}
-            placeholder={
-              targetType === 'PRODUCT'
-                ? 'Chia sẻ cảm nhận về chất lượng sản phẩm, đóng gói, phản ứng của bé...'
-                : 'Chia sẻ trải nghiệm dịch vụ, thái độ nhân viên và kết quả sau buổi chăm sóc...'
-            }
-            className="w-full rounded-xl border border-surface-strong bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-zinc-400 focus:border-ink focus:outline-none"
-          />
-
-          <div className="flex justify-end">
-            <Button type="submit" variant="cta" size="sm" isLoading={submitMutation.isPending}>
-              <Send className="w-3.5 h-3.5" /> Gửi đánh giá
-            </Button>
-          </div>
-        </form>
-      ) : (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-surface-border bg-surface-subtle px-4 py-3 text-xs sm:text-sm text-ink-muted">
-          <span>Đăng nhập để chia sẻ cảm nhận và nhận huy hiệu "Đã mua tại PetCare".</span>
+      {/* Verified Purchase Only Notice (submission form intentionally disabled on detail pages) */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-surface-border bg-surface-subtle px-4 py-3 text-xs sm:text-sm text-ink-body">
+        <div className="flex items-start gap-2.5">
+          <ShieldCheck className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" aria-hidden="true" />
+          <span>
+            Chỉ khách hàng đã mua và thanh toán/hoàn tất đơn hàng chứa {targetLabel} này mới có thể đánh giá.{' '}
+            {user && accessToken
+              ? 'Vào mục Đơn hàng của tôi để viết, xem, sửa hoặc xóa đánh giá của bạn.'
+              : 'Vui lòng đăng nhập và truy cập Đơn hàng của tôi sau khi hoàn tất đơn.'}
+          </span>
+        </div>
+        {user && accessToken ? (
+          <Link
+            to={ROUTES.ACCOUNT_ORDERS}
+            className="inline-flex items-center gap-1.5 rounded-full border border-primary bg-white px-3.5 py-1.5 text-xs font-semibold text-primary hover:bg-primary hover:text-white transition-colors shrink-0"
+          >
+            <ShoppingBag className="w-3.5 h-3.5" aria-hidden="true" />
+            Đơn hàng của tôi
+          </Link>
+        ) : (
           <Link
             to={`${ROUTES.LOGIN}?redirect=${redirectParam}`}
-            className="font-semibold text-primary hover:underline"
+            className="font-semibold text-primary hover:underline shrink-0"
           >
             Đăng nhập ngay
           </Link>
-        </div>
-      )}
+        )}
+      </div>
 
       {/* Review List */}
       {reviews.length === 0 ? (
@@ -203,34 +118,57 @@ export function ReviewsSection({
           {reviewCount > 0 ? (
             <>
               Điểm trung bình <strong className="text-ink">{ratingAvg.toFixed(1)}/5</strong> được tổng hợp từ{' '}
-              <strong className="text-ink">{reviewCount} lượt đánh giá</strong> đã xác thực tại hệ thống chi nhánh PetCare.
-              Hiện chưa có bình luận công khai trực tuyến nào cho {targetLabel} này — hãy là khách hàng đầu tiên chia sẻ nhận xét!
+              <strong className="text-ink">{reviewCount} lượt đánh giá</strong> tại hệ thống chi nhánh PetCare.
+              Hiện chưa có bình luận công khai trực tuyến nào cho {targetLabel} này.
             </>
           ) : (
-            <>
-              Chưa có đánh giá nào được gửi cho {targetLabel} này. Hãy là khách hàng đầu tiên chia sẻ trải nghiệm!
-            </>
+            <>Chưa có đánh giá nào cho {targetLabel} này.</>
           )}
         </div>
       ) : (
         <div className="divide-y divide-surface-border">
-          {reviews.map((rev) => (
-            <article key={rev.id} className="py-3.5 first:pt-1 last:pb-0 space-y-1.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-sm">
-                  <span className="font-semibold text-ink">{rev.authorName}</span>
-                  {rev.verifiedPurchase && (
-                    <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700">
-                      <BadgeCheck className="w-3.5 h-3.5" /> Đã mua tại PetCare
-                    </span>
-                  )}
+          {reviews.map((rev) => {
+            const isOwnReview = Boolean(user && rev.userId && rev.userId === user.id);
+            return (
+              <article key={rev.id} className="py-3.5 first:pt-1 last:pb-0 space-y-1.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2 text-sm">
+                    <span className="font-semibold text-ink">{rev.authorName}</span>
+                    {rev.verifiedPurchase && (
+                      <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700">
+                        <BadgeCheck className="w-3.5 h-3.5" aria-hidden="true" /> Đã mua tại PetCare
+                      </span>
+                    )}
+                    {isOwnReview && (
+                      <Link
+                        to={ROUTES.ACCOUNT_ORDERS}
+                        className="rounded-full bg-surface-subtle border border-surface-border px-2 py-0.5 text-[11px] font-medium text-primary hover:underline"
+                      >
+                        Đánh giá của bạn · Quản lý trong Đơn hàng
+                      </Link>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs text-ink-muted">{formatDateVi(rev.createdAt)}</span>
+                    {isAdmin && (
+                      <button
+                        type="button"
+                        disabled={adminDeleteMutation.isPending}
+                        onClick={() => adminDeleteMutation.mutate(rev.id)}
+                        aria-label={`Xóa đánh giá của ${rev.authorName}`}
+                        title="Xóa đánh giá (Admin)"
+                        className="inline-flex items-center gap-1 rounded-md border border-surface-border px-2 py-0.5 text-[11px] font-medium text-red-600 hover:border-red-300 hover:bg-red-50 transition-colors cursor-pointer disabled:opacity-50"
+                      >
+                        <Trash2 className="w-3 h-3" aria-hidden="true" /> Xóa
+                      </button>
+                    )}
+                  </div>
                 </div>
-                <span className="text-xs text-ink-muted">{formatDateVi(rev.createdAt)}</span>
-              </div>
-              <RatingStars rating={rev.rating} />
-              <p className="text-sm text-ink-body leading-relaxed">{rev.comment}</p>
-            </article>
-          ))}
+                <RatingStars rating={rev.rating} />
+                <p className="text-sm text-ink-body leading-relaxed">{rev.comment}</p>
+              </article>
+            );
+          })}
         </div>
       )}
     </Card>
