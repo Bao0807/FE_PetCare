@@ -11,6 +11,7 @@ import {
   Container,
   EmptyState,
   Input,
+  QuantityInput,
   SeoHead,
 } from '@common/components';
 import { buttonVariants } from '@common/components/ui/Button';
@@ -319,10 +320,11 @@ export default function CartPage() {
                 {productItems.map((item) => {
                   const liveProd = liveProductMap.get(item.productId);
                   const totalQtyForProd = cartQtyByProductId.get(item.productId) ?? item.quantity;
-                  const maxStock = liveProd?.stock ?? Number.MAX_SAFE_INTEGER;
-                  const canIncrement = Boolean(liveProd) && totalQtyForProd < maxStock;
-                  const isMissingOrOut = Boolean(liveCatalog && (!liveProd || liveProd.stock <= 0));
-                  const exceedsStock = Boolean(liveProd && liveProd.stock > 0 && totalQtyForProd > liveProd.stock);
+                  const maxStock = liveProd ? getPurchasableStock(liveProd) : liveCatalog ? 0 : 999;
+                  const otherRowsQty = Math.max(0, totalQtyForProd - item.quantity);
+                  const maxForRow = Math.max(0, maxStock - otherRowsQty);
+                  const isMissingOrOut = Boolean(liveCatalog && (!liveProd || maxStock <= 0));
+                  const exceedsStock = Boolean(liveProd && maxStock > 0 && totalQtyForProd > maxStock);
                   const priceChanged = Boolean(liveProd && liveProd.price !== item.unitPrice);
 
                   return (
@@ -348,7 +350,7 @@ export default function CartPage() {
                           )}
                           {!isMissingOrOut && exceedsStock && liveProd && (
                             <div className="mt-1 text-xs font-semibold text-red-600">
-                              Chỉ còn {liveProd.stock} sản phẩm trong kho
+                              Chỉ còn {maxStock} sản phẩm khả dụng
                             </div>
                           )}
                           {!isMissingOrOut && priceChanged && liveProd && (
@@ -359,25 +361,20 @@ export default function CartPage() {
                         </div>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
-                        <div className="inline-flex items-center rounded-full border border-surface-strong">
-                          <button type="button" onClick={() => updateProductQuantity(item.id, item.quantity - 1)} aria-label="Giảm số lượng" className="h-8 w-8 font-semibold cursor-pointer">-</button>
-                          <span className="w-7 text-center text-sm font-semibold">{item.quantity}</span>
-                          <button
-                            type="button"
-                            disabled={!canIncrement}
-                            onClick={() => {
-                              if (!canIncrement && liveProd) {
-                                toast.error(`Kho chỉ còn tối đa ${liveProd.stock} sản phẩm.`);
-                                return;
-                              }
-                              updateProductQuantity(item.id, item.quantity + 1);
-                            }}
-                            aria-label="Tăng số lượng"
-                            className="h-8 w-8 font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                          >
-                            +
-                          </button>
-                        </div>
+                        <QuantityInput
+                          size="sm"
+                          value={item.quantity}
+                          min={1}
+                          max={maxForRow}
+                          allowDecrementBelowMin
+                          ariaLabel={`Số lượng ${item.name}`}
+                          onChange={(nextQty) => updateProductQuantity(item.id, nextQty)}
+                          onExceedMax={(allowed) =>
+                            toast.error(`Kho chỉ còn tối đa ${allowed} sản phẩm khả dụng.`, {
+                              id: `cart-max-${item.id}`,
+                            })
+                          }
+                        />
                         <button type="button" onClick={() => removeItem(item.id)} aria-label="Xóa sản phẩm" className="text-zinc-400 hover:text-red-600 transition-colors cursor-pointer">
                           <Trash2 className="w-4 h-4" />
                         </button>

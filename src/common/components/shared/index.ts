@@ -7,3 +7,4 @@ export * from './ProductCard';
 export * from './ServiceCard';
 export * from './ErrorBoundary';
 export * from './EditorialCursor';
+export * from './QuantityInput';

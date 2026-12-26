@@ -111,6 +111,22 @@ function pushOrderConfirmationNotification(record: AdminOrderRecord): void {
   }
 }
 
+export interface CheckInResult {
+  valid: boolean;
+  message: string;
+  bookingId?: string;
+  orderCode?: string;
+  status?: string;
+  petName?: string;
+  serviceName?: string;
+  branchName?: string;
+  bookingDate?: string;
+  startTime?: string;
+  endTime?: string;
+  checkedInAt?: string;
+  checkedInByStaffId?: string;
+}
+
 export const orderService = {
   async getAvailableVouchers(): Promise<VoucherRule[]> {
     if (!USE_MOCK) {
@@ -513,7 +529,7 @@ export const orderService = {
     return updated;
   },
 
-  async checkInBooking(qrToken: string): Promise<{ valid: boolean; message: string; orderCode?: string }> {
+  async checkInBooking(qrToken: string): Promise<CheckInResult> {
     if (!USE_MOCK) {
       return apiRequest(API_ENDPOINTS.BOOKINGS.CHECK_IN, {
         method: 'POST',
@@ -598,7 +614,16 @@ export const orderService = {
 
     return {
       valid: true,
+      bookingId: matchedBk.bookingId,
       orderCode: target.orderCode,
+      status: 'CHECKED_IN',
+      petName: matchedBk.petName,
+      serviceName: matchedBk.serviceName,
+      branchName: matchedBk.branchName,
+      bookingDate: matchedBk.bookingDate,
+      startTime: matchedBk.startTime,
+      endTime: matchedBk.endTime,
+      checkedInAt: new Date().toISOString(),
       message: `Check-in thành công cho đơn #${target.orderCode} — Bé ${matchedBk.petName} (${matchedBk.startTime} ngày ${formatDateVi(matchedBk.bookingDate)}).`,
     };
   },

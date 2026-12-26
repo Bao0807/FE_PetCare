@@ -19,6 +19,43 @@ Quy ước ghi log theo chuẩn [Keep a Changelog](https://keepachangelog.com/en
 
 ---
 
+## [2026-12-26] Nâng cấp Cổng Check-in QR Nhân viên (Quét Camera & Tải ảnh QR)
+
+### Added
+- **`src/features/staff-checkin/utils/qrDecoder.ts`**:
+  - Tiện ích giải mã QR cho cả khung hình video camera trực tiếp và tệp ảnh (`PNG`, `JPG`, `WebP`, `SVG`), ưu tiên `BarcodeDetector` gốc của trình duyệt và tự động fallback sang `jsqr` kèm viền trắng quiet-zone + quét đa tỷ lệ/cắt vùng cho ảnh chụp màn hình.
+- **`src/features/staff-checkin/components/QrCameraScanner.tsx`**:
+  - Component quét mã QR trực tiếp bằng camera (`getUserMedia`, ưu tiên camera sau trên di động, hỗ trợ đổi camera khi có nhiều thiết bị, khung ngắm trực quan, tự tạm dừng sau khi bắt mã để tránh quét lặp và tự tắt stream khi rời tab).
+- **`src/features/staff-checkin/components/QrImageUploader.tsx`**:
+  - Component tải ảnh mã QR (chọn file, kéo thả ảnh, hoặc dán nhanh bằng `Ctrl + V`), xem trước ảnh đã chọn và thông báo lỗi rõ ràng nếu ảnh không chứa mã QR hợp lệ.
+
+### Changed
+- **`src/features/staff-checkin/StaffCheckinPage.tsx`**, **`src/services/order.service.ts`**:
+  - Nâng cấp cổng check-in với 3 chế độ (**Quét Camera** | **Tải ảnh QR** | **Nhập mã tay**), tự động gọi API xác thực ngay sau khi quét/giải mã, hiển thị chi tiết lịch hẹn (mã đơn, thú cưng, dịch vụ, chi nhánh, khung giờ) và lưu lịch sử quét gần nhất trong phiên làm việc.
+
+### Dependencies
+- Thêm `jsqr` (`^1.4.0`) vào `FE_PetCare/package.json`.
+
+---
+
+## [2026-12-26] Sửa lỗi mất focus trong Modal đổi mật khẩu & Hỗ trợ nhập số lượng bằng bàn phím
+
+### Added
+- **`src/common/components/shared/QuantityInput.tsx`** (xuất qua `src/common/components/shared/index.ts`):
+  - Component bộ chọn số lượng tái sử dụng hỗ trợ vừa bấm nút `-`/`+` vừa gõ trực tiếp số từ bàn phím (`inputMode="numeric"`), chọn nhanh toàn bộ số khi focus, hỗ trợ `Enter` / `Escape` / `ArrowUp` / `ArrowDown`, tự chuẩn hóa khi xóa trống và tự giới hạn theo tồn kho / suất Flash Sale khả dụng kèm toast cảnh báo.
+
+### Changed
+- **`src/features/catalog/ProductDetailPage.tsx`**:
+  - Thay bộ đếm số lượng chỉ đọc bằng `QuantityInput`; tự đồng bộ lại `quantity` nếu tồn kho khả dụng giảm sau khi thêm vào giỏ hàng.
+- **`src/features/cart-checkout/CartPage.tsx`**:
+  - Thay bộ đếm số lượng chỉ đọc bằng `QuantityInput` (giữ hành vi nút `-` ở mức 1 sẽ xóa khỏi giỏ, nhưng gõ/xóa trống trên bàn phím sẽ khôi phục về số hợp lệ để tránh xóa nhầm) và tính giới hạn theo `getPurchasableStock` (tính cả giới hạn suất Flash Sale và các dòng cùng sản phẩm trong giỏ).
+
+### Fixed
+- **`src/common/components/ui/Modal.tsx`**:
+  - Lưu `onClose` qua `useRef` và rút gọn dependency của `useEffect` về `[open]` (kèm kiểm tra `!panelRef.current.contains(document.activeElement)` trước khi focus vào panel). Khắc phục triệt để lỗi con trỏ bị văng khỏi ô **Mật khẩu mới** / **Xác nhận mật khẩu mới** sau mỗi ký tự gõ trong modal đổi mật khẩu (và mọi `Modal` khác có state re-render khi nhập liệu).
+
+---
+
 ## [2026-12-24] Luồng đánh giá xác thực mua hàng từ Đơn hàng (Đánh giá / Xem / Sửa / Xóa)
 
 ### Added

@@ -12,6 +12,7 @@ import {
   EmptyState,
   JsonLd,
   PriceDisplay,
+  QuantityInput,
   RatingStars,
   SeoHead,
   Skeleton,
@@ -63,6 +64,23 @@ export default function ProductDetailPage() {
     });
   }, [product, track]);
 
+  const inCartQty = product
+    ? items
+        .filter((i): i is ProductCartItem => i.kind === 'PRODUCT' && i.productId === product.id)
+        .reduce((sum, i) => sum + i.quantity, 0)
+    : 0;
+  const purchasableStock = product ? getPurchasableStock(product) : 0;
+  const remainingStock = Math.max(0, purchasableStock - inCartQty);
+
+  useEffect(() => {
+    if (!product) return;
+    if (remainingStock > 0) {
+      setQuantity((q) => Math.min(Math.max(1, q), remainingStock));
+    } else {
+      setQuantity(1);
+    }
+  }, [product, remainingStock]);
+
   if (isLoading) {
     return (
       <Container className="py-10 grid gap-8 md:grid-cols-2">
@@ -87,12 +105,6 @@ export default function ProductDetailPage() {
       </Container>
     );
   }
-
-  const inCartQty = items
-    .filter((i): i is ProductCartItem => i.kind === 'PRODUCT' && i.productId === product.id)
-    .reduce((sum, i) => sum + i.quantity, 0);
-  const purchasableStock = getPurchasableStock(product);
-  const remainingStock = Math.max(0, purchasableStock - inCartQty);
 
   const candidates = (relatedData?.items ?? []).filter((item) => item.id !== product.id);
   const scoredCandidates = [...candidates].sort((a, b) => {
@@ -208,19 +220,20 @@ export default function ProductDetailPage() {
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3 pt-2">
-              <div className="inline-flex items-center rounded-full border border-surface-strong bg-white px-1">
-                <button type="button" onClick={() => setQuantity((q) => Math.max(1, q - 1))} aria-label="Giảm số lượng" className="h-10 w-9 font-semibold cursor-pointer">-</button>
-                <span className="w-9 text-center text-sm font-semibold">{quantity}</span>
-                <button
-                  type="button"
-                  onClick={() => setQuantity((q) => Math.min(Math.max(1, remainingStock), q + 1))}
-                  disabled={product.stock <= 0 || quantity >= remainingStock}
-                  aria-label="Tăng số lượng"
-                  className="h-10 w-9 font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                >
-                  +
-                </button>
-              </div>
+              <QuantityInput
+                size="md"
+                value={quantity}
+                min={1}
+                max={remainingStock}
+                disabled={purchasableStock <= 0 || remainingStock <= 0}
+                ariaLabel={`Số lượng ${product.name}`}
+                onChange={setQuantity}
+                onExceedMax={(allowed) =>
+                  toast.info(`Chỉ còn tối đa ${allowed} sản phẩm khả dụng để thêm vào giỏ.`, {
+                    id: `pdp-max-${product.id}`,
+                  })
+                }
+              />
               <Button variant="cta" size="lg" onClick={() => handleAdd(false)} disabled={purchasableStock <= 0 || remainingStock <= 0}>
                 <ShoppingCart className="w-4 h-4" />
                 {purchasableStock <= 0
