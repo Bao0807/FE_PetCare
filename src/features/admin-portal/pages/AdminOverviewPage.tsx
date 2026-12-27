@@ -17,6 +17,7 @@ import type { AnalyticsFilter, AnalyticsRange } from '@common/types';
 import { cn, formatCurrency } from '@common/utils';
 import { adminService } from '@services/admin.service';
 import { branchService } from '@services/branch.service';
+import { useAuthStore } from '@stores/auth.store';
 import { ClvSegmentChart } from '../components/charts/ClvSegmentChart';
 import { ConversionFunnelChart, FUNNEL_STAGE_LABELS } from '../components/charts/ConversionFunnelChart';
 import { CrossSellChart } from '../components/charts/CrossSellChart';
@@ -47,6 +48,7 @@ const UTM_OPTIONS = [
 ];
 
 export default function AdminOverviewPage() {
+  const isAdmin = useAuthStore((state) => state.user?.role === 'ADMIN');
   const [biMode, setBiMode] = useState<'native' | 'embed'>('native');
   const [filter, setFilter] = useState<AnalyticsFilter>({
     range: '180d',
@@ -347,7 +349,7 @@ export default function AdminOverviewPage() {
             </div>
 
             {/* Actionable Daily Checklist Strip (Drill-down links) */}
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-surface-border bg-surface-subtle px-5 py-3 text-xs">
+            {isAdmin && <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-surface-border bg-surface-subtle px-5 py-3 text-xs">
               <span className="font-semibold text-ink">Cần xử lý ngay:</span>
 
               <Link
@@ -398,7 +400,7 @@ export default function AdminOverviewPage() {
                   <ArrowUpRight className="w-3.5 h-3.5" />
                 </Link>
               )}
-            </div>
+            </div>}
           </Card>
 
           {/* Row 1: Revenue Trend + UTM Attribution */}

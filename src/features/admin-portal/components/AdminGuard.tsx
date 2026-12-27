@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ArrowLeft, LogIn, ShieldAlert, ShieldCheck } from 'lucide-react';
-import { Link, Outlet, useLocation } from 'react-router-dom';
+import { Link, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Button, Card, Container, SeoHead } from '@common/components';
 import { buttonVariants } from '@common/components/ui/Button';
@@ -17,6 +17,12 @@ export function AdminGuard() {
 
   if (user?.role === 'ADMIN') {
     return <Outlet />;
+  }
+
+  if (user?.role === 'ANALYTICS_VIEWER') {
+    return /^\/admin\/?$/.test(location.pathname)
+      ? <Outlet />
+      : <Navigate to={ROUTES.ADMIN_DASHBOARD} replace />;
   }
 
   const handleQuickDemoAdmin = async () => {
@@ -56,7 +62,7 @@ export function AdminGuard() {
             <p className="text-sm text-ink-muted leading-relaxed">
               {user
                 ? `Tài khoản hiện tại (${user.email} · quyền ${user.role}) không có quyền truy cập khu vực Quản trị viên.`
-                : 'Vui lòng đăng nhập bằng tài khoản có quyền Quản trị viên (ADMIN) để truy cập bảng điều khiển và quản trị kho/đơn hàng.'}
+                : 'Đăng nhập bằng tài khoản được cấp quyền xem dashboard hoặc quản trị hệ thống.'}
             </p>
           </div>
 

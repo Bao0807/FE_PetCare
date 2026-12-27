@@ -38,6 +38,8 @@ export function AdminLayout() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
+  const isAdmin = user?.role === 'ADMIN';
+  const navItems = isAdmin ? ADMIN_NAV_ITEMS : ADMIN_NAV_ITEMS.slice(0, 1);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
@@ -45,7 +47,7 @@ export function AdminLayout() {
   }, [pathname]);
 
   const activeNav =
-    ADMIN_NAV_ITEMS.find((item) => (item.end ? pathname === item.to : pathname.startsWith(item.to))) ??
+    navItems.find((item) => (item.end ? pathname === item.to : pathname.startsWith(item.to))) ??
     ADMIN_NAV_ITEMS[0];
 
   const handleResetDemo = async () => {
@@ -86,7 +88,7 @@ export function AdminLayout() {
         <div className="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
           Điều hành hệ thống
         </div>
-        {ADMIN_NAV_ITEMS.map((item) => {
+        {navItems.map((item) => {
           const Icon = item.icon;
           return (
             <NavLink
@@ -110,7 +112,7 @@ export function AdminLayout() {
       </nav>
 
       <div className="border-t border-surface-border p-3 space-y-2">
-        {USE_MOCK && (
+        {USE_MOCK && isAdmin && (
           <button
             type="button"
             onClick={handleResetDemo}
@@ -182,14 +184,14 @@ export function AdminLayout() {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <Link
+            {isAdmin && <Link
               to={ROUTES.STAFF_CHECKIN}
               className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full border border-surface-strong bg-white px-3 sm:px-4 py-1.5 font-heading text-xs sm:text-sm font-semibold text-ink hover:border-ink hover:bg-surface-subtle active:scale-[0.98] transition-all duration-150"
             >
               <QrCode className="w-4 h-4" />
               <span className="hidden sm:inline">Check-in QR</span>
               <span className="sm:hidden">QR</span>
-            </Link>
+            </Link>}
             <Link
               to={ROUTES.HOME}
               className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full border border-surface-strong bg-white px-3.5 sm:px-4 py-1.5 font-heading text-xs sm:text-sm font-semibold text-ink hover:border-ink hover:bg-surface-subtle active:scale-[0.98] transition-all duration-150"
