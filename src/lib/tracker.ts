@@ -26,6 +26,7 @@ interface TrackInput {
 const recentSignatureTimestamps = new Map<string, number>();
 let eventQueue: TrackingEventPayload[] = [];
 let flushTimer: number | null = null;
+let pendingDelivery = Promise.resolve();
 
 function generateId(prefix: string): string {
   const rand =
@@ -151,27 +152,28 @@ function saveEventsLocally(events: TrackingEventPayload[]): void {
   }
 }
 
-export function flushEvents(): void {
-  if (eventQueue.length === 0) return;
+export function flushEvents(): Promise<void> {
+  if (eventQueue.length === 0) return pendingDelivery;
   const batch = [...eventQueue];
   eventQueue = [];
 
   if (USE_MOCK) {
     saveEventsLocally(batch);
-    return;
+    return pendingDelivery;
   }
 
   const url = `${API_BASE_URL}${API_ENDPOINTS.EVENTS.BATCH}`;
   const payload = JSON.stringify({ events: batch });
 
-  void fetch(url, {
+  const delivery = fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: payload,
     keepalive: true,
-  }).catch(() => {
-    // Non-blocking telemetry failure
-  });
+  }).then(() => undefined, () => undefined);
+
+  pendingDelivery = Promise.all([pendingDelivery, delivery]).then(() => undefined);
+  return pendingDelivery;
 }
 
 export function trackEvent(input: TrackInput): void {

@@ -33,6 +33,7 @@ import { mockAdminStore } from '@mocks/adminStore.mock';
 import { ANALYTICS_TIME_SLOTS, MOCK_SAFETY_ALERTS } from '@mocks/analyticsSeed.mock';
 import { notificationService } from './notification.service';
 import { restoreProductStock } from './order.service';
+import { mockConversionFunnel } from '@features/admin-portal/utils/mockConversionFunnel';
 
 const delay = (ms = 120) => new Promise((r) => setTimeout(r, ms));
 
@@ -435,7 +436,16 @@ function computeAnalytics(filter: AnalyticsFilter): AdminAnalyticsOverview {
       ? MOCK_SAFETY_ALERTS
       : MOCK_SAFETY_ALERTS.filter((a) => !a.branchId || a.branchId === filter.branchId);
 
+  let events: TrackingEventPayload[] = [];
+  try {
+    const storedEvents: unknown = JSON.parse(localStorage.getItem(STORAGE_KEYS.MOCK_EVENTS) ?? '[]');
+    if (Array.isArray(storedEvents)) events = storedEvents;
+  } catch {
+    // The mock dashboard can run with local storage disabled.
+  }
+
   return {
+    funnel: mockConversionFunnel(events, scopedOrders, filter),
     kpis: {
       totalRevenue,
       revenueGrowthPct,

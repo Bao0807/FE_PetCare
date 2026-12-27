@@ -22,6 +22,7 @@ export interface AdminOrderRecord extends OrderRecord {
   branchId?: string;
   branchName?: string;
   isHistoricalSeed?: boolean;
+  trackingSessionId?: string;
 }
 
 export interface ProductUpsertPayload {
@@ -155,7 +156,20 @@ export interface AdminActionItems {
   outOfStockProducts: number;
 }
 
+export type FunnelStageKey = 'visit' | 'view' | 'intent' | 'checkout' | 'purchase';
+
+export interface ConversionFunnel {
+  stages: Array<{
+    key: FunnelStageKey;
+    sessions: number;
+    conversionPct: number;
+    dropOffPct: number;
+  }>;
+  overallConversionPct: number;
+}
+
 export interface AdminAnalyticsOverview {
+  funnel?: ConversionFunnel;
   kpis: {
     totalRevenue: number;
     revenueGrowthPct: number;

@@ -11,7 +11,7 @@ import { EVENT_NAMES, ROUTES } from '@common/constants';
 import { useTrackEvent } from '@common/hooks';
 import type { PaymentMethod } from '@common/types';
 import { calculateCartTotals, cn, formatCurrency, formatDateVi } from '@common/utils';
-import { getAttribution, getOrCreateSessionId } from '@lib/tracker';
+import { flushEvents, getAttribution, getOrCreateSessionId } from '@lib/tracker';
 import { catalogService } from '@services/catalog.service';
 import { orderService } from '@services/order.service';
 import { useAuthStore } from '@stores/auth.store';
@@ -150,10 +150,16 @@ export default function CheckoutPage() {
       ]);
 
       setIsRedirecting(true);
-      if (response.vnpayPaymentUrl.startsWith('http')) {
-        window.location.href = response.vnpayPaymentUrl;
+      const paymentUrl = new URL(response.vnpayPaymentUrl, window.location.origin);
+      if (paymentUrl.origin === window.location.origin) {
+        navigate(paymentUrl.pathname + paymentUrl.search + paymentUrl.hash, { replace: true });
       } else {
-        navigate(response.vnpayPaymentUrl, { replace: true });
+        // Give in-flight funnel events time to reach the API before leaving for the gateway.
+        await Promise.race([
+          flushEvents(),
+          new Promise<void>((resolve) => window.setTimeout(resolve, 1000)),
+        ]);
+        window.location.href = paymentUrl.href;
       }
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Không thể khởi tạo thanh toán');

@@ -349,6 +349,7 @@ export const orderService = {
           : undefined,
       voucherCode: voucherRes?.valid ? voucherRes.code : undefined,
       utmSource: payload.attribution.utmSource,
+      trackingSessionId: payload.attribution.sessionId,
       refCode: payload.attribution.refCode,
       productItems,
       bookings,

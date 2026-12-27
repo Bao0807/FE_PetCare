@@ -18,6 +18,7 @@ import { cn, formatCurrency } from '@common/utils';
 import { adminService } from '@services/admin.service';
 import { branchService } from '@services/branch.service';
 import { ClvSegmentChart } from '../components/charts/ClvSegmentChart';
+import { ConversionFunnelChart, FUNNEL_STAGE_LABELS } from '../components/charts/ConversionFunnelChart';
 import { CrossSellChart } from '../components/charts/CrossSellChart';
 import { OperationalSafetySection } from '../components/charts/OperationalSafetySection';
 import { RevenueTrendChart } from '../components/charts/RevenueTrendChart';
@@ -82,6 +83,13 @@ export default function AdminOverviewPage() {
         m.orders,
         m.revenue,
         `${m.crossSellOrders} đơn Cross-sell`,
+      ]),
+      ...(overview.funnel?.stages ?? []).map((stage) => [
+        'Phễu chuyển đổi',
+        FUNNEL_STAGE_LABELS[stage.key],
+        stage.sessions,
+        '',
+        `${stage.conversionPct}% chuyển bước · ${stage.dropOffPct}% rời bỏ`,
       ]),
       ...overview.topProducts.map((p, i) => [
         'Top Sản phẩm',
@@ -435,6 +443,8 @@ export default function AdminOverviewPage() {
               avgClv={overview.kpis.avgClv}
             />
           </div>
+
+          <ConversionFunnelChart funnel={overview.funnel} />
 
           {/* Row 4: Top 5 Products & Top 5 Services */}
           <TopPerformersSection
