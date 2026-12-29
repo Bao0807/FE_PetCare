@@ -11,6 +11,7 @@ export interface VoucherRule {
   flatDiscount?: number;
   active: boolean;
   usageCount: number;
+  usageLimit?: number | null;
   expiresAt?: string;
 }
 
@@ -65,6 +66,7 @@ export interface VoucherUpsertPayload {
   discountValue: number;
   maxDiscount?: number;
   active: boolean;
+  usageLimit?: number | null;
   expiresAt?: string;
 }
 
@@ -74,6 +76,7 @@ export interface AnalyticsFilter {
   range: AnalyticsRange;
   branchId: string; // 'ALL' or branch id
   utmSource: string; // 'ALL' or utm_source
+  category?: string; // 'ALL' or ProductCategory / ServiceCategory
   selectedMonth?: string; // 'YYYY-MM' from cross-filtering
 }
 
@@ -147,6 +150,31 @@ export interface TopPerformerItem {
   units: number;
   revenue: number;
   sharePct: number;
+  stock?: number;
+}
+
+export interface CategoryMixItem {
+  categoryKey: string;
+  label: string;
+  kind: 'PRODUCT' | 'SERVICE';
+  units: number;
+  revenue: number;
+  sharePct: number;
+}
+
+export interface BranchDistributionItem {
+  branchId: string;
+  name: string;
+  shortName: string;
+  city: string;
+  district: string;
+  lat: number;
+  lng: number;
+  orders: number;
+  bookings: number;
+  revenue: number;
+  avgUtilizationPct: number;
+  sharePct: number;
 }
 
 export interface AdminActionItems {
@@ -212,4 +240,71 @@ export interface UpdateBookingStatusPayload {
   orderId: string;
   bookingId: string;
   status: BookingStatus;
+}
+
+export interface SecurityAuditLogItem {
+  id: string;
+  userId?: string | null;
+  action: string;
+  ipAddress: string;
+  status: string;
+  isAnomalous: boolean;
+  details?: string | null;
+  createdAt: string;
+}
+
+export interface WeekdayRevenuePoint {
+  dayIndex: number;
+  dayLabel: string;
+  productRevenue: number;
+  serviceRevenue: number;
+  vnpayRevenue: number;
+  storeRevenue: number;
+  orders: number;
+}
+
+export interface FulfillmentMonthPoint {
+  monthKey: string;
+  label: string;
+  completedCount: number;
+  pendingCount: number;
+  cancelledCount: number;
+  total: number;
+  slaPct: number;
+}
+
+export interface CustomerRetentionPoint {
+  monthKey: string;
+  label: string;
+  newCustomers: number;
+  returningCustomers: number;
+  uniqueCustomers: number;
+  repeatRatePct: number;
+}
+
+export interface RevenuePeriodComparePoint {
+  stepLabel: string;
+  currentWindowLabel: string;
+  previousWindowLabel: string;
+  currentRevenue: number;
+  previousRevenue: number;
+  currentOrders: number;
+  previousOrders: number;
+}
+
+export interface RevenueComparisonSummary {
+  points: RevenuePeriodComparePoint[];
+  periodTabLabel: string;
+  currentSeriesLabel: string;
+  previousSeriesLabel: string;
+  baselineAvgMonthlyRevenue?: number;
+  baselineMonthsCount?: number;
+}
+
+export interface MonthlyChannelPoint {
+  monthKey: string;
+  label: string;
+  productRevenue: number;
+  serviceRevenue: number;
+  orders: number;
 }

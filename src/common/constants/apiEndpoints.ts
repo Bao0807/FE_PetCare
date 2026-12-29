@@ -65,6 +65,7 @@ export const API_ENDPOINTS = {
     VOUCHERS: '/admin/vouchers',
     VOUCHER_BY_CODE: (code: string) => `/admin/vouchers/${code}`,
     EVENTS: '/admin/events',
+    AUDIT_LOGS: '/admin/audit-logs',
     MEDIA_PRESIGN: '/admin/media/presign',
     MEDIA_CONFIG: '/admin/media/config',
   },

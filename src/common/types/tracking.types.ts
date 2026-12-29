@@ -30,5 +30,6 @@ export interface TrackingEventPayload {
   utmCampaign?: string;
   refCode?: string;
   deviceType: DeviceType;
+  isSuspicious?: boolean;
   metadata?: Record<string, unknown>;
 }

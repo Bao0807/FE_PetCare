@@ -27,6 +27,7 @@ export const ROUTES = {
   ADMIN_SERVICES: '/admin/services',
   ADMIN_VOUCHERS: '/admin/vouchers',
   ADMIN_MARKETING: '/admin/marketing',
+  ADMIN_AUDIT_LOGS: '/admin/audit-logs',
 } as const;
 
 export const routeHelpers = {

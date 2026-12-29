@@ -5,11 +5,15 @@ import { ROUTES } from '@common/constants';
 import { RequireCustomerAuth } from '@features/account/components/RequireCustomerAuth';
 import { AppLayout } from './AppLayout';
 
-const AdminGuard = lazy(() =>
-  import('@features/admin-portal/components/AdminGuard').then((m) => ({ default: m.AdminGuard }))
+const DashboardGuard = lazy(() =>
+  import('@features/dashboard/components/DashboardGuard').then((m) => ({
+    default: m.DashboardGuard,
+  }))
 );
-const AdminLayout = lazy(() =>
-  import('@features/admin-portal/components/AdminLayout').then((m) => ({ default: m.AdminLayout }))
+const DashboardLayout = lazy(() =>
+  import('@features/dashboard/components/DashboardLayout').then((m) => ({
+    default: m.DashboardLayout,
+  }))
 );
 
 const HomePage = lazy(() => import('@features/home/HomePage'));
@@ -40,12 +44,15 @@ const StaffGuard = lazy(() =>
   import('@features/staff-checkin/StaffGuard').then((m) => ({ default: m.StaffGuard }))
 );
 const StaffCheckinPage = lazy(() => import('@features/staff-checkin/StaffCheckinPage'));
-const AdminOverviewPage = lazy(() => import('@features/admin-portal/pages/AdminOverviewPage'));
-const AdminOrdersPage = lazy(() => import('@features/admin-portal/pages/AdminOrdersPage'));
-const AdminProductsPage = lazy(() => import('@features/admin-portal/pages/AdminProductsPage'));
-const AdminServicesPage = lazy(() => import('@features/admin-portal/pages/AdminServicesPage'));
-const AdminVouchersPage = lazy(() => import('@features/admin-portal/pages/AdminVouchersPage'));
-const AdminMarketingPage = lazy(() => import('@features/admin-portal/pages/AdminMarketingPage'));
+const DashboardOverviewPage = lazy(
+  () => import('@features/dashboard/overview/DashboardOverviewPage')
+);
+const AdminOrdersPage = lazy(() => import('@features/dashboard/orders/OrdersPage'));
+const AdminProductsPage = lazy(() => import('@features/dashboard/catalog/ProductsPage'));
+const AdminServicesPage = lazy(() => import('@features/dashboard/catalog/ServicesPage'));
+const AdminVouchersPage = lazy(() => import('@features/dashboard/vouchers/VouchersPage'));
+const AdminMarketingPage = lazy(() => import('@features/dashboard/marketing/MarketingPage'));
+const AdminAuditLogsPage = lazy(() => import('@features/dashboard/security/AuditLogsPage'));
 const NotFoundPage = lazy(() => import('@features/not-found/NotFoundPage'));
 
 function PageFallback() {
@@ -124,17 +131,18 @@ export const router = createBrowserRouter([
   {
     path: ROUTES.ADMIN_DASHBOARD,
     errorElement: <RouteErrorFallback />,
-    element: withSuspense(<AdminGuard />),
+    element: withSuspense(<DashboardGuard />),
     children: [
       {
-        element: withSuspense(<AdminLayout />),
+        element: withSuspense(<DashboardLayout />),
         children: [
-          { index: true, element: withSuspense(<AdminOverviewPage />) },
+          { index: true, element: withSuspense(<DashboardOverviewPage />) },
           { path: 'orders', element: withSuspense(<AdminOrdersPage />) },
           { path: 'products', element: withSuspense(<AdminProductsPage />) },
           { path: 'services', element: withSuspense(<AdminServicesPage />) },
           { path: 'vouchers', element: withSuspense(<AdminVouchersPage />) },
           { path: 'marketing', element: withSuspense(<AdminMarketingPage />) },
+          { path: 'audit-logs', element: withSuspense(<AdminAuditLogsPage />) },
           { path: '*', element: <Navigate to={ROUTES.ADMIN_DASHBOARD} replace /> },
         ],
       },

@@ -15,10 +15,12 @@ import type {
   ClvSegmentItem,
   CrossSellBreakdownItem,
   MonthlyRevenuePoint,
+  PaginatedResult,
   PetService,
   Product,
   ProductUpsertPayload,
   SafetyMonthlyPoint,
+  SecurityAuditLogItem,
   ServiceUpsertPayload,
   TimeSlotHeatmapCell,
   TopPerformerItem,
@@ -33,7 +35,7 @@ import { mockAdminStore } from '@mocks/adminStore.mock';
 import { ANALYTICS_TIME_SLOTS, MOCK_SAFETY_ALERTS } from '@mocks/analyticsSeed.mock';
 import { notificationService } from './notification.service';
 import { restoreProductStock } from './order.service';
-import { mockConversionFunnel } from '@features/admin-portal/utils/mockConversionFunnel';
+import { mockConversionFunnel } from '@features/dashboard/utils/mockConversionFunnel';
 
 const delay = (ms = 120) => new Promise((r) => setTimeout(r, ms));
 
@@ -75,10 +77,18 @@ function monthLabelOf(monthKey: string): string {
 function filterByRange(orders: AdminOrderRecord[], range: AnalyticsFilter['range']): AdminOrderRecord[] {
   if (range === 'all' || orders.length === 0) return orders;
   const maxOrderTime = orders.reduce((m, o) => Math.max(m, new Date(o.createdAt).getTime()), 0);
-  const anchorTime = Math.max(Date.now(), maxOrderTime);
+  const anchor = new Date(Math.max(Date.now(), maxOrderTime));
   const days = range === '30d' ? 30 : range === '90d' ? 90 : 180;
-  const cutoff = anchorTime - days * 86400000;
+  anchor.setHours(0, 0, 0, 0);
+  anchor.setDate(anchor.getDate() - days);
+  const cutoff = anchor.getTime();
   return orders.filter((o) => new Date(o.createdAt).getTime() >= cutoff);
+}
+
+function orderMatchesBranch(ord: AdminOrderRecord, branchId: string): boolean {
+  if (branchId === 'ALL') return true;
+  if (ord.branchId === branchId) return true;
+  return ord.bookings.some((bk) => bk.branchId === branchId);
 }
 
 function isValidRevenueOrder(ord: AdminOrderRecord): boolean {
@@ -93,7 +103,7 @@ function computeAnalytics(filter: AnalyticsFilter): AdminAnalyticsOverview {
 
   const rangeOrders = filterByRange(allOrders, filter.range);
   const baseOrders = rangeOrders.filter((o) => {
-    if (filter.branchId !== 'ALL' && o.branchId !== filter.branchId) return false;
+    if (!orderMatchesBranch(o, filter.branchId)) return false;
     if (filter.utmSource !== 'ALL' && (o.utmSource ?? 'direct') !== filter.utmSource) return false;
     return true;
   });
@@ -261,12 +271,13 @@ function computeAnalytics(filter: AnalyticsFilter): AdminAnalyticsOverview {
       let bookings = 0;
       let revenue = 0;
       for (const ord of heatmapValidOrders) {
-        if (ord.branchId !== br.branchId) continue;
         const perBookingRevenue = Math.round(ord.totalAmount / Math.max(1, ord.bookings.length));
         for (const bk of ord.bookings) {
+          const bkBranchId = bk.branchId ?? ord.branchId;
+          if (bkBranchId !== br.branchId) continue;
           if (bk.startTime === startTime) {
             bookings += 1;
-            revenue += perBookingRevenue;
+            revenue += bk.unitPrice ?? perBookingRevenue;
           }
         }
       }
@@ -328,7 +339,7 @@ function computeAnalytics(filter: AnalyticsFilter): AdminAnalyticsOverview {
 
   // UTM Attribution (computed BEFORE filter.utmSource so user can click to switch channels!)
   const utmBaseOrders = rangeOrders.filter((o) => {
-    if (filter.branchId !== 'ALL' && o.branchId !== filter.branchId) return false;
+    if (!orderMatchesBranch(o, filter.branchId)) return false;
     if (filter.selectedMonth && monthKeyOf(o.createdAt) !== filter.selectedMonth) return false;
     return isValidRevenueOrder(o);
   });
@@ -417,24 +428,41 @@ function computeAnalytics(filter: AnalyticsFilter): AdminAnalyticsOverview {
       sharePct: Number(((s.revenue / totalSrvRev) * 100).toFixed(1)),
     }));
 
-  // Live action items for owner's daily checklist
+  // Live action items for owner's daily checklist (order queues respect selected branch)
+  const branchActionOrders = allOrders.filter((o) => orderMatchesBranch(o, filter.branchId));
   const actionItems = {
-    pendingOrders: allOrders.filter((o) => o.status === 'PENDING_PAYMENT').length,
-    processingOrders: allOrders.filter((o) => o.status === 'PROCESSING').length,
+    pendingOrders: branchActionOrders.filter((o) => o.status === 'PENDING_PAYMENT').length,
+    processingOrders: branchActionOrders.filter((o) => o.status === 'PROCESSING').length,
     lowStockProducts: products.filter((p) => p.stock > 0 && p.stock <= 5).length,
     outOfStockProducts: products.filter((p) => p.stock <= 0).length,
   };
 
-  // Operational safety metrics (filtered alerts by branch when cross-filtering)
+  // Operational safety metrics (scoped to range, branch, utm, and selectedMonth)
   const totalScopedCount = Math.max(1, scopedOrders.length);
   const failedCount = scopedOrders.filter((o) => o.status === 'FAILED').length;
   const cancelledCount = scopedOrders.filter((o) => o.status === 'CANCELLED').length;
-  const blockedClicks = safetyMonthlyTrend.reduce((s, m) => s + m.suspiciousClicks, 0);
-  const authAnomalies = safetyMonthlyTrend.reduce((s, m) => s + m.authAlerts, 0);
-  const filteredAlerts =
-    filter.branchId === 'ALL'
-      ? MOCK_SAFETY_ALERTS
-      : MOCK_SAFETY_ALERTS.filter((a) => !a.branchId || a.branchId === filter.branchId);
+  const scopedSafetyMonths = filter.selectedMonth
+    ? safetyMonthlyTrend.filter((m) => m.monthKey === filter.selectedMonth)
+    : safetyMonthlyTrend;
+  const blockedClicks = scopedSafetyMonths.reduce((s, m) => s + m.suspiciousClicks, 0);
+  const authAnomalies = scopedSafetyMonths.reduce((s, m) => s + m.authAlerts, 0);
+
+  const alertMaxTime = allOrders.reduce((m, o) => Math.max(m, new Date(o.createdAt).getTime()), 0);
+  const alertCutoffAnchor = new Date(Math.max(Date.now(), alertMaxTime));
+  const alertCutoffDays =
+    filter.range === '30d' ? 30 : filter.range === '90d' ? 90 : filter.range === '180d' ? 180 : null;
+  let alertCutoffMs: number | null = null;
+  if (alertCutoffDays !== null) {
+    alertCutoffAnchor.setHours(0, 0, 0, 0);
+    alertCutoffAnchor.setDate(alertCutoffAnchor.getDate() - alertCutoffDays);
+    alertCutoffMs = alertCutoffAnchor.getTime();
+  }
+  const filteredAlerts = MOCK_SAFETY_ALERTS.filter((a) => {
+    if (filter.branchId !== 'ALL' && a.branchId && a.branchId !== filter.branchId) return false;
+    if (alertCutoffMs !== null && new Date(a.timestamp).getTime() < alertCutoffMs) return false;
+    if (filter.selectedMonth && a.timestamp.slice(0, 7) !== filter.selectedMonth) return false;
+    return true;
+  });
 
   let events: TrackingEventPayload[] = [];
   try {
@@ -718,9 +746,11 @@ export const adminService = {
       originalPrice: payload.originalPrice && payload.originalPrice > payload.price ? payload.originalPrice : undefined,
       stock: Math.max(0, payload.stock),
       imageUrl: payload.imageUrl.trim() || '/images/prod-kibble-dog.webp',
+      imageObjectKey: payload.imageObjectKey ?? null,
       shortDescription: payload.shortDescription.trim(),
       description: payload.description.trim(),
       isFlashSale: payload.isFlashSale,
+      flashSaleLimit: payload.flashSaleLimit,
       ratingAvg: 5.0,
       reviewCount: 0,
     };
@@ -754,9 +784,11 @@ export const adminService = {
       originalPrice: payload.originalPrice && payload.originalPrice > payload.price ? payload.originalPrice : undefined,
       stock: Math.max(0, payload.stock),
       imageUrl: payload.imageUrl.trim() || list[idx].imageUrl,
+      imageObjectKey: payload.imageObjectKey ?? list[idx].imageObjectKey ?? null,
       shortDescription: payload.shortDescription.trim(),
       description: payload.description.trim(),
       isFlashSale: payload.isFlashSale,
+      flashSaleLimit: payload.flashSaleLimit ?? list[idx].flashSaleLimit,
     };
     const next = [...list];
     next[idx] = updated;
@@ -834,8 +866,10 @@ export const adminService = {
       price: payload.price,
       originalPrice: payload.originalPrice && payload.originalPrice > payload.price ? payload.originalPrice : undefined,
       imageUrl: payload.imageUrl.trim() || '/images/srv-grooming-korean.webp',
+      imageObjectKey: payload.imageObjectKey ?? null,
       shortDescription: payload.shortDescription.trim(),
       description: payload.description.trim(),
+      reminderCycleDays: payload.reminderCycleDays ?? null,
       ratingAvg: 5.0,
       reviewCount: 0,
     };
@@ -874,8 +908,11 @@ export const adminService = {
       price: payload.price,
       originalPrice: payload.originalPrice && payload.originalPrice > payload.price ? payload.originalPrice : undefined,
       imageUrl: payload.imageUrl.trim() || list[idx].imageUrl,
+      imageObjectKey: payload.imageObjectKey ?? list[idx].imageObjectKey ?? null,
       shortDescription: payload.shortDescription.trim(),
       description: payload.description.trim(),
+      reminderCycleDays:
+        payload.reminderCycleDays !== undefined ? payload.reminderCycleDays : list[idx].reminderCycleDays ?? null,
     };
     const next = [...list];
     next[idx] = updated;
@@ -916,15 +953,15 @@ export const adminService = {
 
   async upsertVoucher(payload: VoucherUpsertPayload, originalCode?: string): Promise<VoucherRule> {
     const code = payload.code.trim().toUpperCase();
-    const record: VoucherRule = {
+    const requestBody: VoucherUpsertPayload = {
       code,
       description: payload.description.trim(),
       minSubtotal: Math.max(0, payload.minSubtotal),
-      discountPercent: payload.discountType === 'PERCENT' ? payload.discountValue : undefined,
+      discountType: payload.discountType,
+      discountValue: payload.discountValue,
       maxDiscount: payload.discountType === 'PERCENT' ? payload.maxDiscount : undefined,
-      flatDiscount: payload.discountType === 'FLAT' ? payload.discountValue : undefined,
       active: payload.active,
-      usageCount: 0,
+      usageLimit: payload.usageLimit ?? null,
       expiresAt: payload.expiresAt || undefined,
     };
 
@@ -933,7 +970,7 @@ export const adminService = {
         originalCode ? API_ENDPOINTS.ADMIN.VOUCHER_BY_CODE(originalCode) : API_ENDPOINTS.ADMIN.VOUCHERS,
         {
           method: originalCode ? 'PUT' : 'POST',
-          body: JSON.stringify(record),
+          body: JSON.stringify(requestBody),
         }
       );
     }
@@ -946,8 +983,16 @@ export const adminService = {
     }
     const existing = matchCode ? list.find((v) => v.code === matchCode) : undefined;
     const nextRecord: VoucherRule = {
-      ...record,
+      code,
+      description: requestBody.description,
+      minSubtotal: requestBody.minSubtotal,
+      discountPercent: requestBody.discountType === 'PERCENT' ? requestBody.discountValue : undefined,
+      maxDiscount: requestBody.discountType === 'PERCENT' ? requestBody.maxDiscount : undefined,
+      flatDiscount: requestBody.discountType === 'FLAT' ? requestBody.discountValue : undefined,
+      active: requestBody.active,
       usageCount: existing?.usageCount ?? 0,
+      usageLimit: requestBody.usageLimit ?? null,
+      expiresAt: requestBody.expiresAt,
     };
     const filtered = list.filter((v) => v.code !== matchCode && v.code !== code);
     mockAdminStore.saveVouchers([nextRecord, ...filtered]);
@@ -1013,6 +1058,81 @@ export const adminService = {
     }
     await delay(80);
     localStorage.removeItem(STORAGE_KEYS.MOCK_EVENTS);
+  },
+
+  async getAuditLogs(
+    filter: { anomalousOnly?: boolean; page?: number; pageSize?: number } = {}
+  ): Promise<PaginatedResult<SecurityAuditLogItem>> {
+    const page = filter.page ?? 1;
+    const pageSize = filter.pageSize ?? 20;
+    if (!USE_MOCK) {
+      const params = new URLSearchParams({
+        page: String(page),
+        pageSize: String(pageSize),
+      });
+      if (filter.anomalousOnly) {
+        params.set('anomalousOnly', 'true');
+      }
+      return apiRequest<PaginatedResult<SecurityAuditLogItem>>(
+        `${API_ENDPOINTS.ADMIN.AUDIT_LOGS}?${params.toString()}`
+      );
+    }
+
+    await delay(80);
+    const now = Date.now();
+    const mockLogs: SecurityAuditLogItem[] = [
+      {
+        id: 'audit_01',
+        userId: null,
+        action: 'LOGIN_FAILED_RATE_LIMIT',
+        ipAddress: '113.161.72.44',
+        status: 'BLOCKED',
+        isAnomalous: true,
+        details: 'Vượt ngưỡng 5 lần sai mật khẩu trong 60 giây',
+        createdAt: new Date(now - 22 * 60_000).toISOString(),
+      },
+      {
+        id: 'audit_02',
+        userId: 'user_admin_01',
+        action: 'ADMIN_ORDER_STATUS_UPDATE',
+        ipAddress: '14.169.11.208',
+        status: 'SUCCESS',
+        isAnomalous: false,
+        details: 'Cập nhật trạng thái đơn #PC20261209 sang COMPLETED',
+        createdAt: new Date(now - 65 * 60_000).toISOString(),
+      },
+      {
+        id: 'audit_03',
+        userId: null,
+        action: 'TOKEN_REFRESH_REUSE',
+        ipAddress: '171.244.19.83',
+        status: 'REVOKED',
+        isAnomalous: true,
+        details: 'Phát hiện sử dụng lại refresh token đã thu hồi',
+        createdAt: new Date(now - 140 * 60_000).toISOString(),
+      },
+      {
+        id: 'audit_04',
+        userId: 'user_staff_02',
+        action: 'BOOKING_QR_CHECKIN',
+        ipAddress: '118.69.34.15',
+        status: 'SUCCESS',
+        isAnomalous: false,
+        details: 'Check-in QR hợp lệ tại chi nhánh Quận 1',
+        createdAt: new Date(now - 210 * 60_000).toISOString(),
+      },
+    ];
+    const filtered = filter.anomalousOnly ? mockLogs.filter((l) => l.isAnomalous) : mockLogs;
+    const total = filtered.length;
+    const totalPages = Math.max(1, Math.ceil(total / pageSize));
+    const start = (page - 1) * pageSize;
+    return {
+      items: filtered.slice(start, start + pageSize),
+      total,
+      page,
+      pageSize,
+      totalPages,
+    };
   },
 
   resetMockDatabase(): void {
