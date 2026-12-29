@@ -63,6 +63,8 @@ export const API_ENDPOINTS = {
     PRODUCT_BY_ID: (id: string) => `/admin/products/${id}`,
     SERVICES: '/admin/services',
     SERVICE_BY_ID: (id: string) => `/admin/services/${id}`,
+    USERS: '/admin/users',
+    USER_BY_ID: (id: string) => `/admin/users/${id}`,
     VOUCHERS: '/admin/vouchers',
     VOUCHER_BY_CODE: (code: string) => `/admin/vouchers/${code}`,
     EVENTS: '/admin/events',

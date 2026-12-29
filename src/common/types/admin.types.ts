@@ -1,4 +1,5 @@
 import type { BookingStatus, OrderStatus } from '@common/constants';
+import type { UserRole } from './auth.types';
 import type { PetType, ProductCategory, ServiceCategory } from './catalog.types';
 import type { OrderRecord } from './order.types';
 
@@ -342,4 +343,44 @@ export interface MonthlyChannelPoint {
   productRevenue: number;
   serviceRevenue: number;
   orders: number;
+}
+
+export interface AdminUserRecord {
+  id: string;
+  fullName: string;
+  email: string;
+  phone: string;
+  role: UserRole;
+  branchId?: string | null;
+  branchName?: string | null;
+  referralCode: string;
+  active: boolean;
+  createdAt: string;
+  checkinCount: number;
+  orderCount: number;
+}
+
+export interface AdminUserFilter {
+  search?: string;
+  role?: UserRole | 'ALL';
+  branchId?: string;
+}
+
+export interface AdminUserCreatePayload {
+  fullName: string;
+  email: string;
+  phone: string;
+  password: string;
+  role: UserRole;
+  branchId?: string | null;
+  active?: boolean;
+}
+
+export interface AdminUserUpdatePayload {
+  fullName: string;
+  phone: string;
+  role: UserRole;
+  branchId?: string | null;
+  newPassword?: string;
+  active: boolean;
 }
