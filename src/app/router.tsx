@@ -50,6 +50,7 @@ const DashboardOverviewPage = lazy(
 const AdminOrdersPage = lazy(() => import('@features/dashboard/orders/OrdersPage'));
 const AdminProductsPage = lazy(() => import('@features/dashboard/catalog/ProductsPage'));
 const AdminServicesPage = lazy(() => import('@features/dashboard/catalog/ServicesPage'));
+const AdminUsersPage = lazy(() => import('@features/dashboard/users/UsersPage'));
 const AdminVouchersPage = lazy(() => import('@features/dashboard/vouchers/VouchersPage'));
 const AdminMarketingPage = lazy(() => import('@features/dashboard/marketing/MarketingPage'));
 const AdminAuditLogsPage = lazy(() => import('@features/dashboard/security/AuditLogsPage'));
@@ -140,6 +141,7 @@ export const router = createBrowserRouter([
           { path: 'orders', element: withSuspense(<AdminOrdersPage />) },
           { path: 'products', element: withSuspense(<AdminProductsPage />) },
           { path: 'services', element: withSuspense(<AdminServicesPage />) },
+          { path: 'users', element: withSuspense(<AdminUsersPage />) },
           { path: 'vouchers', element: withSuspense(<AdminVouchersPage />) },
           { path: 'marketing', element: withSuspense(<AdminMarketingPage />) },
           { path: 'audit-logs', element: withSuspense(<AdminAuditLogsPage />) },

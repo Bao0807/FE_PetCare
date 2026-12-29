@@ -11,6 +11,10 @@ import type {
   AdminAnalyticsOverview,
   AdminOrderFilter,
   AdminOrderRecord,
+  AdminUserCreatePayload,
+  AdminUserFilter,
+  AdminUserRecord,
+  AdminUserUpdatePayload,
   AnalyticsFilter,
   PaginatedResult,
   PetService,
@@ -765,6 +769,122 @@ export const adminService = {
 
     await delay(80);
     return { items: [], total: 0, page, pageSize, totalPages: 1 };
+  },
+
+  async getUsers(filter: AdminUserFilter = {}): Promise<AdminUserRecord[]> {
+    if (!USE_MOCK) {
+      const params = new URLSearchParams();
+      if (filter.search?.trim()) params.set('search', filter.search.trim());
+      if (filter.role && filter.role !== 'ALL') params.set('role', filter.role);
+      if (filter.branchId && filter.branchId !== 'ALL') params.set('branchId', filter.branchId);
+      const qs = params.toString();
+      return apiRequest<AdminUserRecord[]>(
+        qs ? `${API_ENDPOINTS.ADMIN.USERS}?${qs}` : API_ENDPOINTS.ADMIN.USERS
+      );
+    }
+    await delay(100);
+    const list = mockAdminStore.getAdminUsers();
+    const q = filter.search?.trim().toLowerCase() ?? '';
+    return list.filter((u) => {
+      if (filter.role && filter.role !== 'ALL' && u.role !== filter.role) return false;
+      if (filter.branchId && filter.branchId !== 'ALL' && u.branchId !== filter.branchId) return false;
+      if (!q) return true;
+      return `${u.fullName} ${u.email} ${u.phone} ${u.branchName ?? ''} ${u.referralCode}`
+        .toLowerCase()
+        .includes(q);
+    });
+  },
+
+  async createUser(payload: AdminUserCreatePayload): Promise<AdminUserRecord> {
+    if (!USE_MOCK) {
+      return apiRequest<AdminUserRecord>(API_ENDPOINTS.ADMIN.USERS, {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+    }
+    await delay(120);
+    const list = mockAdminStore.getAdminUsers();
+    const email = payload.email.trim().toLowerCase();
+    if (list.some((u) => u.email.toLowerCase() === email)) {
+      throw new Error('Email này đã được đăng ký tài khoản PetCare.');
+    }
+    const branch =
+      payload.role === 'STAFF' && payload.branchId
+        ? mockAdminStore.getBranches().find((b) => b.id === payload.branchId)
+        : undefined;
+    const created: AdminUserRecord = {
+      id: `user_${Date.now()}`,
+      fullName: payload.fullName.trim(),
+      email,
+      phone: payload.phone.trim(),
+      role: payload.role,
+      branchId: payload.role === 'STAFF' ? (branch?.id ?? payload.branchId ?? null) : null,
+      branchName: payload.role === 'STAFF' ? (branch?.name ?? null) : null,
+      referralCode: `PET_${String(Date.now()).slice(-6)}`,
+      active: payload.active ?? true,
+      createdAt: new Date().toISOString(),
+      checkinCount: 0,
+      orderCount: 0,
+    };
+    mockAdminStore.saveAdminUsers([created, ...list]);
+    return created;
+  },
+
+  async updateUser(id: string, payload: AdminUserUpdatePayload): Promise<AdminUserRecord> {
+    if (!USE_MOCK) {
+      return apiRequest<AdminUserRecord>(API_ENDPOINTS.ADMIN.USER_BY_ID(id), {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      });
+    }
+    await delay(120);
+    const list = mockAdminStore.getAdminUsers();
+    const idx = list.findIndex((u) => u.id === id);
+    if (idx < 0) throw new Error('Không tìm thấy tài khoản.');
+    const branch =
+      payload.role === 'STAFF' && payload.branchId
+        ? mockAdminStore.getBranches().find((b) => b.id === payload.branchId)
+        : undefined;
+    const updated: AdminUserRecord = {
+      ...list[idx],
+      fullName: payload.fullName.trim(),
+      phone: payload.phone.trim(),
+      role: payload.role,
+      branchId: payload.role === 'STAFF' ? (branch?.id ?? payload.branchId ?? null) : null,
+      branchName: payload.role === 'STAFF' ? (branch?.name ?? null) : null,
+      active: payload.active,
+    };
+    const next = [...list];
+    next[idx] = updated;
+    mockAdminStore.saveAdminUsers(next);
+    return updated;
+  },
+
+  async toggleUserActive(id: string): Promise<AdminUserRecord> {
+    if (!USE_MOCK) {
+      return apiRequest<AdminUserRecord>(API_ENDPOINTS.ADMIN.USER_BY_ID(id), {
+        method: 'PATCH',
+        body: JSON.stringify({ toggleActive: true }),
+      });
+    }
+    await delay(100);
+    const list = mockAdminStore.getAdminUsers();
+    const idx = list.findIndex((u) => u.id === id);
+    if (idx < 0) throw new Error('Không tìm thấy tài khoản.');
+    const updated: AdminUserRecord = { ...list[idx], active: !list[idx].active };
+    const next = [...list];
+    next[idx] = updated;
+    mockAdminStore.saveAdminUsers(next);
+    return updated;
+  },
+
+  async deleteUser(id: string): Promise<void> {
+    if (!USE_MOCK) {
+      await apiRequest(API_ENDPOINTS.ADMIN.USER_BY_ID(id), { method: 'DELETE' });
+      return;
+    }
+    await delay(100);
+    mockAdminStore.saveAdminUsers(mockAdminStore.getAdminUsers().filter((u) => u.id !== id));
   },
 
   resetMockDatabase(): void {

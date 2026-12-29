@@ -13,6 +13,7 @@ import {
   ShoppingBag,
   Sparkles,
   TicketPercent,
+  Users,
   type LucideIcon,
 } from 'lucide-react';
 import { ROUTES } from '@common/constants';
@@ -75,6 +76,12 @@ const NAV_GROUPS: NavGroup[] = [
         icon: Sparkles,
         adminOnly: true,
       },
+      {
+        label: 'Nhân sự & Tài khoản',
+        to: ROUTES.ADMIN_USERS,
+        icon: Users,
+        adminOnly: true,
+      },
     ],
   },
   {
@@ -108,6 +115,7 @@ const PAGE_TITLES: Record<string, string> = {
   [ROUTES.ADMIN_ORDERS]: 'Quản lý Đơn hàng & Lịch hẹn',
   [ROUTES.ADMIN_PRODUCTS]: 'Quản lý Sản phẩm & Tồn kho',
   [ROUTES.ADMIN_SERVICES]: 'Quản lý Dịch vụ Spa & Thú y',
+  [ROUTES.ADMIN_USERS]: 'Quản lý Nhân sự & Tài khoản',
   [ROUTES.ADMIN_VOUCHERS]: 'Quản lý Mã giảm giá',
   [ROUTES.ADMIN_MARKETING]: 'Chiến dịch UTM & Tracking',
   [ROUTES.ADMIN_AUDIT_LOGS]: 'Nhật ký Kiểm soát Bảo mật',
