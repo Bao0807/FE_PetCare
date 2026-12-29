@@ -55,6 +55,7 @@ export const API_ENDPOINTS = {
   },
   ADMIN: {
     OVERVIEW: '/admin/analytics/overview',
+    REVENUE_TARGET: '/admin/analytics/revenue-target',
     ORDERS: '/admin/orders',
     ORDER_STATUS: (orderId: string) => `/admin/orders/${orderId}/status`,
     BOOKING_STATUS: (bookingId: string) => `/admin/bookings/${bookingId}/status`,

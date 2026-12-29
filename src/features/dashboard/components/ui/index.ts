@@ -1,5 +1,6 @@
 export * from './tabs';
 export * from './select';
+export * from './popover';
 export * from './dialog';
 export * from './alert-dialog';
 export * from './switch';

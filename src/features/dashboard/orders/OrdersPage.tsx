@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { UNASSIGNED_BRANCH, UNASSIGNED_BRANCH_LABEL } from '../utils/drilldown';
 import { useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -16,6 +17,7 @@ import {
   Search,
   ShoppingBag,
   User,
+  X,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@common/components';
@@ -27,10 +29,11 @@ import {
   type BookingStatus,
   type OrderStatus,
 } from '@common/constants';
-import type { AdminOrderFilter, AdminOrderRecord } from '@common/types';
-import { formatCurrency, formatDateTimeVi, formatDateVi } from '@common/utils';
+import type { AdminOrderRecord, AnalyticsOrderSegment } from '@common/types';
+import { formatCurrency, formatDateTimeVi, formatDateVi, matchesVietnameseQuery } from '@common/utils';
 import { adminService } from '@services/admin.service';
 import { branchService } from '@services/branch.service';
+import { getCategoryLabel, orderMatchesBranch, toVnClockParts } from '../utils/timeAnalytics';
 import {
   BookingStatusBadge,
   DataTable,
@@ -69,27 +72,42 @@ export default function OrdersPage() {
   const queryClient = useQueryClient();
 
   const initialStatus = searchParams.get('status') as OrderStatus | null;
-  const [search, setSearch] = useState('');
+  const initialPayment = searchParams.get('paymentMethod') as
+    | 'ALL'
+    | 'VNPAY'
+    | 'PAY_AT_STORE'
+    | null;
+  const [search, setSearch] = useState(() => searchParams.get('q') ?? '');
   const [statusFilter, setStatusFilter] = useState<OrderStatus | 'ALL'>(
     initialStatus && VALID_ORDER_STATUSES.includes(initialStatus) ? initialStatus : 'ALL'
   );
-  const [paymentFilter, setPaymentFilter] = useState<'ALL' | 'VNPAY' | 'PAY_AT_STORE'>('ALL');
-  const [branchFilter, setBranchFilter] = useState<string>('ALL');
+  const [paymentFilter, setPaymentFilter] = useState<'ALL' | 'VNPAY' | 'PAY_AT_STORE'>(
+    initialPayment === 'VNPAY' || initialPayment === 'PAY_AT_STORE' ? initialPayment : 'ALL'
+  );
+  const [branchFilter, setBranchFilter] = useState<string>(
+    () => searchParams.get('branchId') || 'ALL'
+  );
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
+
+  const utmFilter = searchParams.get('utm') || 'ALL';
+  const monthFilter = searchParams.get('month') || '';
+  const fromDateFilter = searchParams.get('from') || '';
+  const toDateFilter = searchParams.get('to') || '';
+  const categoryFilter = searchParams.get('category') || 'ALL';
+  const revenueOnly = searchParams.get('revenueOnly') === '1';
+  const segmentFilter = searchParams.get('segment') || 'ALL';
 
   useEffect(() => {
     const paramStatus = searchParams.get('status') as OrderStatus | null;
-    if (paramStatus && VALID_ORDER_STATUSES.includes(paramStatus) && paramStatus !== statusFilter) {
-      setStatusFilter(paramStatus);
-    }
-  }, [searchParams, statusFilter]);
-
-  const filter: AdminOrderFilter = {
-    search: search.trim() || undefined,
-    status: statusFilter,
-    paymentMethod: paymentFilter,
-    branchId: branchFilter,
-  };
+    setStatusFilter(
+      paramStatus && VALID_ORDER_STATUSES.includes(paramStatus) ? paramStatus : 'ALL'
+    );
+    setBranchFilter(searchParams.get('branchId') || 'ALL');
+    const paramPay = searchParams.get('paymentMethod');
+    setPaymentFilter(paramPay === 'VNPAY' || paramPay === 'PAY_AT_STORE' ? paramPay : 'ALL');
+    const paramQ = searchParams.get('q');
+    if (paramQ !== null) setSearch(paramQ);
+  }, [searchParams]);
 
   const branchesQuery = useQuery({
     queryKey: ['branches'],
@@ -98,13 +116,24 @@ export default function OrdersPage() {
   });
 
   const ordersQuery = useQuery({
-    queryKey: ['admin-orders', filter],
-    queryFn: () => adminService.getOrders(filter),
-  });
-
-  const allOrdersQuery = useQuery({
-    queryKey: ['admin-orders', {}],
-    queryFn: () => adminService.getOrders({}),
+    queryKey: [
+      'admin-orders',
+      {
+        utmFilter,
+        fromDateFilter,
+        toDateFilter,
+        categoryFilter,
+        segmentFilter,
+      },
+    ],
+    queryFn: () =>
+      adminService.getOrders({
+        utmSource: utmFilter !== 'ALL' ? utmFilter : undefined,
+        from: fromDateFilter || undefined,
+        to: toDateFilter || undefined,
+        category: categoryFilter !== 'ALL' ? categoryFilter : undefined,
+        segment: segmentFilter !== 'ALL' ? (segmentFilter as AnalyticsOrderSegment) : undefined,
+      }),
     staleTime: 60_000,
   });
 
@@ -146,8 +175,49 @@ export default function OrdersPage() {
     },
   });
 
-  const orders = ordersQuery.data ?? [];
-  const allOrders = allOrdersQuery.data ?? orders;
+  const allOrders = useMemo(() => {
+    const data = ordersQuery.data ?? [];
+    return revenueOnly
+      ? data.filter((o) => o.revenueRecognized ?? ['PAID', 'COMPLETED'].includes(o.status))
+      : data;
+  }, [ordersQuery.data, revenueOnly]);
+
+  const orders = useMemo(() => {
+    return allOrders.filter((o) => {
+      if (statusFilter !== 'ALL' && o.status !== statusFilter) return false;
+      if (paymentFilter !== 'ALL' && (o.paymentMethod ?? 'VNPAY') !== paymentFilter) return false;
+      if (!orderMatchesBranch(o, branchFilter)) return false;
+      // getOrders already applies the report's date, channel, category and segment filters.
+      if (monthFilter && toVnClockParts(o.createdAt).dateStr.slice(0, 7) !== monthFilter) return false;
+      if (search.trim()) {
+        const haystack = `${o.orderCode} ${o.customerName} ${o.customerPhone} ${o.customerEmail}`;
+        if (!matchesVietnameseQuery(haystack, search)) return false;
+      }
+      return true;
+    });
+  }, [
+    allOrders,
+    statusFilter,
+    paymentFilter,
+    branchFilter,
+    monthFilter,
+    search,
+  ]);
+
+  const removeSearchParam = (key: string) => {
+    const next = new URLSearchParams(searchParams);
+    next.delete(key);
+    setSearchParams(next, { replace: true });
+  };
+
+  const hasDrilldownParams =
+    utmFilter !== 'ALL' ||
+    categoryFilter !== 'ALL' ||
+    revenueOnly ||
+    Boolean(monthFilter) ||
+    Boolean(fromDateFilter) ||
+    Boolean(toDateFilter) ||
+    segmentFilter !== 'ALL';
 
   const orderCounts = useMemo(
     () => ({
@@ -391,12 +461,22 @@ export default function OrdersPage() {
             </SelectContent>
           </Select>
 
-          <Select value={branchFilter} onValueChange={setBranchFilter}>
+          <Select
+            value={branchFilter}
+            onValueChange={(val) => {
+              setBranchFilter(val);
+              const next = new URLSearchParams(searchParams);
+              if (val === 'ALL') next.delete('branchId');
+              else next.set('branchId', val);
+              setSearchParams(next, { replace: true });
+            }}
+          >
             <SelectTrigger aria-label="Lọc theo chi nhánh">
               <SelectValue placeholder="Tất cả chi nhánh" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="ALL">Tất cả chi nhánh</SelectItem>
+              <SelectItem value={UNASSIGNED_BRANCH}>{UNASSIGNED_BRANCH_LABEL}</SelectItem>
               {(branchesQuery.data ?? []).map((br) => (
                 <SelectItem key={br.id} value={br.id}>
                   {br.name}
@@ -417,6 +497,86 @@ export default function OrdersPage() {
           Xuất CSV ({orders.length})
         </Button>
       </div>
+
+      {hasDrilldownParams && (
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-surface-border bg-white px-4 py-2.5 text-xs">
+          <span className="font-medium text-ink-muted">Bộ lọc từ Tổng quan:</span>
+          {monthFilter && (
+            <button
+              type="button"
+              onClick={() => removeSearchParam('month')}
+              className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/5 px-2.5 py-0.5 font-semibold text-primary hover:bg-primary/10 cursor-pointer"
+            >
+              <span>Tháng: {monthFilter}</span>
+              <X className="h-3 w-3" aria-hidden="true" />
+            </button>
+          )}
+          {(fromDateFilter || toDateFilter) && (
+            <button
+              type="button"
+              onClick={() => {
+                const next = new URLSearchParams(searchParams);
+                next.delete('from');
+                next.delete('to');
+                setSearchParams(next, { replace: true });
+              }}
+              className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/5 px-2.5 py-0.5 font-semibold text-primary hover:bg-primary/10 cursor-pointer"
+            >
+              <span>
+                Ngày: {fromDateFilter || '...'} → {toDateFilter || '...'}
+              </span>
+              <X className="h-3 w-3" aria-hidden="true" />
+            </button>
+          )}
+          {utmFilter !== 'ALL' && (
+            <button
+              type="button"
+              onClick={() => removeSearchParam('utm')}
+              className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/5 px-2.5 py-0.5 font-semibold text-primary hover:bg-primary/10 cursor-pointer"
+            >
+              <span>UTM: {utmFilter}</span>
+              <X className="h-3 w-3" aria-hidden="true" />
+            </button>
+          )}
+          {categoryFilter !== 'ALL' && (
+            <button
+              type="button"
+              onClick={() => removeSearchParam('category')}
+              className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/5 px-2.5 py-0.5 font-semibold text-primary hover:bg-primary/10 cursor-pointer"
+            >
+              <span>Danh mục: {getCategoryLabel(categoryFilter)}</span>
+              <X className="h-3 w-3" aria-hidden="true" />
+            </button>
+          )}
+          {revenueOnly && (
+            <button
+              type="button"
+              onClick={() => removeSearchParam('revenueOnly')}
+              className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/5 px-2.5 py-0.5 font-semibold text-primary hover:bg-primary/10 cursor-pointer"
+            >
+              <span>Đơn ghi nhận doanh thu</span>
+              <X className="h-3 w-3" aria-hidden="true" />
+            </button>
+          )}
+          {segmentFilter !== 'ALL' && (
+            <button
+              type="button"
+              onClick={() => removeSearchParam('segment')}
+              className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/5 px-2.5 py-0.5 font-semibold text-primary hover:bg-primary/10 cursor-pointer"
+            >
+              <span>
+                Loại đơn:{' '}
+                {segmentFilter === 'CROSS_SELL'
+                  ? 'Cross-sell'
+                  : segmentFilter === 'BOOKING_ONLY'
+                    ? 'Chỉ dịch vụ'
+                    : 'Chỉ sản phẩm'}
+              </span>
+              <X className="h-3 w-3" aria-hidden="true" />
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Table Content */}
       {ordersQuery.isError ? (
@@ -472,7 +632,6 @@ export default function OrdersPage() {
               </DialogHeader>
 
               <div className="flex-1 overflow-y-auto px-6 py-5 space-y-6">
-                {/* Order Status Transitions */}
                 {ALLOWED_ORDER_TRANSITIONS[selectedOrder.status].length > 0 && (
                   <div className="rounded-xl border border-surface-border bg-surface-subtle/60 p-4 space-y-2.5">
                     <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">

@@ -11,7 +11,6 @@ export const STORAGE_KEYS = {
   MOCK_SERVICES: 'petcare_mock_services_v3',
   MOCK_BRANCHES: 'petcare_mock_branches_v4',
   MOCK_VOUCHERS: 'petcare_mock_vouchers_v1',
-  MOCK_ADMIN_SEEDED: 'petcare_mock_admin_seeded_v2',
   MOCK_PETS: 'petcare_mock_pets_v1',
   MOCK_NOTIFICATIONS: 'petcare_mock_notifications_v1',
   MOCK_USERS: 'petcare_mock_users_v1',

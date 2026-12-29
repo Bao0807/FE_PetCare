@@ -8,6 +8,7 @@ import {
   Edit2,
   Plus,
   Repeat,
+  Search,
   TicketPercent,
   Trash2,
 } from 'lucide-react';
@@ -15,7 +16,7 @@ import { toast } from 'sonner';
 import { z } from 'zod';
 import { Button } from '@common/components';
 import type { VoucherRule, VoucherUpsertPayload } from '@common/types';
-import { formatCurrency, formatDateVi } from '@common/utils';
+import { formatCurrency, formatDateVi, matchesVietnameseQuery } from '@common/utils';
 import { adminService } from '@services/admin.service';
 import {
   AlertDialog,
@@ -78,9 +79,12 @@ const voucherFormSchema = z
   });
 
 type VoucherFormValues = z.infer<typeof voucherFormSchema>;
+type VoucherDiscountFilter = 'ALL' | 'PERCENT' | 'FLAT';
 
 export default function VouchersPage() {
   const queryClient = useQueryClient();
+  const [search, setSearch] = useState('');
+  const [discountFilter, setDiscountFilter] = useState<VoucherDiscountFilter>('ALL');
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingVoucher, setEditingVoucher] = useState<VoucherRule | null>(null);
   const [deletingVoucher, setDeletingVoucher] = useState<VoucherRule | null>(null);
@@ -97,6 +101,20 @@ export default function VouchersPage() {
     const totalUsed = vouchers.reduce((sum, v) => sum + v.usageCount, 0);
     return { total: vouchers.length, activeCount, totalUsed };
   }, [vouchers]);
+
+  const filteredVouchers = useMemo(() => {
+    return vouchers.filter((v) => {
+      const isPercent = typeof v.discountPercent === 'number' && v.discountPercent > 0;
+      if (discountFilter === 'PERCENT' && !isPercent) return false;
+      if (discountFilter === 'FLAT' && isPercent) return false;
+      if (search.trim()) {
+        return matchesVietnameseQuery(`${v.code} ${v.description}`, search);
+      }
+      return true;
+    });
+  }, [vouchers, discountFilter, search]);
+
+  const hasActiveFilter = Boolean(search.trim()) || discountFilter !== 'ALL';
 
   const invalidateVouchers = () => {
     void queryClient.invalidateQueries({ queryKey: ['admin-vouchers'] });
@@ -264,24 +282,16 @@ export default function VouchersPage() {
     {
       accessorKey: 'active',
       header: 'Trạng thái',
-      meta: { className: 'w-[140px]' },
+      meta: { align: 'center', className: 'w-[100px]' },
       cell: ({ row }) => (
-        <div className="inline-flex items-center gap-2.5 whitespace-nowrap">
+        <div className="inline-flex items-center justify-center">
           <Switch
             checked={row.original.active}
             disabled={toggleMutation.isPending}
             onCheckedChange={() => toggleMutation.mutate(row.original.code)}
-            aria-label={`Bật hoặc tắt mã ${row.original.code}`}
+            aria-label={`${row.original.active ? 'Tắt' : 'Bật'} mã ${row.original.code}`}
+            title={row.original.active ? 'Đang chạy — bấm để tắt' : 'Tạm ngưng — bấm để bật'}
           />
-          <span
-            className={
-              row.original.active
-                ? 'w-16 text-xs font-medium text-emerald-700'
-                : 'w-16 text-xs font-medium text-ink-muted'
-            }
-          >
-            {row.original.active ? 'Đang chạy' : 'Tạm ngưng'}
-          </span>
         </div>
       ),
     },
@@ -354,10 +364,40 @@ export default function VouchersPage() {
         </section>
       )}
 
-      <div className="flex items-center justify-between gap-3 rounded-xl border border-surface-border bg-white px-4 py-3">
-        <p className="text-xs sm:text-sm text-ink-muted">
-          Quản lý quy tắc ưu đãi và giới hạn lượt áp dụng khi khách hàng thanh toán.
-        </p>
+      <div className="flex flex-col gap-3 rounded-xl border border-surface-border bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-1 flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="relative flex-1 max-w-md">
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-subtle"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Tìm mã voucher, mô tả ưu đãi..."
+              aria-label="Tìm kiếm mã giảm giá"
+              className="h-9 w-full rounded-lg border border-surface-border bg-white pl-9 pr-3 text-sm text-ink placeholder:text-ink-subtle focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+            />
+          </div>
+
+          <div className="w-full sm:w-56">
+            <Select
+              value={discountFilter}
+              onValueChange={(v) => setDiscountFilter(v as VoucherDiscountFilter)}
+            >
+              <SelectTrigger aria-label="Lọc theo hình thức giảm giá">
+                <SelectValue placeholder="Tất cả loại giảm" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ALL">Tất cả loại giảm</SelectItem>
+                <SelectItem value="PERCENT">Giảm theo phần trăm (%)</SelectItem>
+                <SelectItem value="FLAT">Giảm theo số tiền (₫)</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+
         <Button
           variant="cta"
           size="sm"
@@ -383,14 +423,18 @@ export default function VouchersPage() {
         <TableSkeleton rows={5} />
       ) : (
         <DataTable
-          data={vouchers}
+          data={filteredVouchers}
           columns={columns}
           caption="Danh sách mã giảm giá PetCare"
           getRowId={(v) => v.code}
           emptyState={
             <EmptyState
-              title="Chưa có mã giảm giá nào"
-              description="Nhấn Tạo mã giảm giá để phát hành ưu đãi đầu tiên."
+              title={hasActiveFilter ? 'Không tìm thấy mã giảm giá phù hợp' : 'Chưa có mã giảm giá nào'}
+              description={
+                hasActiveFilter
+                  ? 'Thử thay đổi từ khóa tìm kiếm hoặc chọn loại giảm giá khác.'
+                  : 'Nhấn Tạo mã giảm giá để phát hành ưu đãi đầu tiên.'
+              }
             />
           }
         />

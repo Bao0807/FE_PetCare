@@ -67,11 +67,15 @@ const CHANNEL_PRESETS = [
 const EVENT_OPTIONS = [
   { value: 'ALL', label: 'Tất cả sự kiện' },
   { value: 'page_view', label: 'page_view' },
-  { value: 'view_item', label: 'view_item' },
+  { value: 'product_view', label: 'product_view' },
+  { value: 'service_view', label: 'service_view' },
+  { value: 'branch_locate', label: 'branch_locate' },
+  { value: 'select_timeslot', label: 'select_timeslot' },
+  { value: 'click_cross_sell', label: 'click_cross_sell' },
   { value: 'add_to_cart', label: 'add_to_cart' },
-  { value: 'select_service_slot', label: 'select_service_slot' },
+  { value: 'apply_voucher', label: 'apply_voucher' },
   { value: 'begin_checkout', label: 'begin_checkout' },
-  { value: 'purchase_completed', label: 'purchase_completed' },
+  { value: 'purchase', label: 'purchase' },
   { value: 'affiliate_click', label: 'affiliate_click' },
 ];
 

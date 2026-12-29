@@ -1,6 +1,7 @@
-import { Share2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ArrowUpRight, Share2 } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, Cell, XAxis, YAxis } from 'recharts';
-import type { UtmAttributionItem } from '@common/types';
+import type { AnalyticsFilter, UtmAttributionItem } from '@common/types';
 import { formatCurrency } from '@common/utils';
 import {
   ChartContainer,
@@ -10,12 +11,15 @@ import {
   UTM_CHANNEL_COLORS,
   type ChartConfig,
 } from '../../components/ui';
+import { buildOrdersDrilldownUrl } from '../../utils/drilldown';
 import { usePrefersReducedMotion } from '../../utils/useReducedMotion';
 import { ChartCard } from '../ChartCard';
 
 interface UtmAttributionChartProps {
   data: UtmAttributionItem[];
   selectedUtm: string;
+  filter?: AnalyticsFilter;
+  isAdmin?: boolean;
   onSelectUtm: (utmSource: string) => void;
 }
 
@@ -26,22 +30,35 @@ const chartConfig = {
   },
 } satisfies ChartConfig;
 
+function formatRate(item: UtmAttributionItem) {
+  return item.visits ? `${item.conversionRate}%` : '—';
+}
+
 export function UtmAttributionChart({
   data,
   selectedUtm,
+  filter,
+  isAdmin = false,
   onSelectUtm,
 }: UtmAttributionChartProps) {
   const reducedMotion = usePrefersReducedMotion();
   const sorted = [...data].sort((a, b) => b.revenue - a.revenue);
+  const totalRevenue = Math.max(
+    1,
+    sorted.reduce((s, d) => s + d.revenue, 0)
+  );
+  const activeChannel =
+    selectedUtm !== 'ALL' ? sorted.find((u) => u.utmSource === selectedUtm) : undefined;
 
   const tableData = {
     caption: 'Hiệu quả chuyển đổi và doanh thu theo kênh UTM',
-    headers: ['Kênh UTM', 'Lượt truy cập', 'Đơn hàng', 'Tỷ lệ chuyển đổi', 'Doanh thu'],
+    headers: ['Kênh UTM', 'Số phiên', 'Phiên mua hàng', 'Đơn hàng', 'Tỷ lệ chuyển đổi', 'Doanh thu'],
     rows: sorted.map((item) => [
       item.label,
       item.visits.toLocaleString('vi-VN'),
+      item.convertedSessions?.toLocaleString('vi-VN') ?? '—',
       item.orders.toLocaleString('vi-VN'),
-      `${item.conversionRate}%`,
+      formatRate(item),
       formatCurrency(item.revenue),
     ]),
   };
@@ -50,7 +67,7 @@ export function UtmAttributionChart({
     <ChartCard
       title="Hiệu quả Kênh UTM & Giới thiệu"
       icon={<Share2 className="h-4 w-4 text-violet-700" />}
-      infoTooltip="So sánh doanh thu, số đơn và tỷ lệ chuyển đổi (CR%) giữa các nguồn truy cập UTM và Affiliate CTV."
+      infoTooltip="So sánh tất cả kênh theo kỳ, chi nhánh, danh mục và loại đơn đang chọn. CR là tỷ lệ phiên có đơn ghi nhận doanh thu. Dấu — biểu thị kênh chưa có phiên."
       tableData={tableData}
     >
       {sorted.length === 0 ? (
@@ -103,12 +120,20 @@ export function UtmAttributionChart({
                     renderFooter={(payload) => {
                       const item = payload[0]?.payload as UtmAttributionItem | undefined;
                       if (!item) return null;
+                      const aov = item.orders > 0 ? Math.round(item.revenue / item.orders) : 0;
+                      const revShare = Number(((item.revenue / totalRevenue) * 100).toFixed(1));
                       return (
-                        <div className="flex items-center justify-between gap-4 tabular-nums">
-                          <span>
-                            {item.orders} / {item.visits} phiên
-                          </span>
-                          <span className="font-semibold text-primary">CR {item.conversionRate}%</span>
+                        <div className="space-y-0.5 text-[11px] tabular-nums">
+                          <div className="flex items-center justify-between gap-4">
+                            <span>
+                              {item.convertedSessions ?? '—'} / {item.visits} phiên mua hàng
+                            </span>
+                            <span className="font-semibold text-primary">CR {formatRate(item)}</span>
+                          </div>
+                          <div className="flex items-center justify-between gap-4 text-ink-muted">
+                            <span>{item.orders} đơn · AOV {formatCurrency(aov)}</span>
+                            <span>Tỷ trọng: {revShare}%</span>
+                          </div>
                         </div>
                       );
                     }}
@@ -128,30 +153,42 @@ export function UtmAttributionChart({
             </BarChart>
           </ChartContainer>
 
-          <div
-            role="group"
-            aria-label="Chọn nhanh kênh UTM lọc chéo"
-            className="flex flex-wrap items-center gap-1.5 border-t border-surface-border pt-2.5"
-          >
-            <span className="mr-1 text-[11px] font-medium text-ink-muted">Lọc kênh:</span>
-            {sorted.map((item) => {
-              const active = selectedUtm === item.utmSource;
-              return (
-                <button
-                  key={item.utmSource}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => onSelectUtm(active ? 'ALL' : item.utmSource)}
-                  className={
-                    active
-                      ? 'rounded-md bg-primary px-2 py-0.5 text-[11px] font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 cursor-pointer'
-                      : 'rounded-md border border-surface-border bg-white px-2 py-0.5 text-[11px] font-medium text-ink-muted hover:border-surface-strong hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 cursor-pointer'
-                  }
-                >
-                  {item.label} ({item.conversionRate}%)
-                </button>
-              );
-            })}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-surface-border pt-2.5">
+            <div
+              role="group"
+              aria-label="Chọn nhanh kênh UTM lọc chéo"
+              className="flex flex-wrap items-center gap-1.5"
+            >
+              <span className="mr-1 text-[11px] font-medium text-ink-muted">Lọc kênh:</span>
+              {sorted.map((item) => {
+                const active = selectedUtm === item.utmSource;
+                return (
+                  <button
+                    key={item.utmSource}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => onSelectUtm(active ? 'ALL' : item.utmSource)}
+                    className={
+                      active
+                        ? 'rounded-md bg-primary px-2 py-0.5 text-[11px] font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 cursor-pointer'
+                        : 'rounded-md border border-surface-border bg-white px-2 py-0.5 text-[11px] font-medium text-ink-muted hover:border-surface-strong hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 cursor-pointer'
+                    }
+                  >
+                    {item.label} ({formatRate(item)})
+                  </button>
+                );
+              })}
+            </div>
+
+            {isAdmin && filter && activeChannel && (
+              <Link
+                to={buildOrdersDrilldownUrl(filter, { revenueOnly: true, utmSource: activeChannel.utmSource })}
+                className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline"
+              >
+                <span>Xem {activeChannel.orders} đơn</span>
+                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            )}
           </div>
         </div>
       )}

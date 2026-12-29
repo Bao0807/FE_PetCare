@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { BarChart2, HelpCircle, Table2 } from 'lucide-react';
+import { BarChart2, GripVertical, HelpCircle, Table2 } from 'lucide-react';
 import { cn } from '@common/utils';
 import {
   Table,
@@ -13,12 +13,15 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '../components/ui';
+import { useWidgetCardContext } from './widgetContext';
 
 export interface ChartTableData {
   caption: string;
   headers: string[];
   rows: Array<Array<string | number>>;
 }
+
+export type ChartViewMode = 'chart' | 'table';
 
 interface ChartCardProps {
   title: string;
@@ -27,6 +30,9 @@ interface ChartCardProps {
   infoTooltip?: string;
   controls?: ReactNode;
   tableData?: ChartTableData;
+  viewMode?: ChartViewMode;
+  onViewModeChange?: (view: ChartViewMode) => void;
+  footer?: ReactNode;
   className?: string;
   children: ReactNode;
 }
@@ -38,22 +44,46 @@ export function ChartCard({
   infoTooltip,
   controls,
   tableData,
+  viewMode: controlledViewMode,
+  onViewModeChange,
+  footer,
   className,
   children,
 }: ChartCardProps) {
-  const [viewMode, setViewMode] = useState<'chart' | 'table'>('chart');
+  const [localViewMode, setLocalViewMode] = useState<ChartViewMode>('chart');
+  const viewMode = controlledViewMode ?? localViewMode;
+  const setViewMode = onViewModeChange ?? setLocalViewMode;
+  const widgetCtx = useWidgetCardContext();
+  const showInlineHandle = Boolean(widgetCtx && !widgetCtx.isCustomizing);
 
   return (
     <section
       aria-label={title}
       className={cn(
-        'flex flex-col rounded-xl border border-surface-border bg-white p-5',
+        'flex flex-col bg-white p-5',
+        widgetCtx && 'h-full flex-1',
+        widgetCtx?.isCustomizing
+          ? 'rounded-none border-0'
+          : 'rounded-xl border border-surface-border',
         className
       )}
     >
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
+            {showInlineHandle && widgetCtx && (
+              <button
+                type="button"
+                draggable
+                onDragStart={widgetCtx.onHandleDragStart}
+                onDragEnd={widgetCtx.onHandleDragEnd}
+                title="Kéo để di chuyển vị trí biểu đồ"
+                aria-label={`Kéo để di chuyển ${title}`}
+                className="-ml-1.5 inline-flex h-6 w-5 shrink-0 items-center justify-center rounded text-ink-subtle/70 transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 cursor-grab active:cursor-grabbing"
+              >
+                <GripVertical className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            )}
             {icon && <span className="shrink-0" aria-hidden="true">{icon}</span>}
             <h2 className="font-serif text-base sm:text-lg font-semibold text-ink">{title}</h2>
             {infoTooltip && (
@@ -150,6 +180,7 @@ export function ChartCard({
       ) : (
         <div className="flex-1">{children}</div>
       )}
+      {footer}
     </section>
   );
 }

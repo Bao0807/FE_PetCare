@@ -93,12 +93,15 @@ type ServiceFormValues = z.infer<typeof serviceFormSchema>;
 type QuickServiceFilter = 'all' | 'spa_grooming' | 'vet_vaccine' | 'has_reminder';
 
 export default function ServicesPage() {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const queryClient = useQueryClient();
 
+  const initialCat = searchParams.get('category') as ServiceCategory | null;
   const [quickFilter, setQuickFilter] = useState<QuickServiceFilter>('all');
   const [search, setSearch] = useState(() => searchParams.get('q') ?? '');
-  const [categoryFilter, setCategoryFilter] = useState<ServiceCategory | 'ALL'>('ALL');
+  const [categoryFilter, setCategoryFilter] = useState<ServiceCategory | 'ALL'>(
+    initialCat && initialCat in SERVICE_CATEGORY_LABELS ? initialCat : 'ALL'
+  );
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingService, setEditingService] = useState<PetService | null>(null);
   const [deletingService, setDeletingService] = useState<PetService | null>(null);
@@ -107,6 +110,10 @@ export default function ServicesPage() {
   useEffect(() => {
     const q = searchParams.get('q');
     if (q !== null) setSearch(q);
+    const cat = searchParams.get('category') as ServiceCategory | null;
+    if (cat && cat in SERVICE_CATEGORY_LABELS) {
+      setCategoryFilter(cat);
+    }
   }, [searchParams]);
 
   const servicesQuery = useQuery({
@@ -419,7 +426,14 @@ export default function ServicesPage() {
           <div className="w-full sm:w-56">
             <Select
               value={categoryFilter}
-              onValueChange={(v) => setCategoryFilter(v as ServiceCategory | 'ALL')}
+              onValueChange={(v) => {
+                const nextCat = v as ServiceCategory | 'ALL';
+                setCategoryFilter(nextCat);
+                const next = new URLSearchParams(searchParams);
+                if (nextCat === 'ALL') next.delete('category');
+                else next.set('category', nextCat);
+                setSearchParams(next, { replace: true });
+              }}
             >
               <SelectTrigger aria-label="Lọc nhóm dịch vụ">
                 <SelectValue placeholder="Tất cả nhóm dịch vụ" />

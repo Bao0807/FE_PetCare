@@ -11,9 +11,9 @@ import {
   ShieldAlert,
   XCircle,
 } from 'lucide-react';
-import { Area, AreaChart, CartesianGrid, ReferenceLine, XAxis, YAxis } from 'recharts';
+import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from 'recharts';
 import { ROUTES } from '@common/constants';
-import type { AdminAnalyticsOverview, SafetyAlertItem } from '@common/types';
+import type { AdminAnalyticsOverview, SafetyAlertItem, SafetyMonthlyPoint } from '@common/types';
 import { formatDateTimeVi } from '@common/utils';
 import {
   ChartContainer,
@@ -34,7 +34,6 @@ import { ChartCard } from '../ChartCard';
 interface OperationalSafetySectionProps {
   safety: AdminAnalyticsOverview['safety'];
   isAdmin: boolean;
-  selectedMonth?: string;
 }
 
 type AlertCategoryFilter = 'ALL' | SafetyAlertItem['category'];
@@ -62,7 +61,7 @@ const ALERT_FILTER_TABS: Array<{ value: AlertCategoryFilter; label: string }> = 
   { value: 'ALL', label: 'Tất cả' },
   { value: 'PAYMENT', label: 'Thanh toán' },
   { value: 'CANCEL', label: 'Hủy đơn' },
-  { value: 'CLICK_FRAUD', label: 'Click ảo' },
+  { value: 'CLICK_FRAUD', label: 'Click nghi vấn' },
   { value: 'AUTH', label: 'Xác thực' },
 ];
 
@@ -91,14 +90,9 @@ function renderSeverityBadge(severity: SafetyAlertItem['severity']) {
 export function OperationalSafetySection({
   safety,
   isAdmin,
-  selectedMonth,
 }: OperationalSafetySectionProps) {
   const reducedMotion = usePrefersReducedMotion();
   const [category, setCategory] = useState<AlertCategoryFilter>('ALL');
-
-  const selectedPoint = selectedMonth
-    ? safety.monthlyTrend.find((m) => m.monthKey === selectedMonth)
-    : undefined;
 
   const filteredAlerts =
     category === 'ALL'
@@ -106,8 +100,8 @@ export function OperationalSafetySection({
       : safety.recentAlerts.filter((a) => a.category === category);
 
   const tableData = {
-    caption: 'Biến động sự cố vận hành và bảo mật theo tháng',
-    headers: ['Tháng', 'Thanh toán lỗi', 'Đơn hủy', 'Click nghi vấn', 'Cảnh báo xác thực'],
+    caption: 'Biến động sự cố vận hành và bảo mật',
+    headers: ['Mốc thời gian', 'Thanh toán lỗi', 'Đơn hủy', 'Click nghi vấn', 'Cảnh báo xác thực'],
     rows: safety.monthlyTrend.map((m) => [
       m.label,
       m.failedPayments,
@@ -122,14 +116,16 @@ export function OperationalSafetySection({
       <div className="grid divide-y divide-surface-border rounded-xl border border-surface-border bg-white sm:grid-cols-2 sm:divide-x lg:grid-cols-4 lg:divide-y-0">
         <div className="p-4 sm:p-5 space-y-1.5">
           <div className="flex items-center justify-between gap-2 text-xs font-medium text-ink-muted">
-            <span>Thanh toán thất bại</span>
+            <span>Tỷ lệ đơn thanh toán lỗi</span>
             <AlertOctagon className="h-4 w-4 text-rose-600" aria-hidden="true" />
           </div>
           <p className="font-serif text-2xl font-bold text-ink tabular-nums">
-            {safety.paymentFailRatePct}%
+            {safety.totalOrders ? `${safety.paymentFailRatePct}%` : '—'}
           </p>
           <p className="text-xs text-ink-muted">
-            {safety.paymentFailRatePct > 5 ? 'Vượt ngưỡng 5% cần kiểm tra' : 'Trong ngưỡng an toàn'}
+            {safety.totalOrders
+              ? `${safety.failedOrders}/${safety.totalOrders} đơn · ${safety.paymentFailRatePct > 5 ? 'Vượt ngưỡng 5%' : 'Trong ngưỡng 5%'}`
+              : 'Chưa có đơn trong kỳ'}
           </p>
         </div>
 
@@ -139,20 +135,25 @@ export function OperationalSafetySection({
             <XCircle className="h-4 w-4 text-amber-600" aria-hidden="true" />
           </div>
           <p className="font-serif text-2xl font-bold text-ink tabular-nums">
-            {safety.abnormalCancelRatePct}%
+            {safety.totalOrders ? `${safety.abnormalCancelRatePct}%` : '—'}
           </p>
-          <p className="text-xs text-ink-muted">Theo dõi hủy sát giờ hoặc hết hạn giữ chỗ</p>
+          <p className={safety.cancellationSpike ? 'text-xs font-semibold text-rose-700' : 'text-xs text-ink-muted'}>
+            {safety.totalOrders ? `${safety.cancelledOrders}/${safety.totalOrders} đơn · ` : 'Chưa có đơn trong kỳ'}
+            {safety.totalOrders > 0 && (safety.previousCancelRatePct === null
+              ? 'Chưa có kỳ đối chiếu'
+              : `${safety.cancellationSpike ? 'Tăng bất thường · ' : ''}Kỳ trước ${safety.previousCancelRatePct}%`)}
+          </p>
         </div>
 
         <div className="p-4 sm:p-5 space-y-1.5">
           <div className="flex items-center justify-between gap-2 text-xs font-medium text-ink-muted">
-            <span>Click nghi vấn bị chặn</span>
+            <span>Click nghi vấn</span>
             <MousePointerClick className="h-4 w-4 text-sky-700" aria-hidden="true" />
           </div>
           <p className="font-serif text-2xl font-bold text-ink tabular-nums">
             {safety.blockedClicks.toLocaleString('vi-VN')}
           </p>
-          <p className="text-xs text-ink-muted">Bộ lọc chống spam liên kết Affiliate</p>
+          <p className="text-xs text-ink-muted">Lượt được đánh dấu trong kỳ</p>
         </div>
 
         <div className="p-4 sm:p-5 space-y-1.5">
@@ -172,7 +173,7 @@ export function OperationalSafetySection({
               <ArrowRight className="h-3 w-3" aria-hidden="true" />
             </Link>
           ) : (
-            <p className="text-xs text-ink-muted">Ghi nhận đăng nhập / token bất thường</p>
+            <p className="text-xs text-ink-muted">Tính trên toàn hệ thống trong kỳ</p>
           )}
         </div>
       </div>
@@ -180,9 +181,13 @@ export function OperationalSafetySection({
       <ChartCard
         title="Biến động Sự cố Thanh toán, Hủy đơn & Bảo mật"
         icon={<Activity className="h-4 w-4 text-rose-600" />}
-        infoTooltip="Kết hợp thống kê từ cổng VNPay, tỷ lệ hủy đơn bất thường, chống click ảo Affiliate và SecurityAuditLog."
+        infoTooltip="Tỷ lệ lỗi và hủy tính trên tổng đơn tạo trong kỳ. Cảnh báo hủy khi có ít nhất 3 đơn hủy và tỷ lệ tăng từ 10 điểm phần trăm so với kỳ trước. Nhật ký bảo mật theo thời gian trên toàn hệ thống."
         tableData={tableData}
       >
+        <p className="mb-2 text-xs text-ink-muted">
+          Cảnh báo khi có từ 3 đơn hủy và tỷ lệ hủy tăng ít nhất 10 điểm phần trăm so với kỳ trước.
+          Nhật ký bảo mật áp dụng cho toàn hệ thống trong kỳ.
+        </p>
         {safety.monthlyTrend.length === 0 ? (
           <EmptyState
             title="Chưa ghi nhận sự cố"
@@ -211,7 +216,7 @@ export function OperationalSafetySection({
               <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" vertical={false} />
               <XAxis
                 dataKey="label"
-                tickFormatter={(v: string) => v.replace(/\/\d{2}$/, '')}
+                minTickGap={16}
                 tick={{ fontSize: 12 }}
                 axisLine={{ stroke: '#E5E7EB' }}
                 tickLine={false}
@@ -227,18 +232,24 @@ export function OperationalSafetySection({
                 content={
                   <ChartTooltipContent
                     valueFormatter={(val) => `${Number(val).toLocaleString('vi-VN')} sự kiện`}
+                    renderFooter={(payload) => {
+                      const pt = payload[0]?.payload as SafetyMonthlyPoint | undefined;
+                      if (!pt) return null;
+                      const totalIncidents =
+                        pt.failedPayments +
+                        pt.cancelledOrders +
+                        pt.suspiciousClicks +
+                        pt.authAlerts;
+                      return (
+                        <span className="font-semibold text-ink tabular-nums">
+                          Tổng sự cố: {totalIncidents.toLocaleString('vi-VN')}
+                        </span>
+                      );
+                    }}
                   />
                 }
               />
               <ChartLegend content={<ChartLegendContent />} />
-              {selectedPoint && (
-                <ReferenceLine
-                  x={selectedPoint.label}
-                  stroke="#3730A3"
-                  strokeDasharray="3 3"
-                  strokeWidth={1.75}
-                />
-              )}
               <Area
                 type="monotone"
                 dataKey="failedPayments"
@@ -348,10 +359,12 @@ export function OperationalSafetySection({
           </Tabs>
         </div>
 
-        {filteredAlerts.length === 0 ? (
+        {!isAdmin ? (
+          <p className="text-sm text-ink-muted">Chỉ quản trị viên được xem chi tiết cảnh báo.</p>
+        ) : filteredAlerts.length === 0 ? (
           <EmptyState
-            title="Không có cảnh báo nào"
-            description="Trạng thái hệ thống ổn định trong nhóm lọc đã chọn."
+            title="Chưa có cảnh báo trong danh sách này"
+            description="Đối chiếu các chỉ số trong kỳ hoặc mở nhật ký để xem thêm."
             className="py-8"
           />
         ) : (
@@ -369,7 +382,9 @@ export function OperationalSafetySection({
                   <p className="text-xs text-ink-muted">{alert.detail}</p>
                 </div>
                 <span className="shrink-0 text-xs text-ink-subtle tabular-nums">
-                  {formatDateTimeVi(alert.timestamp)}
+                  {['payment-rate', 'cancel-spike', 'flagged-clicks'].includes(alert.id)
+                    ? 'Tổng hợp trong kỳ'
+                    : formatDateTimeVi(alert.timestamp)}
                 </span>
               </li>
             ))}

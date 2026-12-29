@@ -97,7 +97,6 @@ export function buildMockTimeSlots(
 
     let liveBooked = 0;
     for (const ord of orders) {
-      if (ord.isHistoricalSeed) continue;
       if (ord.status === 'CANCELLED' || ord.status === 'FAILED') continue;
       for (const bk of ord.bookings) {
         if (bk.status === 'CANCELLED') continue;

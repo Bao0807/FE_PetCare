@@ -1,35 +1,45 @@
-import { useMemo, useState } from 'react';
-import { GitCompareArrows } from 'lucide-react';
-import { Area, AreaChart, CartesianGrid, ReferenceLine, XAxis, YAxis } from 'recharts';
-import type {
-  MonthlyChannelPoint,
-  RevenueComparisonSummary,
-  RevenuePeriodComparePoint,
-  WeekdayRevenuePoint,
-} from '@common/types';
+import { useId, useState } from 'react';
+import { CreditCard, GitCompareArrows, ShoppingBag } from 'lucide-react';
+import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from 'recharts';
+import type { RevenuePoint } from '@common/types';
 import { cn, formatCurrency } from '@common/utils';
-import {
-  ChartContainer,
-  ChartLegend,
-  ChartLegendContent,
-  ChartTooltip,
-  ChartTooltipContent,
-  EmptyState,
-  type ChartConfig,
-} from '../../components/ui';
+import { ChartContainer, ChartTooltip, EmptyState } from '../../components/ui';
 import { usePrefersReducedMotion } from '../../utils/useReducedMotion';
-import { ChartCard } from '../ChartCard';
+import { ChartCard, type ChartViewMode } from '../ChartCard';
+
+export type RevenueComparisonMode = 'channel' | 'payment';
 
 interface RevenueComparisonChartProps {
-  comparison: RevenueComparisonSummary;
-  channelData: MonthlyChannelPoint[];
-  weekdayData: WeekdayRevenuePoint[];
-  hasDetailData: boolean;
-  selectedMonth?: string;
+  series: RevenuePoint[];
+  mode: RevenueComparisonMode;
+  onModeChange: (mode: RevenueComparisonMode) => void;
+  viewMode: ChartViewMode;
+  onViewModeChange: (view: ChartViewMode) => void;
 }
 
-type CompareMode = 'period' | 'channel' | 'weekday';
-type WeekdayMetricMode = 'channel' | 'payment';
+const modeOptions = [
+  { value: 'channel', label: 'Sản phẩm & Dịch vụ', icon: ShoppingBag },
+  { value: 'payment', label: 'Thanh toán', icon: CreditCard },
+] as const;
+
+const comparisons = {
+  channel: {
+    title: 'So sánh Sản phẩm & Dịch vụ',
+    series: [
+      { key: 'productRevenue', label: 'Sản phẩm Online', color: '#10B981' },
+      { key: 'serviceRevenue', label: 'Dịch vụ Spa & Khám', color: '#1A73E8' },
+    ],
+  },
+  payment: {
+    title: 'So sánh phương thức thanh toán',
+    series: [
+      { key: 'vnpayRevenue', label: 'VNPay Online', color: '#10B981' },
+      { key: 'storeRevenue', label: 'Thanh toán tại quầy', color: '#1A73E8' },
+    ],
+  },
+} as const;
+
+type SeriesKey = (typeof comparisons)[RevenueComparisonMode]['series'][number]['key'];
 
 function formatCompactVnd(value: number): string {
   if (value >= 1_000_000) {
@@ -39,634 +49,201 @@ function formatCompactVnd(value: number): string {
   return String(value);
 }
 
+const formatAmount = (value: number | null | undefined) =>
+  value == null ? '—' : formatCurrency(value);
+const formatShare = new Intl.NumberFormat('vi-VN', { style: 'percent', maximumFractionDigits: 1 });
+
 export function RevenueComparisonChart({
-  comparison,
-  channelData,
-  weekdayData,
-  hasDetailData,
-  selectedMonth,
+  series,
+  mode,
+  onModeChange,
+  viewMode,
+  onViewModeChange,
 }: RevenueComparisonChartProps) {
   const reducedMotion = usePrefersReducedMotion();
-  const [mode, setMode] = useState<CompareMode>('period');
-  const [weekdaySubMode, setWeekdaySubMode] = useState<WeekdayMetricMode>('channel');
-
-  const periodData = comparison.points;
-
-  const chartConfig = useMemo<ChartConfig>(
-    () => ({
-      currentRevenue: {
-        label: comparison.currentSeriesLabel,
-        color: '#10B981',
-      },
-      previousRevenue: {
-        label: comparison.previousSeriesLabel,
-        color: '#0EA5E9',
-      },
-      productRevenue: {
-        label: 'Sản phẩm Online',
-        color: '#10B981',
-      },
-      serviceRevenue: {
-        label: 'Dịch vụ Spa & Khám',
-        color: '#0EA5E9',
-      },
-      vnpayRevenue: {
-        label: 'VNPay Online',
-        color: '#10B981',
-      },
-      storeRevenue: {
-        label: 'Tại quầy',
-        color: '#0EA5E9',
-      },
-    }),
-    [comparison.currentSeriesLabel, comparison.previousSeriesLabel]
+  const gradientId = useId();
+  const [hiddenSeries, setHiddenSeries] = useState<SeriesKey | null>(null);
+  const { title, series: metrics } = comparisons[mode];
+  const chartConfig = Object.fromEntries(metrics.map(({ key, label, color }) => [key, { label, color }]));
+  const total = series.reduce((sum, row) => sum + (row.revenue ?? 0), 0);
+  const hasElapsedBuckets = series.some((row) => row.revenue !== null);
+  const hasBreakdown = mode === 'channel' || series.every(
+    (row) => row.revenue === null || (row.vnpayRevenue != null && row.storeRevenue != null)
   );
+  const tableData = hasBreakdown && hasElapsedBuckets ? {
+    caption: `${title} theo kỳ và bộ lọc hiện tại`,
+    headers: ['Mốc thời gian', ...metrics.map(({ label }) => label), 'Tổng cộng'],
+    rows: series.map((row) => [
+      row.fullLabel || row.label,
+      ...metrics.map(({ key }) => formatAmount(row[key])),
+      formatAmount(row.revenue),
+    ]),
+  } : undefined;
 
-  const controls = hasDetailData ? (
-    <div
-      role="group"
-      aria-label="Chế độ so sánh doanh thu"
-      className="inline-flex rounded-lg border border-surface-border bg-surface-subtle p-0.5"
-    >
-      <button
-        type="button"
-        aria-pressed={mode === 'period'}
-        onClick={() => setMode('period')}
-        className={cn(
-          'rounded-md px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 cursor-pointer',
-          mode === 'period'
-            ? 'bg-white text-ink shadow-sm font-semibold'
-            : 'text-ink-muted hover:text-ink'
+  const footer = (
+    <>
+      <div className="my-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 sm:justify-between">
+        {viewMode === 'chart' && hasBreakdown && hasElapsedBuckets && (
+          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1" role="group" aria-label="Hiện hoặc ẩn đường doanh thu">
+            {metrics.map(({ key, label, color }) => (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={hiddenSeries !== key}
+                onClick={() => setHiddenSeries(hiddenSeries === null ? key : null)}
+                className={cn(
+                  'inline-flex items-center gap-1.5 rounded-md py-1 text-xs font-medium text-ink cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40',
+                  hiddenSeries === key && 'text-ink-muted line-through'
+                )}
+              >
+                <span className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: color }} aria-hidden="true" />
+                {label}
+              </button>
+            ))}
+          </div>
         )}
-      >
-        {comparison.periodTabLabel}
-      </button>
-      <button
-        type="button"
-        aria-pressed={mode === 'channel'}
-        onClick={() => setMode('channel')}
-        className={cn(
-          'rounded-md px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 cursor-pointer',
-          mode === 'channel'
-            ? 'bg-white text-ink shadow-sm font-semibold'
-            : 'text-ink-muted hover:text-ink'
-        )}
-      >
-        SP vs Dịch vụ
-      </button>
-      <button
-        type="button"
-        aria-pressed={mode === 'weekday'}
-        onClick={() => setMode('weekday')}
-        className={cn(
-          'rounded-md px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 cursor-pointer',
-          mode === 'weekday'
-            ? 'bg-white text-ink shadow-sm font-semibold'
-            : 'text-ink-muted hover:text-ink'
-        )}
-      >
-        Theo Thứ
-      </button>
-    </div>
-  ) : undefined;
-
-  const selectedChannelPoint = selectedMonth
-    ? channelData.find((c) => c.monthKey === selectedMonth)
-    : undefined;
-
-  const periodCurTotal = periodData.reduce((s, d) => s + d.currentRevenue, 0);
-  const periodPrevTotal = periodData.reduce((s, d) => s + d.previousRevenue, 0);
-  const periodDeltaPct =
-    periodPrevTotal > 0
-      ? Number((((periodCurTotal - periodPrevTotal) / periodPrevTotal) * 100).toFixed(1))
-      : null;
-
-  const channelSource = selectedChannelPoint ? [selectedChannelPoint] : channelData;
-  const prodTotal = channelSource.reduce((s, c) => s + c.productRevenue, 0);
-  const srvTotal = channelSource.reduce((s, c) => s + c.serviceRevenue, 0);
-
-  const hasWeekdayRevenue = weekdayData.some(
-    (d) =>
-      d.productRevenue > 0 || d.serviceRevenue > 0 || d.vnpayRevenue > 0 || d.storeRevenue > 0
+        <div
+          role="group"
+          aria-label="So sánh doanh thu theo"
+          className="inline-flex max-w-full flex-wrap items-center justify-center gap-0.5 rounded-lg border border-surface-border bg-surface-subtle p-0.5 sm:ml-auto"
+        >
+          {modeOptions.map(({ value, label, icon: Icon }) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={mode === value}
+              onClick={() => {
+                if (mode === value) return;
+                setHiddenSeries(null);
+                onModeChange(value);
+              }}
+              className={cn(
+                'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40',
+                mode === value
+                  ? 'bg-white text-ink shadow-sm font-semibold'
+                  : 'text-ink-muted hover:text-ink'
+              )}
+            >
+              <Icon className="hidden h-3.5 w-3.5 sm:block" aria-hidden="true" />
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+      {hasElapsedBuckets && hasBreakdown && (
+        <div className="grid gap-2 border-t border-surface-border pt-2.5 sm:grid-cols-2" aria-live="polite">
+          {metrics.map(({ key, label, color }) => {
+            const amount = series.reduce((sum, row) => sum + (row[key] ?? 0), 0);
+            return (
+              <div key={key} className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 rounded-lg bg-surface-subtle/70 px-3 py-2 text-xs">
+                <span className="inline-flex items-center gap-1.5 text-ink-muted">
+                  <span className="h-2 w-2 rounded-full" style={{ backgroundColor: color }} aria-hidden="true" />
+                  {label}
+                </span>
+                <span className="font-semibold text-ink tabular-nums">
+                  {formatCurrency(amount)}{total > 0 && ` (${formatShare.format(amount / total)})`}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </>
   );
-
-  const tableData =
-    mode === 'period'
-      ? {
-          caption: `So sánh doanh thu: ${comparison.periodTabLabel}`,
-          headers: [
-            'Giai đoạn',
-            comparison.currentSeriesLabel,
-            comparison.previousSeriesLabel,
-            'Chênh lệch',
-          ],
-          rows: periodData.map((d) => {
-            const diff = d.currentRevenue - d.previousRevenue;
-            return [
-              d.currentWindowLabel,
-              formatCurrency(d.currentRevenue),
-              formatCurrency(d.previousRevenue),
-              `${diff >= 0 ? '+' : ''}${formatCurrency(diff)}`,
-            ];
-          }),
-        }
-      : mode === 'channel'
-        ? {
-            caption: 'So sánh doanh thu Sản phẩm Online và Dịch vụ theo tháng',
-            headers: ['Tháng', 'Sản phẩm Online', 'Dịch vụ Spa & Khám', 'Tổng cộng'],
-            rows: channelSource.map((d) => [
-              d.label,
-              formatCurrency(d.productRevenue),
-              formatCurrency(d.serviceRevenue),
-              formatCurrency(d.productRevenue + d.serviceRevenue),
-            ]),
-          }
-        : {
-            caption: 'Doanh thu theo thứ trong tuần',
-            headers:
-              weekdaySubMode === 'channel'
-                ? ['Thứ', 'Số đơn', 'Sản phẩm', 'Dịch vụ']
-                : ['Thứ', 'Số đơn', 'VNPay Online', 'Tại quầy'],
-            rows: weekdayData.map((d) =>
-              weekdaySubMode === 'channel'
-                ? [
-                    d.dayLabel,
-                    d.orders,
-                    formatCurrency(d.productRevenue),
-                    formatCurrency(d.serviceRevenue),
-                  ]
-                : [
-                    d.dayLabel,
-                    d.orders,
-                    formatCurrency(d.vnpayRevenue),
-                    formatCurrency(d.storeRevenue),
-                  ]
-            ),
-          };
-
-  const hasChartRows =
-    mode === 'period'
-      ? periodData.length > 0
-      : mode === 'channel'
-        ? channelData.length > 0
-        : hasWeekdayRevenue;
-
-  const hasBaselineAvg =
-    mode === 'period' &&
-    typeof comparison.baselineAvgMonthlyRevenue === 'number' &&
-    (comparison.baselineMonthsCount ?? 0) > 1;
 
   return (
     <ChartCard
-      title="So sánh Doanh thu & Kênh bán"
+      title={title}
+      subtitle={hasElapsedBuckets ? `Tổng doanh thu ${formatCurrency(total)}` : undefined}
       icon={<GitCompareArrows className="h-4 w-4 text-emerald-700" />}
-      infoTooltip="Tự động đối chiếu theo bộ lọc thời gian (30 ngày: Tháng này vs Tháng trước; 90 ngày: Quý này vs Quý trước), kèm theo dõi nguồn thu SP/Dịch vụ và nhịp mua hàng theo Thứ trong tuần."
-      controls={controls}
-      tableData={hasDetailData ? tableData : undefined}
+      infoTooltip="Doanh thu ghi nhận sau giảm giá theo mốc thời gian và bộ lọc đang chọn."
+      tableData={tableData}
+      viewMode={viewMode}
+      onViewModeChange={onViewModeChange}
+      footer={footer}
     >
-      {!hasDetailData || !hasChartRows ? (
+      {!hasBreakdown ? (
         <EmptyState
-          title={hasDetailData ? 'Chưa đủ dữ liệu để so sánh' : 'Cần quyền ADMIN để so sánh doanh thu'}
-          description={
-            hasDetailData
-              ? 'Thử mở rộng khoảng thời gian hoặc bỏ bớt bộ lọc để xem chuỗi đối chiếu.'
-              : 'Chế độ chỉ xem BI dùng số liệu tổng hợp từ máy chủ.'
-          }
-          className="py-8"
+          title="Chưa có dữ liệu theo phương thức thanh toán"
+          description="Cần backend hỗ trợ phân tách doanh thu theo phương thức thanh toán."
+          className="py-10"
+        />
+      ) : !hasElapsedBuckets ? (
+        <EmptyState
+          title="Chưa có dữ liệu để so sánh"
+          description="Thử chọn khoảng thời gian khác hoặc bỏ bớt bộ lọc để xem đối chiếu."
+          className="py-10"
         />
       ) : (
-        <div className="space-y-3">
-          <ChartContainer config={chartConfig} className="h-64">
-            {mode === 'period' ? (
-              <AreaChart data={periodData} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="cmpCurFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="var(--color-currentRevenue)" stopOpacity={0.28} />
-                    <stop offset="95%" stopColor="var(--color-currentRevenue)" stopOpacity={0.01} />
-                  </linearGradient>
-                  <linearGradient id="cmpPrevFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="var(--color-previousRevenue)" stopOpacity={0.22} />
-                    <stop offset="95%" stopColor="var(--color-previousRevenue)" stopOpacity={0.01} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" vertical={false} />
-                <XAxis
-                  dataKey="stepLabel"
-                  tick={{ fontSize: 12 }}
-                  axisLine={{ stroke: '#E5E7EB' }}
-                  tickLine={false}
-                />
-                <YAxis
-                  tickFormatter={formatCompactVnd}
-                  tick={{ fontSize: 11 }}
-                  axisLine={false}
-                  tickLine={false}
-                  width={52}
-                />
-                <ChartTooltip
-                  content={
-                    <ChartTooltipContent
-                      labelFormatter={(_label, payload) => {
-                        const pt = payload[0]?.payload as RevenuePeriodComparePoint | undefined;
-                        return pt ? `${pt.currentWindowLabel} vs ${pt.previousWindowLabel}` : '';
-                      }}
-                      valueFormatter={(val) => formatCurrency(Number(val))}
-                      renderFooter={(payload) => {
-                        const pt = payload[0]?.payload as RevenuePeriodComparePoint | undefined;
-                        if (!pt) return null;
-                        const diff = pt.currentRevenue - pt.previousRevenue;
-                        const pct =
-                          pt.previousRevenue > 0
-                            ? Number(((diff / pt.previousRevenue) * 100).toFixed(1))
-                            : null;
-                        return (
-                          <span
-                            className={cn(
-                              'font-semibold tabular-nums',
-                              diff >= 0 ? 'text-emerald-700' : 'text-rose-700'
-                            )}
-                          >
-                            Chênh lệch: {diff >= 0 ? '+' : ''}
-                            {formatCurrency(diff)}
-                            {pct !== null ? ` (${pct >= 0 ? '+' : ''}${pct}%)` : ''}
+        <ChartContainer config={chartConfig} className="h-[268px]">
+          <AreaChart data={series} margin={{ top: 12, right: 16, left: 0, bottom: 0 }}>
+            <defs>
+              {metrics.map(({ key, color }) => (
+                <linearGradient key={key} id={`${gradientId}-${key}`} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor={color} stopOpacity={0.24} />
+                  <stop offset="95%" stopColor={color} stopOpacity={0.02} />
+                </linearGradient>
+              ))}
+            </defs>
+            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
+            <XAxis
+              dataKey="label"
+              minTickGap={20}
+              tickLine={false}
+              axisLine={false}
+              tick={{ fill: '#64748B', fontSize: 11 }}
+            />
+            <YAxis
+              tickFormatter={(value) => formatCompactVnd(Number(value))}
+              tickLine={false}
+              axisLine={false}
+              width={50}
+              tick={{ fill: '#64748B', fontSize: 11 }}
+            />
+            <ChartTooltip
+              content={({ active, payload }) => {
+                const row = payload?.[0]?.payload as RevenuePoint | undefined;
+                if (!active || !row || row.revenue === null) return null;
+                return (
+                  <div className="min-w-[215px] rounded-xl border border-surface-border bg-white px-3 py-2.5 text-xs shadow-lg">
+                    <p className="font-semibold text-ink">{row.fullLabel || row.label}</p>
+                    <div className="mt-2 space-y-1.5 tabular-nums">
+                      {metrics.map(({ key, label, color }) => (
+                        <div key={key} className="flex items-center justify-between gap-4">
+                          <span className="inline-flex items-center gap-1.5 text-ink-muted">
+                            <span className="h-2 w-2 rounded-full" style={{ backgroundColor: color }} aria-hidden="true" />
+                            {label}
                           </span>
-                        );
-                      }}
-                    />
-                  }
-                />
-                <ChartLegend content={<ChartLegendContent />} />
-                <Area
-                  type="monotone"
-                  dataKey="currentRevenue"
-                  stroke="var(--color-currentRevenue)"
-                  strokeWidth={2.25}
-                  fill="url(#cmpCurFill)"
-                  dot={{
-                    r: 3.5,
-                    fill: 'var(--color-currentRevenue)',
-                    stroke: '#FFFFFF',
-                    strokeWidth: 1.5,
-                  }}
-                  activeDot={{
-                    r: 5.5,
-                    fill: 'var(--color-currentRevenue)',
-                    stroke: '#FFFFFF',
-                    strokeWidth: 2,
-                  }}
-                  isAnimationActive={!reducedMotion}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="previousRevenue"
-                  stroke="var(--color-previousRevenue)"
-                  strokeWidth={2.25}
-                  fill="url(#cmpPrevFill)"
-                  dot={{
-                    r: 3.5,
-                    fill: 'var(--color-previousRevenue)',
-                    stroke: '#FFFFFF',
-                    strokeWidth: 1.5,
-                  }}
-                  activeDot={{
-                    r: 5.5,
-                    fill: 'var(--color-previousRevenue)',
-                    stroke: '#FFFFFF',
-                    strokeWidth: 2,
-                  }}
-                  isAnimationActive={!reducedMotion}
-                />
-              </AreaChart>
-            ) : mode === 'channel' ? (
-              <AreaChart data={channelData} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="cmpProdFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="var(--color-productRevenue)" stopOpacity={0.28} />
-                    <stop offset="95%" stopColor="var(--color-productRevenue)" stopOpacity={0.01} />
-                  </linearGradient>
-                  <linearGradient id="cmpSrvFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="var(--color-serviceRevenue)" stopOpacity={0.22} />
-                    <stop offset="95%" stopColor="var(--color-serviceRevenue)" stopOpacity={0.01} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" vertical={false} />
-                <XAxis
-                  dataKey="label"
-                  tick={{ fontSize: 12 }}
-                  axisLine={{ stroke: '#E5E7EB' }}
-                  tickLine={false}
-                />
-                <YAxis
-                  tickFormatter={formatCompactVnd}
-                  tick={{ fontSize: 11 }}
-                  axisLine={false}
-                  tickLine={false}
-                  width={52}
-                />
-                <ChartTooltip
-                  content={
-                    <ChartTooltipContent
-                      valueFormatter={(val) => formatCurrency(Number(val))}
-                      renderFooter={(payload) => {
-                        const pt = payload[0]?.payload as MonthlyChannelPoint | undefined;
-                        return pt ? (
-                          <span className="tabular-nums">Tổng đơn hợp lệ: {pt.orders} đơn</span>
-                        ) : null;
-                      }}
-                    />
-                  }
-                />
-                <ChartLegend content={<ChartLegendContent />} />
-                {selectedChannelPoint && (
-                  <ReferenceLine
-                    x={selectedChannelPoint.label}
-                    stroke="#3730A3"
-                    strokeDasharray="3 3"
-                    strokeWidth={1.75}
-                  />
-                )}
-                <Area
-                  type="monotone"
-                  dataKey="productRevenue"
-                  stroke="var(--color-productRevenue)"
-                  strokeWidth={2.25}
-                  fill="url(#cmpProdFill)"
-                  dot={{
-                    r: 3.5,
-                    fill: 'var(--color-productRevenue)',
-                    stroke: '#FFFFFF',
-                    strokeWidth: 1.5,
-                  }}
-                  activeDot={{
-                    r: 5.5,
-                    fill: 'var(--color-productRevenue)',
-                    stroke: '#FFFFFF',
-                    strokeWidth: 2,
-                  }}
-                  isAnimationActive={!reducedMotion}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="serviceRevenue"
-                  stroke="var(--color-serviceRevenue)"
-                  strokeWidth={2.25}
-                  fill="url(#cmpSrvFill)"
-                  dot={{
-                    r: 3.5,
-                    fill: 'var(--color-serviceRevenue)',
-                    stroke: '#FFFFFF',
-                    strokeWidth: 1.5,
-                  }}
-                  activeDot={{
-                    r: 5.5,
-                    fill: 'var(--color-serviceRevenue)',
-                    stroke: '#FFFFFF',
-                    strokeWidth: 2,
-                  }}
-                  isAnimationActive={!reducedMotion}
-                />
-              </AreaChart>
-            ) : (
-              <AreaChart data={weekdayData} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="wkMergedPrimaryFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#10B981" stopOpacity={0.28} />
-                    <stop offset="95%" stopColor="#10B981" stopOpacity={0.01} />
-                  </linearGradient>
-                  <linearGradient id="wkMergedSecondaryFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#0EA5E9" stopOpacity={0.24} />
-                    <stop offset="95%" stopColor="#0EA5E9" stopOpacity={0.01} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" vertical={false} />
-                <XAxis
-                  dataKey="dayLabel"
-                  tick={{ fontSize: 12 }}
-                  axisLine={{ stroke: '#E5E7EB' }}
-                  tickLine={false}
-                />
-                <YAxis
-                  tickFormatter={formatCompactVnd}
-                  tick={{ fontSize: 11 }}
-                  axisLine={false}
-                  tickLine={false}
-                  width={52}
-                />
-                <ChartTooltip
-                  content={
-                    <ChartTooltipContent
-                      valueFormatter={(val) => formatCurrency(Number(val))}
-                      renderFooter={(payload) => {
-                        const pt = payload[0]?.payload as WeekdayRevenuePoint | undefined;
-                        return pt ? (
-                          <span className="tabular-nums">Tổng đơn phát sinh: {pt.orders} đơn</span>
-                        ) : null;
-                      }}
-                    />
-                  }
-                />
-                <ChartLegend content={<ChartLegendContent />} />
-                {weekdaySubMode === 'channel' ? (
-                  <>
-                    <Area
-                      type="monotone"
-                      dataKey="productRevenue"
-                      stroke="var(--color-productRevenue)"
-                      strokeWidth={2.25}
-                      fill="url(#wkMergedPrimaryFill)"
-                      dot={{
-                        r: 3.5,
-                        fill: 'var(--color-productRevenue)',
-                        stroke: '#FFFFFF',
-                        strokeWidth: 1.5,
-                      }}
-                      activeDot={{
-                        r: 5.5,
-                        fill: 'var(--color-productRevenue)',
-                        stroke: '#FFFFFF',
-                        strokeWidth: 2,
-                      }}
-                      isAnimationActive={!reducedMotion}
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="serviceRevenue"
-                      stroke="var(--color-serviceRevenue)"
-                      strokeWidth={2.25}
-                      fill="url(#wkMergedSecondaryFill)"
-                      dot={{
-                        r: 3.5,
-                        fill: 'var(--color-serviceRevenue)',
-                        stroke: '#FFFFFF',
-                        strokeWidth: 1.5,
-                      }}
-                      activeDot={{
-                        r: 5.5,
-                        fill: 'var(--color-serviceRevenue)',
-                        stroke: '#FFFFFF',
-                        strokeWidth: 2,
-                      }}
-                      isAnimationActive={!reducedMotion}
-                    />
-                  </>
-                ) : (
-                  <>
-                    <Area
-                      type="monotone"
-                      dataKey="vnpayRevenue"
-                      stroke="var(--color-vnpayRevenue)"
-                      strokeWidth={2.25}
-                      fill="url(#wkMergedPrimaryFill)"
-                      dot={{
-                        r: 3.5,
-                        fill: 'var(--color-vnpayRevenue)',
-                        stroke: '#FFFFFF',
-                        strokeWidth: 1.5,
-                      }}
-                      activeDot={{
-                        r: 5.5,
-                        fill: 'var(--color-vnpayRevenue)',
-                        stroke: '#FFFFFF',
-                        strokeWidth: 2,
-                      }}
-                      isAnimationActive={!reducedMotion}
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="storeRevenue"
-                      stroke="var(--color-storeRevenue)"
-                      strokeWidth={2.25}
-                      fill="url(#wkMergedSecondaryFill)"
-                      dot={{
-                        r: 3.5,
-                        fill: 'var(--color-storeRevenue)',
-                        stroke: '#FFFFFF',
-                        strokeWidth: 1.5,
-                      }}
-                      activeDot={{
-                        r: 5.5,
-                        fill: 'var(--color-storeRevenue)',
-                        stroke: '#FFFFFF',
-                        strokeWidth: 2,
-                      }}
-                      isAnimationActive={!reducedMotion}
-                    />
-                  </>
-                )}
-              </AreaChart>
-            )}
-          </ChartContainer>
-
-          {mode === 'period' && (
-            <div
-              className={cn(
-                'grid gap-2.5 border-t border-surface-border pt-2.5 text-xs',
-                hasBaselineAvg ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-2'
-              )}
-            >
-              <div className="flex items-center justify-between gap-2 rounded-lg bg-surface-subtle/70 px-3 py-2">
-                <span className="inline-flex min-w-0 items-center gap-1.5 text-ink-muted">
-                  <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-500" aria-hidden="true" />
-                  <span className="truncate">{comparison.currentSeriesLabel}</span>
-                </span>
-                <span className="shrink-0 font-semibold text-ink tabular-nums">
-                  {formatCurrency(periodCurTotal)}
-                </span>
-              </div>
-              <div className="flex items-center justify-between gap-2 rounded-lg bg-surface-subtle/70 px-3 py-2">
-                <span className="inline-flex min-w-0 items-center gap-1.5 text-ink-muted">
-                  <span className="h-2 w-2 shrink-0 rounded-full bg-sky-500" aria-hidden="true" />
-                  <span className="truncate">{comparison.previousSeriesLabel}</span>
-                </span>
-                <span className="shrink-0 font-semibold text-ink tabular-nums">
-                  {formatCurrency(periodPrevTotal)}
-                  {periodDeltaPct !== null && (
-                    <span
-                      className={cn(
-                        'ml-1 text-[11px] font-semibold',
-                        periodDeltaPct >= 0 ? 'text-emerald-700' : 'text-rose-700'
-                      )}
-                    >
-                      ({periodDeltaPct >= 0 ? '+' : ''}
-                      {periodDeltaPct}%)
-                    </span>
-                  )}
-                </span>
-              </div>
-              {hasBaselineAvg && (
-                <div className="flex items-center justify-between gap-2 rounded-lg bg-surface-subtle/70 px-3 py-2">
-                  <span className="truncate text-ink-muted">
-                    TB {comparison.baselineMonthsCount} tháng trước
-                  </span>
-                  <span className="shrink-0 font-semibold text-ink tabular-nums">
-                    {formatCurrency(comparison.baselineAvgMonthlyRevenue ?? 0)}
-                  </span>
-                </div>
-              )}
-            </div>
-          )}
-
-          {mode === 'channel' && (
-            <div className="grid grid-cols-2 gap-2.5 border-t border-surface-border pt-2.5 text-xs">
-              <div className="flex items-center justify-between rounded-lg bg-surface-subtle/70 px-3 py-2">
-                <span className="inline-flex items-center gap-1.5 text-ink-muted">
-                  <span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" />
-                  Sản phẩm Online
-                </span>
-                <span className="font-semibold text-ink tabular-nums">
-                  {formatCurrency(prodTotal)}
-                </span>
-              </div>
-              <div className="flex items-center justify-between rounded-lg bg-surface-subtle/70 px-3 py-2">
-                <span className="inline-flex items-center gap-1.5 text-ink-muted">
-                  <span className="h-2 w-2 rounded-full bg-sky-500" aria-hidden="true" />
-                  Dịch vụ Spa &amp; Khám
-                </span>
-                <span className="font-semibold text-ink tabular-nums">
-                  {formatCurrency(srvTotal)}
-                </span>
-              </div>
-            </div>
-          )}
-
-          {mode === 'weekday' && (
-            <div className="flex items-center justify-between border-t border-surface-border pt-2.5 text-xs">
-              <span className="text-[11px] font-medium text-ink-muted">So sánh theo:</span>
-              <div
-                role="group"
-                aria-label="Chọn cặp dữ liệu theo thứ"
-                className="inline-flex rounded-md border border-surface-border bg-surface-subtle p-0.5"
-              >
-                <button
-                  type="button"
-                  aria-pressed={weekdaySubMode === 'channel'}
-                  onClick={() => setWeekdaySubMode('channel')}
-                  className={cn(
-                    'rounded px-2 py-0.5 text-[11px] font-medium cursor-pointer',
-                    weekdaySubMode === 'channel'
-                      ? 'bg-white text-ink shadow-sm font-semibold'
-                      : 'text-ink-muted hover:text-ink'
-                  )}
-                >
-                  SP vs Dịch vụ
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={weekdaySubMode === 'payment'}
-                  onClick={() => setWeekdaySubMode('payment')}
-                  className={cn(
-                    'rounded px-2 py-0.5 text-[11px] font-medium cursor-pointer',
-                    weekdaySubMode === 'payment'
-                      ? 'bg-white text-ink shadow-sm font-semibold'
-                      : 'text-ink-muted hover:text-ink'
-                  )}
-                >
-                  VNPay vs Quầy
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
+                          <span className="font-semibold text-ink">{formatAmount(row[key])}</span>
+                        </div>
+                      ))}
+                      <div className="flex items-center justify-between gap-4 border-t border-surface-border pt-1.5 text-ink-muted">
+                        <span>Tổng cộng ({row.orders ?? 0} đơn)</span>
+                        <span className="font-semibold text-ink">{formatCurrency(row.revenue)}</span>
+                      </div>
+                    </div>
+                  </div>
+                );
+              }}
+            />
+            {metrics.filter(({ key }) => key !== hiddenSeries).map(({ key, label, color }) => (
+              <Area
+                key={key}
+                type="monotone"
+                dataKey={key}
+                name={label}
+                stroke={color}
+                strokeWidth={2.2}
+                fill={`url(#${gradientId}-${key})`}
+                dot={series.length <= 20 && { r: 2.5, fill: color, strokeWidth: 0 }}
+                activeDot={{ r: 5, fill: color, stroke: '#FFFFFF', strokeWidth: 1.5 }}
+                connectNulls={false}
+                isAnimationActive={!reducedMotion}
+                animationDuration={450}
+              />
+            ))}
+          </AreaChart>
+        </ChartContainer>
       )}
     </ChartCard>
   );

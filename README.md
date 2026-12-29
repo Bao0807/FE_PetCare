@@ -122,7 +122,7 @@ Mở trình duyệt tại **`http://localhost:5173`**.
 
 ## 5. Chế độ Mock & Dữ liệu dùng thử
 
-Mặc định file `.env.example` đặt `VITE_USE_MOCK=true`, giúp trải nghiệm trọn vẹn toàn bộ luồng E-Commerce O2O (duyệt 54 sản phẩm/dịch vụ, đặt lịch, áp voucher, thanh toán VNPay mô phỏng, check-in QR, xem Event Tracking) **mà không cần chạy Backend**.
+Frontend mặc định gọi API Spring Boot, kể cả khi thiếu biến `VITE_USE_MOCK`. Để thử nghiệm cục bộ, đặt `VITE_USE_MOCK=true` trong `.env` rồi khởi động lại Vite. Dashboard không tự tạo đơn hàng hoặc nhật ký mẫu.
 
 ### Tài khoản đăng nhập nhanh (Chế độ Mock)
 Mật khẩu bất kỳ từ 6 ký tự trở lên (ví dụ `password123`):
@@ -156,7 +156,7 @@ Xem mẫu đầy đủ tại [`.env.example`](./.env.example):
 
 | Biến | Bắt buộc | Mặc định | Mô tả |
 | :--- | :---: | :--- | :--- |
-| `VITE_USE_MOCK` | Có | `true` | `true`: chạy dữ liệu giả lập cục bộ; `false`: gọi REST API thật |
+| `VITE_USE_MOCK` | Không | `false` | `true`: chạy dữ liệu giả lập cục bộ; `false`: gọi REST API thật |
 | `VITE_API_BASE_URL` | Khi `USE_MOCK=false` | `http://localhost:8080/api` | Base URL của Backend Spring Boot |
 | `VITE_SITE_URL` | Khuyến nghị | `https://fe-pet-care.vercel.app` | Domain production dùng cho Canonical URL, Open Graph và `sitemap.xml` |
 | `VITE_GOOGLE_MAPS_API_KEY` | Tùy chọn | *(trống)* | Google Maps JS API Key (nên giới hạn HTTP Referrer trên Google Cloud) |
@@ -243,5 +243,5 @@ Dự án đã cấu hình sẵn [`vercel.json`](./vercel.json) (hỗ trợ SPA c
 
 1. Import repository GitHub vào **Vercel** (Framework Preset: **Vite**).
 2. Thiết lập **Build Command**: `npm run build` · **Output Directory**: `dist`.
-3. Khai báo các biến môi trường trong *Project Settings → Environment Variables* (tối thiểu `VITE_USE_MOCK`, `VITE_SITE_URL`, và khi tích hợp Backend thì thêm `VITE_API_BASE_URL`, `VITE_GOOGLE_MAPS_API_KEY`, `VITE_DASHBOARD_URL`).
+3. Khai báo các biến môi trường trong *Project Settings → Environment Variables* (`VITE_SITE_URL`, `VITE_API_BASE_URL`, `VITE_GOOGLE_MAPS_API_KEY`, `VITE_DASHBOARD_URL`).
 4. Nhấn **Deploy** và cấu hình CORS + `vnp_ReturnUrl` phía Backend trỏ về domain Vercel vừa cấp.

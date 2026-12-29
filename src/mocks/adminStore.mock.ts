@@ -1,6 +1,5 @@
 import { STORAGE_KEYS } from '@common/constants';
 import type { AdminOrderRecord, Branch, PetService, Product, VoucherRule } from '@common/types';
-import { getHistoricalSeedOrders } from './analyticsSeed.mock';
 import { MOCK_BRANCHES } from './branches.mock';
 import { MOCK_VOUCHERS } from './combos.mock';
 import { MOCK_PRODUCTS } from './products.mock';
@@ -78,10 +77,10 @@ export const mockAdminStore = {
     if (!raw || !Array.isArray(raw)) return [];
     return raw.map((o) => ({
       ...o,
-      customerName: o.customerName ?? 'Nguyễn Minh Anh',
-      customerEmail: o.customerEmail ?? 'minhanh@petcare.vn',
-      customerPhone: o.customerPhone ?? '0909 123 456',
-      branchId: o.branchId ?? (o.bookings[0] ? 'br_q1' : undefined),
+      customerName: o.customerName ?? '',
+      customerEmail: o.customerEmail ?? '',
+      customerPhone: o.customerPhone ?? '',
+      branchId: o.branchId ?? o.bookings[0]?.branchId,
       branchName: o.branchName ?? o.bookings[0]?.branchName,
     }));
   },
@@ -90,42 +89,18 @@ export const mockAdminStore = {
     writeJson(STORAGE_KEYS.MOCK_ORDERS, orders);
   },
 
-  /** Full combined order table (live customer orders + 360 historical 6-month orders) */
   getAllOrders(): AdminOrderRecord[] {
-    const seeded = readJson<AdminOrderRecord[]>(STORAGE_KEYS.MOCK_ADMIN_SEEDED);
-    const live = this.getCustomerOrders();
-
-    if (seeded && Array.isArray(seeded) && seeded.length > 0) {
-      const liveIds = new Set(live.map((o) => o.orderId));
-      const historicalOnly = seeded.filter((o) => !liveIds.has(o.orderId));
-      return [...live, ...historicalOnly].sort(
-        (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-      );
-    }
-
-    const initialSeed = getHistoricalSeedOrders();
-    writeJson(STORAGE_KEYS.MOCK_ADMIN_SEEDED, initialSeed);
-    const liveIds = new Set(live.map((o) => o.orderId));
-    return [...live, ...initialSeed.filter((o) => !liveIds.has(o.orderId))].sort(
+    return this.getCustomerOrders().sort(
       (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     );
   },
 
   saveOrderMutation(updatedOrder: AdminOrderRecord): void {
-    const live = this.getCustomerOrders();
-    const liveIdx = live.findIndex((o) => o.orderId === updatedOrder.orderId);
-    if (liveIdx >= 0) {
-      const nextLive = [...live];
-      nextLive[liveIdx] = updatedOrder;
-      this.saveCustomerOrders(nextLive);
-    }
-
-    const seeded = readJson<AdminOrderRecord[]>(STORAGE_KEYS.MOCK_ADMIN_SEEDED) ?? getHistoricalSeedOrders();
-    const seedIdx = seeded.findIndex((o) => o.orderId === updatedOrder.orderId);
-    if (seedIdx >= 0) {
-      const nextSeed = [...seeded];
-      nextSeed[seedIdx] = updatedOrder;
-      writeJson(STORAGE_KEYS.MOCK_ADMIN_SEEDED, nextSeed);
+    const orders = this.getCustomerOrders();
+    const index = orders.findIndex((o) => o.orderId === updatedOrder.orderId);
+    if (index >= 0) {
+      orders[index] = updatedOrder;
+      this.saveCustomerOrders(orders);
     }
   },
 
@@ -134,7 +109,6 @@ export const mockAdminStore = {
     localStorage.removeItem(STORAGE_KEYS.MOCK_SERVICES);
     localStorage.removeItem(STORAGE_KEYS.MOCK_BRANCHES);
     localStorage.removeItem(STORAGE_KEYS.MOCK_VOUCHERS);
-    localStorage.removeItem(STORAGE_KEYS.MOCK_ADMIN_SEEDED);
     localStorage.removeItem(STORAGE_KEYS.MOCK_ORDERS);
     localStorage.removeItem(STORAGE_KEYS.MOCK_EVENTS);
     localStorage.removeItem(STORAGE_KEYS.MOCK_NOTIFICATIONS);

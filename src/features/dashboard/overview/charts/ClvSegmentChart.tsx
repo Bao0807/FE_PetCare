@@ -30,6 +30,7 @@ interface ClvSegmentChartProps {
   retentionData: CustomerRetentionPoint[];
   hasDetailData: boolean;
   selectedMonth?: string;
+  onSelectMonth?: (monthKey?: string) => void;
 }
 
 const chartConfig = {
@@ -52,6 +53,7 @@ export function ClvSegmentChart({
   retentionData,
   hasDetailData,
   selectedMonth,
+  onSelectMonth,
 }: ClvSegmentChartProps) {
   const reducedMotion = usePrefersReducedMotion();
   const [mode, setMode] = useState<'clv' | 'retention'>('clv');
@@ -110,8 +112,8 @@ export function ClvSegmentChart({
           ]),
         }
       : {
-          caption: 'Khách hàng mới và khách hàng quay lại theo từng tháng',
-          headers: ['Tháng', 'Khách mới', 'Khách quay lại', 'Tổng khách mua', 'Tỷ lệ quay lại'],
+          caption: 'Khách hàng mới và khách hàng quay lại theo kỳ lọc hiện tại',
+          headers: ['Mốc thời gian', 'Khách mới', 'Khách quay lại', 'Tổng khách mua', 'Tỷ lệ quay lại'],
           rows: scopedRetention.map((d) => [
             d.label,
             d.newCustomers,
@@ -127,7 +129,7 @@ export function ClvSegmentChart({
     <ChartCard
       title="Khách hàng & Giá trị CLV"
       icon={<Crown className="h-4 w-4 text-amber-700" />}
-      infoTooltip="Kết hợp phân tầng giá trị vòng đời (CLV) và xu hướng khách hàng mới vs khách quay lại mua tiếp theo tháng để tối ưu chiến dịch giữ chân."
+      infoTooltip="Kết hợp phân tầng giá trị vòng đời (CLV) và xu hướng khách hàng mới vs khách quay lại theo kỳ báo cáo để tối ưu chiến dịch giữ chân."
       controls={controls}
       tableData={tableData}
     >
@@ -223,7 +225,23 @@ export function ClvSegmentChart({
         </div>
       ) : (
         <ChartContainer config={chartConfig} className="h-64">
-          <AreaChart data={retentionData} margin={{ top: 10, right: 16, left: 0, bottom: 0 }}>
+          <AreaChart
+            data={retentionData}
+            margin={{ top: 10, right: 16, left: 0, bottom: 0 }}
+            onClick={(state) => {
+              if (!onSelectMonth) return;
+              const idx = state?.activeTooltipIndex;
+              const numericIdx =
+                typeof idx === 'number' ? idx : typeof idx === 'string' ? Number(idx) : NaN;
+              const matched =
+                (!Number.isNaN(numericIdx) && retentionData[numericIdx]) ||
+                retentionData.find((d) => d.label === state?.activeLabel);
+              if (matched) {
+                onSelectMonth(selectedMonth === matched.monthKey ? undefined : matched.monthKey);
+              }
+            }}
+            style={onSelectMonth ? { cursor: 'pointer' } : undefined}
+          >
             <defs>
               <linearGradient id="retentionReturningFill" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="5%" stopColor="var(--color-returningCustomers)" stopOpacity={0.28} />

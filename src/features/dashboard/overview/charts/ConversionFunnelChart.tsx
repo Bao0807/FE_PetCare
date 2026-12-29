@@ -1,7 +1,7 @@
 import { AlertTriangle, CheckCircle2, Filter } from 'lucide-react';
 import type { ConversionFunnel, FunnelStageKey } from '@common/types';
 import { cn } from '@common/utils';
-import { EmptyState } from '../../components/ui';
+import { EmptyState, Tooltip, TooltipContent, TooltipTrigger } from '../../components/ui';
 import { ChartCard } from '../ChartCard';
 
 const STAGE_LABELS: Record<FunnelStageKey, string> = {
@@ -26,6 +26,8 @@ interface ConversionFunnelChartProps {
 
 export function ConversionFunnelChart({ funnel }: ConversionFunnelChartProps) {
   const stages = funnel?.stages ?? [];
+  const visits = stages[0]?.sessions ?? 0;
+  const fromStart = (sessions: number) => visits > 0 ? Number((100 * sessions / visits).toFixed(1)) : 0;
   const maxDropStage = stages.reduce<FunnelStageKey | null>((bestKey, stage) => {
     if (stage.dropOffPct <= 0) return bestKey;
     const best = stages.find((s) => s.key === bestKey);
@@ -39,7 +41,7 @@ export function ConversionFunnelChart({ funnel }: ConversionFunnelChartProps) {
     rows: stages.map((s) => [
       STAGE_LABELS[s.key] ?? s.key,
       s.sessions.toLocaleString('vi-VN'),
-      `${s.conversionPct}%`,
+      `${fromStart(s.sessions)}%`,
       s.dropOffPct > 0 ? `-${s.dropOffPct}%` : '0%',
     ]),
   };
@@ -48,64 +50,87 @@ export function ConversionFunnelChart({ funnel }: ConversionFunnelChartProps) {
     <ChartCard
       title="Phễu Chuyển đổi O2O (Funnel)"
       icon={<Filter className="h-4 w-4 text-sky-700" />}
-      infoTooltip="Đo lường tỷ lệ phiên truy cập đi qua 5 bước từ lúc vào trang đến khi thanh toán thành công. Điểm rơi cao nhất được đánh dấu cảnh báo."
+      infoTooltip="Đo lường tỷ lệ phiên truy cập đi qua 5 bước từ lúc vào trang đến khi thanh toán thành công. Độ dài thanh là tỷ lệ từ đầu phễu. Khi lọc loại đơn, chỉ xét phiên liên kết với đơn thuộc loại đó."
       tableData={tableData}
     >
-      {stages.length === 0 ? (
+      {visits === 0 ? (
         <EmptyState
           title="Chưa có dữ liệu phễu"
-          description="Hệ thống đang thu thập sự kiện hành vi người dùng."
+          description="Chưa ghi nhận phiên truy cập phù hợp trong kỳ và bộ lọc này."
         />
       ) : (
         <div className="space-y-4">
           {stages.map((stage, idx) => {
             const isBiggestDrop = maxDropStage === stage.key && stage.dropOffPct > 0;
-            const barWidth = Math.max(4, Math.min(100, stage.conversionPct));
+            const barWidth = fromStart(stage.sessions);
+            const stepPassPct = stage.conversionPct;
+
             return (
-              <div key={stage.key} className="space-y-1.5">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-xs text-ink-subtle tabular-nums">
-                      0{idx + 1}
-                    </span>
-                    <span className="font-medium text-ink">{STAGE_LABELS[stage.key] ?? stage.key}</span>
-                  </div>
-
-                  <div className="flex items-center gap-3 tabular-nums">
-                    {stage.dropOffPct > 0 && (
-                      <span
-                        className={cn(
-                          'inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-semibold',
-                          isBiggestDrop
-                            ? 'bg-amber-100 text-amber-800'
-                            : 'bg-surface-subtle text-ink-muted'
-                        )}
-                      >
-                        {isBiggestDrop && (
-                          <AlertTriangle className="h-3 w-3" aria-hidden="true" />
-                        )}
-                        Rơi {stage.dropOffPct}%
-                      </span>
-                    )}
-                    <span className="font-semibold text-ink">
-                      {stage.sessions.toLocaleString('vi-VN')} phiên
-                    </span>
-                    <span className="w-12 text-right font-mono text-xs text-primary">
-                      {stage.conversionPct}%
-                    </span>
-                  </div>
-                </div>
-
-                <div className="h-3 w-full overflow-hidden rounded-full bg-surface-subtle">
+              <Tooltip key={stage.key}>
+                <TooltipTrigger asChild>
                   <div
-                    className={cn(
-                      'h-full rounded-full transition-all',
-                      isBiggestDrop ? 'bg-amber-600' : STAGE_BAR_COLORS[stage.key]
-                    )}
-                    style={{ width: `${barWidth}%` }}
-                  />
-                </div>
-              </div>
+                    tabIndex={0}
+                    className="space-y-1.5 rounded-lg p-1 -m-1 transition-colors hover:bg-surface-subtle/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 cursor-default"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono text-xs text-ink-subtle tabular-nums">
+                          0{idx + 1}
+                        </span>
+                        <span className="font-medium text-ink">
+                          {STAGE_LABELS[stage.key] ?? stage.key}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-3 tabular-nums">
+                        {stage.dropOffPct > 0 && (
+                          <span
+                            className={cn(
+                              'inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-semibold',
+                              isBiggestDrop
+                                ? 'bg-amber-100 text-amber-800'
+                                : 'bg-surface-subtle text-ink-muted'
+                            )}
+                          >
+                            {isBiggestDrop && (
+                              <AlertTriangle className="h-3 w-3" aria-hidden="true" />
+                            )}
+                            Rơi {stage.dropOffPct}%
+                          </span>
+                        )}
+                        <span className="font-semibold text-ink">
+                          {stage.sessions.toLocaleString('vi-VN')} phiên
+                        </span>
+                        <span className="w-12 text-right font-mono text-xs text-primary">
+                          {barWidth}%
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="h-3 w-full overflow-hidden rounded-full bg-surface-subtle">
+                      <div
+                        className={cn(
+                          'h-full rounded-full transition-all',
+                          isBiggestDrop ? 'bg-amber-600' : STAGE_BAR_COLORS[stage.key]
+                        )}
+                        style={{ width: `${barWidth}%` }}
+                      />
+                    </div>
+                  </div>
+                </TooltipTrigger>
+                <TooltipContent>
+                  <p className="font-semibold">
+                    Bước 0{idx + 1} · {STAGE_LABELS[stage.key] ?? stage.key}
+                  </p>
+                  <p className="tabular-nums">
+                    Quy mô: {stage.sessions.toLocaleString('vi-VN')} phiên ({barWidth}% từ đầu phễu)
+                  </p>
+                  <p className="tabular-nums text-emerald-300">
+                    {idx === 0 ? 'Đầu phễu' : `Đi tiếp từ bước trước: ${stepPassPct}%`}
+                    {stage.dropOffPct > 0 ? ` · Rơi bỏ ${stage.dropOffPct}%` : ''}
+                  </p>
+                </TooltipContent>
+              </Tooltip>
             );
           })}
 

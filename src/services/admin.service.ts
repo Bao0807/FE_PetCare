@@ -12,510 +12,164 @@ import type {
   AdminOrderFilter,
   AdminOrderRecord,
   AnalyticsFilter,
-  ClvSegmentItem,
-  CrossSellBreakdownItem,
-  MonthlyRevenuePoint,
   PaginatedResult,
   PetService,
   Product,
   ProductUpsertPayload,
-  SafetyMonthlyPoint,
+  RevenuePoint,
   SecurityAuditLogItem,
   ServiceUpsertPayload,
-  TimeSlotHeatmapCell,
-  TopPerformerItem,
   TrackingEventPayload,
-  UtmAttributionItem,
   VoucherRule,
   VoucherUpsertPayload,
 } from '@common/types';
 import { slugify } from '@common/utils';
 import { apiRequest, USE_MOCK } from '@lib/apiClient';
 import { mockAdminStore } from '@mocks/adminStore.mock';
-import { ANALYTICS_TIME_SLOTS, MOCK_SAFETY_ALERTS } from '@mocks/analyticsSeed.mock';
+import {
+  computeTimeScopedAnalytics,
+  normalizeUtm,
+  orderMatchesCategory,
+  orderMatchesBranch,
+  orderMatchesSegment,
+  toVnClockParts,
+} from '@features/dashboard/utils/timeAnalytics';
 import { notificationService } from './notification.service';
 import { restoreProductStock } from './order.service';
-import { mockConversionFunnel } from '@features/dashboard/utils/mockConversionFunnel';
 
 const delay = (ms = 120) => new Promise((r) => setTimeout(r, ms));
 
-const UTM_LABELS: Record<string, string> = {
-  facebook: 'Facebook Ads',
-  google_seo: 'Google SEO',
-  tiktok: 'TikTok Video',
-  affiliate: 'Affiliate CTV',
-  email: 'Email Nhắc lịch',
-  direct: 'Truy cập trực tiếp',
-};
-
-const UTM_CONVERSION_BASE: Record<string, number> = {
-  facebook: 3.4,
-  google_seo: 4.8,
-  tiktok: 2.6,
-  affiliate: 7.9,
-  email: 6.2,
-  direct: 4.1,
-};
-
-function shortBranchLabel(name: string): string {
-  if (name.includes('Quận 1')) return 'Q.1 · TP.HCM';
-  if (name.includes('Phú Nhuận')) return 'Phú Nhuận';
-  if (name.includes('Thủ Đức')) return 'Thủ Đức';
-  if (name.includes('Cầu Giấy')) return 'Cầu Giấy · HN';
-  return name.slice(0, 14);
-}
-
-function monthKeyOf(iso: string): string {
-  return iso.slice(0, 7);
-}
-
-function monthLabelOf(monthKey: string): string {
-  const [y, m] = monthKey.split('-');
-  return `Thg ${m}/${y.slice(-2)}`;
-}
-
-function filterByRange(orders: AdminOrderRecord[], range: AnalyticsFilter['range']): AdminOrderRecord[] {
-  if (range === 'all' || orders.length === 0) return orders;
-  const maxOrderTime = orders.reduce((m, o) => Math.max(m, new Date(o.createdAt).getTime()), 0);
-  const anchor = new Date(Math.max(Date.now(), maxOrderTime));
-  const days = range === '30d' ? 30 : range === '90d' ? 90 : 180;
-  anchor.setHours(0, 0, 0, 0);
-  anchor.setDate(anchor.getDate() - days);
-  const cutoff = anchor.getTime();
-  return orders.filter((o) => new Date(o.createdAt).getTime() >= cutoff);
-}
-
-function orderMatchesBranch(ord: AdminOrderRecord, branchId: string): boolean {
-  if (branchId === 'ALL') return true;
-  if (ord.branchId === branchId) return true;
-  return ord.bookings.some((bk) => bk.branchId === branchId);
-}
-
-function isValidRevenueOrder(ord: AdminOrderRecord): boolean {
-  return ord.status !== 'CANCELLED' && ord.status !== 'FAILED' && ord.status !== 'PENDING_PAYMENT';
-}
-
 function computeAnalytics(filter: AnalyticsFilter): AdminAnalyticsOverview {
-  const allOrders = mockAdminStore.getAllOrders();
-  const branches = mockAdminStore.getBranches();
-  const products = mockAdminStore.getProducts();
-  const services = mockAdminStore.getServices();
-
-  const rangeOrders = filterByRange(allOrders, filter.range);
-  const baseOrders = rangeOrders.filter((o) => {
-    if (!orderMatchesBranch(o, filter.branchId)) return false;
-    if (filter.utmSource !== 'ALL' && (o.utmSource ?? 'direct') !== filter.utmSource) return false;
-    return true;
-  });
-
-  // Monthly trend computed BEFORE selectedMonth cross-filter so bars stay visible
-  const monthMap = new Map<string, MonthlyRevenuePoint>();
-  const safetyMonthMap = new Map<string, SafetyMonthlyPoint>();
-
-  for (const ord of baseOrders) {
-    const mk = monthKeyOf(ord.createdAt);
-    if (!monthMap.has(mk)) {
-      monthMap.set(mk, {
-        monthKey: mk,
-        label: monthLabelOf(mk),
-        revenue: 0,
-        orders: 0,
-        crossSellOrders: 0,
-        avgOrderValue: 0,
-      });
-    }
-    if (!safetyMonthMap.has(mk)) {
-      safetyMonthMap.set(mk, {
-        monthKey: mk,
-        label: monthLabelOf(mk),
-        failedPayments: 0,
-        cancelledOrders: 0,
-        suspiciousClicks: 0,
-        authAlerts: 0,
-      });
-    }
-
-    const pt = monthMap.get(mk)!;
-    const sPt = safetyMonthMap.get(mk)!;
-
-    if (ord.status === 'FAILED') {
-      sPt.failedPayments += 1;
-    } else if (ord.status === 'CANCELLED') {
-      sPt.cancelledOrders += 1;
-    } else if (isValidRevenueOrder(ord)) {
-      pt.revenue += ord.totalAmount;
-      pt.orders += 1;
-      if (ord.bookings.length > 0 && ord.productItems.length > 0) {
-        pt.crossSellOrders += 1;
-      }
-    }
-  }
-
-  const monthlyTrend = [...monthMap.values()]
-    .sort((a, b) => a.monthKey.localeCompare(b.monthKey))
-    .map((m) => ({
-      ...m,
-      avgOrderValue: m.orders > 0 ? Math.round(m.revenue / m.orders) : 0,
-    }));
-
-  const safetyMonthlyTrend = [...safetyMonthMap.values()]
-    .sort((a, b) => a.monthKey.localeCompare(b.monthKey))
-    .map((s, idx) => ({
-      ...s,
-      suspiciousClicks: 6 + ((idx * 5 + 3) % 14),
-      authAlerts: 1 + (idx % 4),
-    }));
-
-  // Apply optional selectedMonth cross-filter to KPIs & secondary charts
-  const scopedOrders = filter.selectedMonth
-    ? baseOrders.filter((o) => monthKeyOf(o.createdAt) === filter.selectedMonth)
-    : baseOrders;
-
-  const validOrders = scopedOrders.filter(isValidRevenueOrder);
-  const completedOrders = validOrders.filter((o) => o.status === 'COMPLETED' || o.status === 'PAID').length;
-  const totalRevenue = validOrders.reduce((sum, o) => sum + o.totalAmount, 0);
-
-  let revenueGrowthPct = 0;
-  let revenueGrowthLabel = 'So với tháng trước';
-  if (filter.selectedMonth) {
-    const selIdx = monthlyTrend.findIndex((m) => m.monthKey === filter.selectedMonth);
-    if (selIdx > 0) {
-      const cur = monthlyTrend[selIdx];
-      const prev = monthlyTrend[selIdx - 1];
-      revenueGrowthLabel = `${cur.label} so với ${prev.label}`;
-      if (prev.revenue > 0) {
-        revenueGrowthPct = Number((((cur.revenue - prev.revenue) / prev.revenue) * 100).toFixed(1));
-      }
-    } else if (selIdx === 0) {
-      revenueGrowthLabel = `Tháng đầu kỳ (${monthlyTrend[0].label})`;
-    }
-  } else if (monthlyTrend.length >= 2) {
-    // When latest month is partial December and we have >= 3 months, compare last two full months
-    const isLatestPartial =
-      monthlyTrend.length >= 3 && monthlyTrend[monthlyTrend.length - 1].monthKey.endsWith('-12');
-    const cur = isLatestPartial ? monthlyTrend[monthlyTrend.length - 2] : monthlyTrend[monthlyTrend.length - 1];
-    const prev = isLatestPartial ? monthlyTrend[monthlyTrend.length - 3] : monthlyTrend[monthlyTrend.length - 2];
-    revenueGrowthLabel = `${cur.label} so với ${prev.label}`;
-    if (prev.revenue > 0) {
-      revenueGrowthPct = Number((((cur.revenue - prev.revenue) / prev.revenue) * 100).toFixed(1));
-    }
-  }
-
-  // Cross-sell breakdown
-  const segTotals = {
-    BOOKING_ONLY: { orders: 0, revenue: 0 },
-    PRODUCT_ONLY: { orders: 0, revenue: 0 },
-    CROSS_SELL: { orders: 0, revenue: 0 },
-  };
-  for (const ord of validOrders) {
-    const hasB = ord.bookings.length > 0;
-    const hasP = ord.productItems.length > 0;
-    const key = hasB && hasP ? 'CROSS_SELL' : hasB ? 'BOOKING_ONLY' : 'PRODUCT_ONLY';
-    segTotals[key].orders += 1;
-    segTotals[key].revenue += ord.totalAmount;
-  }
-
-  const validCount = Math.max(1, validOrders.length);
-  const crossSell: CrossSellBreakdownItem[] = (
-    [
-      ['CROSS_SELL', 'Cross-sell (Spa + Phụ kiện)'],
-      ['BOOKING_ONLY', 'Chỉ đặt lịch dịch vụ'],
-      ['PRODUCT_ONLY', 'Chỉ mua phụ kiện/thức ăn'],
-    ] as const
-  ).map(([segment, label]) => {
-    const item = segTotals[segment];
-    return {
-      segment,
-      label,
-      orders: item.orders,
-      revenue: item.revenue,
-      avgOrderValue: item.orders > 0 ? Math.round(item.revenue / item.orders) : 0,
-      sharePct: Number(((item.orders / validCount) * 100).toFixed(1)),
-    };
-  });
-
-  const crossSellItem = crossSell[0];
-  const bookingOnlyItem = crossSell[1];
-  const crossSellRatePct = crossSellItem.sharePct;
-  const crossSellAovLiftPct =
-    bookingOnlyItem.avgOrderValue > 0
-      ? Number(
-          (((crossSellItem.avgOrderValue - bookingOnlyItem.avgOrderValue) / bookingOnlyItem.avgOrderValue) * 100).toFixed(1)
-        )
-      : 0;
-
-  // Time-slot utilization heatmap (4 branches x 9 slots — computed BEFORE filter.branchId so non-selected rows stay populated while dimmed)
-  const heatmapBranches = branches.map((b) => ({
-    branchId: b.id,
-    branchShortName: shortBranchLabel(b.name),
-  }));
-
-  const heatmapValidOrders = rangeOrders.filter((o) => {
-    if (filter.utmSource !== 'ALL' && (o.utmSource ?? 'direct') !== filter.utmSource) return false;
-    if (filter.selectedMonth && monthKeyOf(o.createdAt) !== filter.selectedMonth) return false;
-    return isValidRevenueOrder(o);
-  });
-
-  // Compute capacity scaled proportionally to active months so peak slots clearly reach 85-96%
-  const activeMonthsCount = Math.max(
-    1,
-    filter.selectedMonth
-      ? 1
-      : new Set(heatmapValidOrders.map((o) => monthKeyOf(o.createdAt))).size
-  );
-  const slotWindowCapacity = Math.max(2, Math.round(activeMonthsCount * 1.9));
-
-  const heatmapCells: TimeSlotHeatmapCell[] = [];
-  for (const br of heatmapBranches) {
-    for (const startTime of ANALYTICS_TIME_SLOTS) {
-      let bookings = 0;
-      let revenue = 0;
-      for (const ord of heatmapValidOrders) {
-        const perBookingRevenue = Math.round(ord.totalAmount / Math.max(1, ord.bookings.length));
-        for (const bk of ord.bookings) {
-          const bkBranchId = bk.branchId ?? ord.branchId;
-          if (bkBranchId !== br.branchId) continue;
-          if (bk.startTime === startTime) {
-            bookings += 1;
-            revenue += bk.unitPrice ?? perBookingRevenue;
-          }
-        }
-      }
-      const utilizationPct = Math.min(96, Math.round((bookings / slotWindowCapacity) * 100));
-      heatmapCells.push({
-        branchId: br.branchId,
-        branchShortName: br.branchShortName,
-        startTime,
-        bookings,
-        capacity: slotWindowCapacity,
-        utilizationPct,
-        revenue,
-      });
-    }
-  }
-
-  const relevantCells =
-    filter.branchId === 'ALL'
-      ? heatmapCells
-      : heatmapCells.filter((c) => c.branchId === filter.branchId);
-  const avgUtilizationPct =
-    relevantCells.length > 0
-      ? Math.round(relevantCells.reduce((s, c) => s + c.utilizationPct, 0) / relevantCells.length)
-      : 0;
-
-  // CLV Segments
-  const customerSpend = new Map<string, { orders: number; total: number }>();
-  for (const ord of validOrders) {
-    const cid = ord.customerId ?? ord.customerEmail;
-    const prev = customerSpend.get(cid) ?? { orders: 0, total: 0 };
-    prev.orders += 1;
-    prev.total += ord.totalAmount;
-    customerSpend.set(cid, prev);
-  }
-
-  const clvBuckets: Array<{ tier: string; min: number; max: number; customers: number; totalRevenue: number }> = [
-    { tier: 'Mới (1 đơn)', min: 1, max: 1, customers: 0, totalRevenue: 0 },
-    { tier: 'Quay lại (2–3 đơn)', min: 2, max: 3, customers: 0, totalRevenue: 0 },
-    { tier: 'Thân thiết (4–6 đơn)', min: 4, max: 6, customers: 0, totalRevenue: 0 },
-    { tier: 'VIP (7+ đơn)', min: 7, max: 999, customers: 0, totalRevenue: 0 },
-  ];
-
-  for (const info of customerSpend.values()) {
-    const bucket = clvBuckets.find((b) => info.orders >= b.min && info.orders <= b.max) ?? clvBuckets[0];
-    bucket.customers += 1;
-    bucket.totalRevenue += info.total;
-  }
-
-  const clvSegments: ClvSegmentItem[] = clvBuckets.map((b) => ({
-    tier: b.tier,
-    customers: b.customers,
-    avgClv: b.customers > 0 ? Math.round(b.totalRevenue / b.customers) : 0,
-    totalRevenue: b.totalRevenue,
-    revenueSharePct: totalRevenue > 0 ? Number(((b.totalRevenue / totalRevenue) * 100).toFixed(1)) : 0,
-  }));
-
-  const uniqueCustomers = Math.max(1, customerSpend.size);
-  const avgClv = Math.round(totalRevenue / uniqueCustomers);
-
-  // UTM Attribution (computed BEFORE filter.utmSource so user can click to switch channels!)
-  const utmBaseOrders = rangeOrders.filter((o) => {
-    if (!orderMatchesBranch(o, filter.branchId)) return false;
-    if (filter.selectedMonth && monthKeyOf(o.createdAt) !== filter.selectedMonth) return false;
-    return isValidRevenueOrder(o);
-  });
-
-  const utmCounts = new Map<string, { orders: number; revenue: number }>();
-  for (const key of Object.keys(UTM_LABELS)) {
-    utmCounts.set(key, { orders: 0, revenue: 0 });
-  }
-  for (const ord of utmBaseOrders) {
-    const src = ord.utmSource && UTM_LABELS[ord.utmSource] ? ord.utmSource : 'direct';
-    const cur = utmCounts.get(src)!;
-    cur.orders += 1;
-    cur.revenue += ord.totalAmount;
-  }
-
-  const totalUtmOrders = Math.max(1, utmBaseOrders.length);
-  const utmAttribution: UtmAttributionItem[] = [...utmCounts.entries()]
-    .map(([utmSource, stats]) => {
-      const baseRate = UTM_CONVERSION_BASE[utmSource] ?? 3.5;
-      const shareBoost = (stats.orders / totalUtmOrders) * 1.4 - 0.25;
-      const rate = Number(Math.max(1.2, Math.min(12.5, baseRate + shareBoost)).toFixed(1));
-      const visits = stats.orders > 0 ? Math.round((stats.orders / rate) * 100) : 0;
-      return {
-        utmSource,
-        label: UTM_LABELS[utmSource],
-        visits,
-        orders: stats.orders,
-        revenue: stats.revenue,
-        conversionRate: rate,
-      };
-    })
-    .sort((a, b) => b.revenue - a.revenue);
-
-  // Top 5 Products & Top 5 Services from scoped valid orders
-  const productPerf = new Map<string, { id: string; name: string; units: number; revenue: number }>();
-  const servicePerf = new Map<string, { id: string; name: string; units: number; revenue: number }>();
-  const servicePriceByName = new Map(services.map((s) => [s.name, s.price]));
-
-  for (const ord of validOrders) {
-    for (const item of ord.productItems) {
-      const cur = productPerf.get(item.productId) ?? {
-        id: item.productId,
-        name: item.name,
-        units: 0,
-        revenue: 0,
-      };
-      cur.units += item.quantity;
-      cur.revenue += item.unitPrice * item.quantity;
-      productPerf.set(item.productId, cur);
-    }
-    for (const bk of ord.bookings) {
-      const key = bk.serviceName;
-      const cur = servicePerf.get(key) ?? {
-        id: key,
-        name: bk.serviceName,
-        units: 0,
-        revenue: 0,
-      };
-      cur.units += 1;
-      cur.revenue += bk.unitPrice ?? servicePriceByName.get(bk.serviceName) ?? 250000;
-      servicePerf.set(key, cur);
-    }
-  }
-
-  const totalProdRev = Math.max(
-    1,
-    [...productPerf.values()].reduce((s, p) => s + p.revenue, 0)
-  );
-  const topProducts: TopPerformerItem[] = [...productPerf.values()]
-    .sort((a, b) => b.revenue - a.revenue)
-    .slice(0, 5)
-    .map((p) => ({
-      ...p,
-      sharePct: Number(((p.revenue / totalProdRev) * 100).toFixed(1)),
-    }));
-
-  const totalSrvRev = Math.max(
-    1,
-    [...servicePerf.values()].reduce((s, x) => s + x.revenue, 0)
-  );
-  const topServices: TopPerformerItem[] = [...servicePerf.values()]
-    .sort((a, b) => b.revenue - a.revenue)
-    .slice(0, 5)
-    .map((s) => ({
-      ...s,
-      sharePct: Number(((s.revenue / totalSrvRev) * 100).toFixed(1)),
-    }));
-
-  // Live action items for owner's daily checklist (order queues respect selected branch)
-  const branchActionOrders = allOrders.filter((o) => orderMatchesBranch(o, filter.branchId));
-  const actionItems = {
-    pendingOrders: branchActionOrders.filter((o) => o.status === 'PENDING_PAYMENT').length,
-    processingOrders: branchActionOrders.filter((o) => o.status === 'PROCESSING').length,
-    lowStockProducts: products.filter((p) => p.stock > 0 && p.stock <= 5).length,
-    outOfStockProducts: products.filter((p) => p.stock <= 0).length,
-  };
-
-  // Operational safety metrics (scoped to range, branch, utm, and selectedMonth)
-  const totalScopedCount = Math.max(1, scopedOrders.length);
-  const failedCount = scopedOrders.filter((o) => o.status === 'FAILED').length;
-  const cancelledCount = scopedOrders.filter((o) => o.status === 'CANCELLED').length;
-  const scopedSafetyMonths = filter.selectedMonth
-    ? safetyMonthlyTrend.filter((m) => m.monthKey === filter.selectedMonth)
-    : safetyMonthlyTrend;
-  const blockedClicks = scopedSafetyMonths.reduce((s, m) => s + m.suspiciousClicks, 0);
-  const authAnomalies = scopedSafetyMonths.reduce((s, m) => s + m.authAlerts, 0);
-
-  const alertMaxTime = allOrders.reduce((m, o) => Math.max(m, new Date(o.createdAt).getTime()), 0);
-  const alertCutoffAnchor = new Date(Math.max(Date.now(), alertMaxTime));
-  const alertCutoffDays =
-    filter.range === '30d' ? 30 : filter.range === '90d' ? 90 : filter.range === '180d' ? 180 : null;
-  let alertCutoffMs: number | null = null;
-  if (alertCutoffDays !== null) {
-    alertCutoffAnchor.setHours(0, 0, 0, 0);
-    alertCutoffAnchor.setDate(alertCutoffAnchor.getDate() - alertCutoffDays);
-    alertCutoffMs = alertCutoffAnchor.getTime();
-  }
-  const filteredAlerts = MOCK_SAFETY_ALERTS.filter((a) => {
-    if (filter.branchId !== 'ALL' && a.branchId && a.branchId !== filter.branchId) return false;
-    if (alertCutoffMs !== null && new Date(a.timestamp).getTime() < alertCutoffMs) return false;
-    if (filter.selectedMonth && a.timestamp.slice(0, 7) !== filter.selectedMonth) return false;
-    return true;
-  });
-
   let events: TrackingEventPayload[] = [];
   try {
     const storedEvents: unknown = JSON.parse(localStorage.getItem(STORAGE_KEYS.MOCK_EVENTS) ?? '[]');
     if (Array.isArray(storedEvents)) events = storedEvents;
   } catch {
-    // The mock dashboard can run with local storage disabled.
+    // ignore storage errors
   }
 
-  return {
-    funnel: mockConversionFunnel(events, scopedOrders, filter),
-    kpis: {
-      totalRevenue,
-      revenueGrowthPct,
-      revenueGrowthLabel,
-      totalOrders: scopedOrders.length,
-      completedOrders,
-      crossSellRatePct,
-      crossSellAovLiftPct,
-      avgUtilizationPct,
-      avgClv,
-    },
-    actionItems,
-    topProducts,
-    topServices,
-    monthlyTrend,
-    heatmapSlots: [...ANALYTICS_TIME_SLOTS],
-    heatmapBranches,
-    heatmapCells,
-    crossSell,
-    clvSegments,
-    utmAttribution,
-    safety: {
-      paymentFailRatePct: Number(((failedCount / totalScopedCount) * 100).toFixed(1)),
-      abnormalCancelRatePct: Number(((cancelledCount / totalScopedCount) * 100).toFixed(1)),
-      blockedClicks,
-      authAnomalies,
-      monthlyTrend: safetyMonthlyTrend,
-      recentAlerts: filteredAlerts,
-    },
-  };
+  return computeTimeScopedAnalytics({
+    orders: mockAdminStore.getAllOrders(),
+    branches: mockAdminStore.getBranches(),
+    products: mockAdminStore.getProducts(),
+    services: mockAdminStore.getServices(),
+    filter,
+    events,
+  });
 }
 
+
+type RevenueTarget = { monthlyTarget: number | null };
+let mockMonthlyTarget: number | null = null;
+
 export const adminService = {
+  async getRevenueTarget(): Promise<RevenueTarget> {
+    if (USE_MOCK) return { monthlyTarget: mockMonthlyTarget };
+    return apiRequest<RevenueTarget>(API_ENDPOINTS.ADMIN.REVENUE_TARGET);
+  },
+
+  async setRevenueTarget(monthlyTarget: number | null): Promise<RevenueTarget> {
+    if (USE_MOCK) {
+      mockMonthlyTarget = monthlyTarget;
+      return { monthlyTarget };
+    }
+    return apiRequest<RevenueTarget>(API_ENDPOINTS.ADMIN.REVENUE_TARGET,
+      monthlyTarget === null
+        ? { method: 'DELETE' }
+        : { method: 'PUT', body: JSON.stringify({ monthlyTarget }) }
+    );
+  },
+
   async getAnalyticsOverview(filter: AnalyticsFilter): Promise<AdminAnalyticsOverview> {
     if (!USE_MOCK) {
       const params = new URLSearchParams({
-        range: filter.range,
+        periodType: filter.periodType,
+        anchorDate: filter.anchorDate,
+        startDate: filter.startDate,
+        endDate: filter.endDate,
+        groupBy: filter.granularity,
         branchId: filter.branchId,
         utmSource: filter.utmSource,
       });
-      if (filter.selectedMonth) params.set('month', filter.selectedMonth);
-      return apiRequest<AdminAnalyticsOverview>(`${API_ENDPOINTS.ADMIN.OVERVIEW}?${params.toString()}`);
+      if (filter.category && filter.category !== 'ALL') {
+        params.set('category', filter.category);
+      }
+      if (filter.segment && filter.segment !== 'ALL') {
+        params.set('segment', filter.segment);
+      }
+      const raw = await apiRequest<AdminAnalyticsOverview>(
+        `${API_ENDPOINTS.ADMIN.OVERVIEW}?${params.toString()}`
+      );
+      const hasRevenueSeries = Array.isArray(raw.revenueSeries);
+      const fallbackSeries: RevenuePoint[] = hasRevenueSeries
+        ? raw.revenueSeries
+        : (raw.monthlyTrend ?? []).map((m) => ({
+            periodKey: m.monthKey,
+            label: m.label,
+            fullLabel: m.label,
+            periodStart: `${m.monthKey}-01T00:00:00`,
+            periodEnd: `${m.monthKey}-28T23:59:59`,
+            revenue: m.revenue,
+            orders: m.orders,
+            productRevenue: 0,
+            serviceRevenue: 0,
+            avgOrderValue: m.avgOrderValue,
+            crossSellOrders: m.crossSellOrders,
+            growthPct: null,
+          }));
+
+      return {
+        ...raw,
+        kpis: {
+          totalRevenue: raw.kpis?.totalRevenue ?? 0,
+          processingOrderValue: raw.kpis?.processingOrderValue ?? null,
+          previousRevenue: raw.kpis?.previousRevenue ?? 0,
+          revenueGrowthPct: raw.kpis?.revenueGrowthPct ?? null,
+          revenueGrowthLabel: raw.kpis?.revenueGrowthLabel ?? '',
+          totalOrders: raw.kpis?.totalOrders ?? 0,
+          completedOrders: raw.kpis?.completedOrders ?? 0,
+          crossSellRatePct: raw.kpis?.crossSellRatePct ?? 0,
+          crossSellAovLiftPct: raw.kpis?.crossSellAovLiftPct ?? 0,
+          avgUtilizationPct: raw.kpis?.avgUtilizationPct ?? 0,
+          avgClv: raw.kpis?.avgClv ?? 0,
+        },
+        actionItems: raw.actionItems ?? {
+          pendingOrders: 0,
+          processingOrders: 0,
+          lowStockProducts: 0,
+          outOfStockProducts: 0,
+        },
+        topProducts: raw.topProducts ?? [],
+        slowProducts: raw.slowProducts ?? [],
+        topServices: raw.topServices ?? [],
+        slowServices: raw.slowServices ?? [],
+        monthlyTrend: raw.monthlyTrend ?? [],
+        revenueSeries: fallbackSeries,
+        legacyBackendDetected: !hasRevenueSeries,
+        categoryMix: raw.categoryMix ?? [],
+        branchDistribution: raw.branchDistribution ?? [],
+        fulfillmentSla: raw.fulfillmentSla ?? [],
+        customerRetention: raw.customerRetention ?? [],
+        heatmapSlots: raw.heatmapSlots ?? [],
+        heatmapBranches: raw.heatmapBranches ?? [],
+        heatmapCells: raw.heatmapCells ?? [],
+        crossSell: raw.crossSell ?? [],
+        clvSegments: raw.clvSegments ?? [],
+        utmAttribution: raw.utmAttribution ?? [],
+        safety: {
+          paymentFailRatePct: raw.safety?.paymentFailRatePct ?? 0,
+          abnormalCancelRatePct: raw.safety?.abnormalCancelRatePct ?? 0,
+          previousCancelRatePct: raw.safety?.previousCancelRatePct ?? null,
+          cancellationSpike: raw.safety?.cancellationSpike ?? false,
+          totalOrders: raw.safety?.totalOrders ?? raw.kpis?.totalOrders ?? 0,
+          failedOrders: raw.safety?.failedOrders ?? 0,
+          cancelledOrders: raw.safety?.cancelledOrders ?? 0,
+          blockedClicks: raw.safety?.blockedClicks ?? 0,
+          authAnomalies: raw.safety?.authAnomalies ?? 0,
+          monthlyTrend: raw.safety?.monthlyTrend ?? [],
+          recentAlerts: raw.safety?.recentAlerts ?? [],
+        },
+      };
     }
 
     await delay(140);
@@ -529,6 +183,11 @@ export const adminService = {
       if (filter.status && filter.status !== 'ALL') params.set('status', filter.status);
       if (filter.paymentMethod && filter.paymentMethod !== 'ALL') params.set('paymentMethod', filter.paymentMethod);
       if (filter.branchId && filter.branchId !== 'ALL') params.set('branchId', filter.branchId);
+      if (filter.utmSource && filter.utmSource !== 'ALL') params.set('utmSource', filter.utmSource);
+      if (filter.category && filter.category !== 'ALL') params.set('category', filter.category);
+      if (filter.from) params.set('from', filter.from);
+      if (filter.to) params.set('to', filter.to);
+      if (filter.segment && filter.segment !== 'ALL') params.set('segment', filter.segment);
       return apiRequest<AdminOrderRecord[]>(`${API_ENDPOINTS.ADMIN.ORDERS}?${params.toString()}`);
     }
 
@@ -551,7 +210,31 @@ export const adminService = {
       list = list.filter((o) => (o.paymentMethod ?? 'VNPAY') === filter.paymentMethod);
     }
     if (filter.branchId && filter.branchId !== 'ALL') {
-      list = list.filter((o) => o.branchId === filter.branchId);
+      const branchId = filter.branchId;
+      list = list.filter((o) => orderMatchesBranch(o, branchId));
+    }
+    if (filter.utmSource && filter.utmSource !== 'ALL') {
+      list = list.filter((o) => normalizeUtm(o.utmSource) === normalizeUtm(filter.utmSource));
+    }
+    const category = filter.category;
+    if (category && category !== 'ALL') {
+      const products = new Map(mockAdminStore.getProducts().map((p) => [p.id, p.category]));
+      const services = mockAdminStore.getServices();
+      const byId = new Map(services.map((s) => [s.id, s.category]));
+      const byName = new Map(services.map((s) => [s.name, s.category]));
+      list = list.filter((o) => orderMatchesCategory(o, category, products, byId, byName));
+    }
+    if (filter.from || filter.to) {
+      list = list.filter((o) => {
+        const day = toVnClockParts(o.createdAt).dateStr;
+        if (filter.from && day < filter.from) return false;
+        if (filter.to && day > filter.to) return false;
+        return true;
+      });
+    }
+    const segment = filter.segment;
+    if (segment && segment !== 'ALL') {
+      list = list.filter((o) => orderMatchesSegment(o, segment));
     }
     return list;
   },
@@ -584,6 +267,8 @@ export const adminService = {
     const updated: AdminOrderRecord = {
       ...target,
       status,
+      revenueRecognized: status === 'PAID' || status === 'COMPLETED' ||
+        (status === 'PROCESSING' && (target.status === 'PAID' || !!target.revenueRecognized)),
       bookings:
         status === 'CANCELLED'
           ? target.bookings.map((bk) =>
@@ -1079,63 +764,11 @@ export const adminService = {
     }
 
     await delay(80);
-    const now = Date.now();
-    const mockLogs: SecurityAuditLogItem[] = [
-      {
-        id: 'audit_01',
-        userId: null,
-        action: 'LOGIN_FAILED_RATE_LIMIT',
-        ipAddress: '113.161.72.44',
-        status: 'BLOCKED',
-        isAnomalous: true,
-        details: 'Vượt ngưỡng 5 lần sai mật khẩu trong 60 giây',
-        createdAt: new Date(now - 22 * 60_000).toISOString(),
-      },
-      {
-        id: 'audit_02',
-        userId: 'user_admin_01',
-        action: 'ADMIN_ORDER_STATUS_UPDATE',
-        ipAddress: '14.169.11.208',
-        status: 'SUCCESS',
-        isAnomalous: false,
-        details: 'Cập nhật trạng thái đơn #PC20261209 sang COMPLETED',
-        createdAt: new Date(now - 65 * 60_000).toISOString(),
-      },
-      {
-        id: 'audit_03',
-        userId: null,
-        action: 'TOKEN_REFRESH_REUSE',
-        ipAddress: '171.244.19.83',
-        status: 'REVOKED',
-        isAnomalous: true,
-        details: 'Phát hiện sử dụng lại refresh token đã thu hồi',
-        createdAt: new Date(now - 140 * 60_000).toISOString(),
-      },
-      {
-        id: 'audit_04',
-        userId: 'user_staff_02',
-        action: 'BOOKING_QR_CHECKIN',
-        ipAddress: '118.69.34.15',
-        status: 'SUCCESS',
-        isAnomalous: false,
-        details: 'Check-in QR hợp lệ tại chi nhánh Quận 1',
-        createdAt: new Date(now - 210 * 60_000).toISOString(),
-      },
-    ];
-    const filtered = filter.anomalousOnly ? mockLogs.filter((l) => l.isAnomalous) : mockLogs;
-    const total = filtered.length;
-    const totalPages = Math.max(1, Math.ceil(total / pageSize));
-    const start = (page - 1) * pageSize;
-    return {
-      items: filtered.slice(start, start + pageSize),
-      total,
-      page,
-      pageSize,
-      totalPages,
-    };
+    return { items: [], total: 0, page, pageSize, totalPages: 1 };
   },
 
   resetMockDatabase(): void {
+    mockMonthlyTarget = null;
     mockAdminStore.resetAll();
   },
 };

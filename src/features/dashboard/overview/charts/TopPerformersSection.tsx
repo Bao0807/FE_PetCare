@@ -116,6 +116,181 @@ function PerformerList({
   );
 }
 
+interface TopProductsCardProps {
+  topProducts: TopPerformerItem[];
+  slowProducts: TopPerformerItem[];
+  hasDetailData: boolean;
+  isAdmin: boolean;
+}
+
+interface TopServicesCardProps {
+  topServices: TopPerformerItem[];
+  slowServices: TopPerformerItem[];
+  hasDetailData: boolean;
+  isAdmin: boolean;
+}
+
+function ModeSwitchPill({
+  mode,
+  onChange,
+  topLabel,
+  slowLabel,
+  ariaLabel,
+}: {
+  mode: 'top' | 'slow';
+  onChange: (next: 'top' | 'slow') => void;
+  topLabel: string;
+  slowLabel: string;
+  ariaLabel: string;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label={ariaLabel}
+      className="inline-flex rounded-lg border border-surface-border bg-surface-subtle p-0.5"
+    >
+      <button
+        type="button"
+        aria-pressed={mode === 'top'}
+        onClick={() => onChange('top')}
+        className={cn(
+          'rounded-md px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 cursor-pointer',
+          mode === 'top'
+            ? 'bg-white text-ink shadow-sm font-semibold'
+            : 'text-ink-muted hover:text-ink'
+        )}
+      >
+        {topLabel}
+      </button>
+      <button
+        type="button"
+        aria-pressed={mode === 'slow'}
+        onClick={() => onChange('slow')}
+        className={cn(
+          'rounded-md px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 cursor-pointer',
+          mode === 'slow'
+            ? 'bg-white text-ink shadow-sm font-semibold'
+            : 'text-ink-muted hover:text-ink'
+        )}
+      >
+        {slowLabel}
+      </button>
+    </div>
+  );
+}
+
+export function TopProductsCard({
+  topProducts,
+  slowProducts,
+  hasDetailData,
+  isAdmin,
+}: TopProductsCardProps) {
+  const [productMode, setProductMode] = useState<'top' | 'slow'>('top');
+  const showingSlowProducts = productMode === 'slow' && hasDetailData;
+  const displayedProducts = showingSlowProducts ? slowProducts : topProducts;
+
+  return (
+    <ChartCard
+      title={showingSlowProducts ? '5 Sản phẩm bán chậm nhất' : 'Top 5 Sản phẩm bán chạy'}
+      icon={
+        showingSlowProducts ? (
+          <TrendingDown className="h-4 w-4 text-amber-600" />
+        ) : (
+          <Package className="h-4 w-4 text-emerald-700" />
+        )
+      }
+      controls={
+        hasDetailData ? (
+          <ModeSwitchPill
+            mode={productMode}
+            onChange={setProductMode}
+            topLabel="Bán chạy"
+            slowLabel="Bán chậm"
+            ariaLabel="Chế độ xem sản phẩm bán chạy hoặc bán chậm"
+          />
+        ) : null
+      }
+      tableData={{
+        caption: showingSlowProducts
+          ? 'Top 5 sản phẩm bán chậm và tồn kho hiện tại'
+          : 'Top 5 sản phẩm bán chạy theo doanh thu',
+        headers: ['Sản phẩm', 'Đã bán', 'Tồn kho', 'Doanh thu'],
+        rows: displayedProducts.map((p) => [
+          p.name,
+          p.units,
+          typeof p.stock === 'number' ? p.stock : '—',
+          formatCurrency(p.revenue),
+        ]),
+      }}
+    >
+      <PerformerList
+        items={displayedProducts}
+        unitLabel="sp"
+        targetBaseRoute={ROUTES.ADMIN_PRODUCTS}
+        isAdmin={isAdmin}
+        isSlowMode={showingSlowProducts}
+        barColorClass={showingSlowProducts ? 'bg-amber-500' : 'bg-emerald-600'}
+      />
+    </ChartCard>
+  );
+}
+
+export function TopServicesCard({
+  topServices,
+  slowServices,
+  hasDetailData,
+  isAdmin,
+}: TopServicesCardProps) {
+  const [serviceMode, setServiceMode] = useState<'top' | 'slow'>('top');
+  const showingSlowServices = serviceMode === 'slow' && hasDetailData;
+  const displayedServices = showingSlowServices ? slowServices : topServices;
+
+  return (
+    <ChartCard
+      title={showingSlowServices ? '5 Dịch vụ ít lượt đặt nhất' : 'Top 5 Dịch vụ Spa & Khám'}
+      icon={
+        showingSlowServices ? (
+          <TrendingDown className="h-4 w-4 text-amber-600" />
+        ) : (
+          <Sparkles className="h-4 w-4 text-indigo-700" />
+        )
+      }
+      controls={
+        hasDetailData ? (
+          <ModeSwitchPill
+            mode={serviceMode}
+            onChange={setServiceMode}
+            topLabel="Đặt nhiều"
+            slowLabel="Đặt ít"
+            ariaLabel="Chế độ xem dịch vụ đặt nhiều hoặc ít"
+          />
+        ) : null
+      }
+      tableData={{
+        caption: showingSlowServices
+          ? '5 dịch vụ ít lượt đặt nhất'
+          : 'Top 5 dịch vụ theo doanh thu',
+        headers: ['Dịch vụ', 'Lượt đặt', 'Doanh thu', 'Tỷ trọng'],
+        rows: displayedServices.map((s) => [
+          s.name,
+          s.units,
+          formatCurrency(s.revenue),
+          `${s.sharePct}%`,
+        ]),
+      }}
+    >
+      <PerformerList
+        items={displayedServices}
+        unitLabel="lượt"
+        targetBaseRoute={ROUTES.ADMIN_SERVICES}
+        isAdmin={isAdmin}
+        isSlowMode={showingSlowServices}
+        barColorClass={showingSlowServices ? 'bg-amber-500' : 'bg-indigo-600'}
+      />
+    </ChartCard>
+  );
+}
+
 export function TopPerformersSection({
   topProducts,
   slowProducts,
@@ -124,152 +299,20 @@ export function TopPerformersSection({
   hasDetailData,
   isAdmin,
 }: TopPerformersSectionProps) {
-  const [productMode, setProductMode] = useState<'top' | 'slow'>('top');
-  const [serviceMode, setServiceMode] = useState<'top' | 'slow'>('top');
-
-  const showingSlowProducts = productMode === 'slow' && hasDetailData;
-  const showingSlowServices = serviceMode === 'slow' && hasDetailData;
-
-  const displayedProducts = showingSlowProducts ? slowProducts : topProducts;
-  const displayedServices = showingSlowServices ? slowServices : topServices;
-
-  const productControls = hasDetailData ? (
-    <div
-      role="group"
-      aria-label="Chế độ xem sản phẩm bán chạy hoặc bán chậm"
-      className="inline-flex rounded-lg border border-surface-border bg-surface-subtle p-0.5"
-    >
-      <button
-        type="button"
-        aria-pressed={productMode === 'top'}
-        onClick={() => setProductMode('top')}
-        className={cn(
-          'rounded-md px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 cursor-pointer',
-          productMode === 'top'
-            ? 'bg-white text-ink shadow-sm font-semibold'
-            : 'text-ink-muted hover:text-ink'
-        )}
-      >
-        Bán chạy
-      </button>
-      <button
-        type="button"
-        aria-pressed={productMode === 'slow'}
-        onClick={() => setProductMode('slow')}
-        className={cn(
-          'rounded-md px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 cursor-pointer',
-          productMode === 'slow'
-            ? 'bg-white text-ink shadow-sm font-semibold'
-            : 'text-ink-muted hover:text-ink'
-        )}
-      >
-        Bán chậm
-      </button>
-    </div>
-  ) : null;
-
-  const serviceControls = hasDetailData ? (
-    <div
-      role="group"
-      aria-label="Chế độ xem dịch vụ đặt nhiều hoặc ít"
-      className="inline-flex rounded-lg border border-surface-border bg-surface-subtle p-0.5"
-    >
-      <button
-        type="button"
-        aria-pressed={serviceMode === 'top'}
-        onClick={() => setServiceMode('top')}
-        className={cn(
-          'rounded-md px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 cursor-pointer',
-          serviceMode === 'top'
-            ? 'bg-white text-ink shadow-sm font-semibold'
-            : 'text-ink-muted hover:text-ink'
-        )}
-      >
-        Đặt nhiều
-      </button>
-      <button
-        type="button"
-        aria-pressed={serviceMode === 'slow'}
-        onClick={() => setServiceMode('slow')}
-        className={cn(
-          'rounded-md px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 cursor-pointer',
-          serviceMode === 'slow'
-            ? 'bg-white text-ink shadow-sm font-semibold'
-            : 'text-ink-muted hover:text-ink'
-        )}
-      >
-        Đặt ít
-      </button>
-    </div>
-  ) : null;
-
   return (
     <div className="grid gap-6 lg:grid-cols-2">
-      <ChartCard
-        title={showingSlowProducts ? '5 Sản phẩm bán chậm nhất' : 'Top 5 Sản phẩm bán chạy'}
-        icon={
-          showingSlowProducts ? (
-            <TrendingDown className="h-4 w-4 text-amber-600" />
-          ) : (
-            <Package className="h-4 w-4 text-emerald-700" />
-          )
-        }
-        controls={productControls}
-        tableData={{
-          caption: showingSlowProducts
-            ? 'Top 5 sản phẩm bán chậm và tồn kho hiện tại'
-            : 'Top 5 sản phẩm bán chạy theo doanh thu',
-          headers: ['Sản phẩm', 'Đã bán', 'Tồn kho', 'Doanh thu'],
-          rows: displayedProducts.map((p) => [
-            p.name,
-            p.units,
-            typeof p.stock === 'number' ? p.stock : '—',
-            formatCurrency(p.revenue),
-          ]),
-        }}
-      >
-        <PerformerList
-          items={displayedProducts}
-          unitLabel="sp"
-          targetBaseRoute={ROUTES.ADMIN_PRODUCTS}
-          isAdmin={isAdmin}
-          isSlowMode={showingSlowProducts}
-          barColorClass={showingSlowProducts ? 'bg-amber-500' : 'bg-emerald-600'}
-        />
-      </ChartCard>
-
-      <ChartCard
-        title={showingSlowServices ? '5 Dịch vụ ít lượt đặt nhất' : 'Top 5 Dịch vụ Spa & Khám'}
-        icon={
-          showingSlowServices ? (
-            <TrendingDown className="h-4 w-4 text-amber-600" />
-          ) : (
-            <Sparkles className="h-4 w-4 text-indigo-700" />
-          )
-        }
-        controls={serviceControls}
-        tableData={{
-          caption: showingSlowServices
-            ? '5 dịch vụ ít lượt đặt nhất'
-            : 'Top 5 dịch vụ theo doanh thu',
-          headers: ['Dịch vụ', 'Lượt đặt', 'Doanh thu', 'Tỷ trọng'],
-          rows: displayedServices.map((s) => [
-            s.name,
-            s.units,
-            formatCurrency(s.revenue),
-            `${s.sharePct}%`,
-          ]),
-        }}
-      >
-        <PerformerList
-          items={displayedServices}
-          unitLabel="lượt"
-          targetBaseRoute={ROUTES.ADMIN_SERVICES}
-          isAdmin={isAdmin}
-          isSlowMode={showingSlowServices}
-          barColorClass={showingSlowServices ? 'bg-amber-500' : 'bg-indigo-600'}
-        />
-      </ChartCard>
+      <TopProductsCard
+        topProducts={topProducts}
+        slowProducts={slowProducts}
+        hasDetailData={hasDetailData}
+        isAdmin={isAdmin}
+      />
+      <TopServicesCard
+        topServices={topServices}
+        slowServices={slowServices}
+        hasDetailData={hasDetailData}
+        isAdmin={isAdmin}
+      />
     </div>
   );
 }

@@ -1,4 +1,5 @@
-import { PieChart as PieChartIcon } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ArrowUpRight, PieChart as PieChartIcon } from 'lucide-react';
 import { Cell, Pie, PieChart } from 'recharts';
 import type { CategoryMixItem } from '@common/types';
 import { cn, formatCurrency } from '@common/utils';
@@ -9,6 +10,7 @@ import {
   EmptyState,
   type ChartConfig,
 } from '../../components/ui';
+import { buildCatalogDrilldownUrl } from '../../utils/drilldown';
 import { usePrefersReducedMotion } from '../../utils/useReducedMotion';
 import { ChartCard } from '../ChartCard';
 
@@ -42,6 +44,7 @@ interface CategoryMixChartProps {
   data: CategoryMixItem[];
   selectedCategory: string;
   hasDetailData: boolean;
+  isAdmin?: boolean;
   onSelectCategory: (categoryKey: string) => void;
 }
 
@@ -49,6 +52,7 @@ export function CategoryMixChart({
   data,
   selectedCategory,
   hasDetailData,
+  isAdmin = false,
   onSelectCategory,
 }: CategoryMixChartProps) {
   const reducedMotion = usePrefersReducedMotion();
@@ -69,7 +73,7 @@ export function CategoryMixChart({
     <ChartCard
       title="Cơ cấu Doanh thu theo Danh mục"
       icon={<PieChartIcon className="h-4 w-4 text-emerald-700" />}
-      infoTooltip="Tổng hợp tỷ trọng doanh thu giữa các nhóm sản phẩm bán lẻ và dịch vụ Spa/Thú y từ các đơn hợp lệ."
+      infoTooltip="So sánh tất cả danh mục theo kỳ, chi nhánh, kênh và loại đơn đang chọn. Bấm một danh mục để lọc báo cáo."
       tableData={tableData}
     >
       {!hasDetailData || data.length === 0 ? (
@@ -95,11 +99,24 @@ export function CategoryMixChart({
                       valueFormatter={(val) => formatCurrency(Number(val))}
                       renderFooter={(payload) => {
                         const item = payload[0]?.payload as CategoryMixItem | undefined;
-                        return item ? (
-                          <span className="tabular-nums">
-                            {item.units} lượt/sp · Tỷ trọng {item.sharePct}%
-                          </span>
-                        ) : null;
+                        if (!item) return null;
+                        const avgUnit = item.units > 0 ? Math.round(item.revenue / item.units) : 0;
+                        return (
+                          <div className="space-y-0.5 text-[11px] tabular-nums">
+                            <div className="flex items-center justify-between gap-3">
+                              <span>
+                                {item.kind === 'PRODUCT' ? 'Sản phẩm' : 'Dịch vụ'} · {item.units}{' '}
+                                {item.kind === 'PRODUCT' ? 'sp' : 'lượt'}
+                              </span>
+                              <span className="font-semibold text-primary">
+                                {item.sharePct}% tổng DT
+                              </span>
+                            </div>
+                            <p className="text-ink-muted">
+                              Đơn giá TB: {formatCurrency(avgUnit)}/{item.kind === 'PRODUCT' ? 'sp' : 'lượt'}
+                            </p>
+                          </div>
+                        );
                       }}
                     />
                   }
@@ -146,14 +163,15 @@ export function CategoryMixChart({
             {data.map((item) => {
               const active = selectedCategory === item.categoryKey;
               const color = CATEGORY_COLORS[item.categoryKey] ?? '#64748B';
+              const drillUrl = buildCatalogDrilldownUrl(item.categoryKey, item.kind);
               return (
-                <li key={item.categoryKey}>
+                <li key={item.categoryKey} className="group flex items-center gap-1">
                   <button
                     type="button"
                     aria-pressed={active}
                     onClick={() => onSelectCategory(active ? 'ALL' : item.categoryKey)}
                     className={cn(
-                      'flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 cursor-pointer',
+                      'flex flex-1 min-w-0 items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 cursor-pointer',
                       active
                         ? 'bg-primary/10 font-semibold text-ink'
                         : 'hover:bg-surface-subtle text-ink-body'
@@ -171,6 +189,19 @@ export function CategoryMixChart({
                       {item.sharePct}% · {formatCurrency(item.revenue)}
                     </span>
                   </button>
+                  {isAdmin && (
+                    <Link
+                      to={drillUrl}
+                      title={`Xem chi tiết ${item.kind === 'PRODUCT' ? 'sản phẩm' : 'dịch vụ'}: ${item.label}`}
+                      aria-label={`Mở danh sách ${item.label}`}
+                      className={cn(
+                        'inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-transparent text-ink-muted transition-colors hover:border-surface-border hover:bg-surface-subtle hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40',
+                        active ? 'text-primary' : 'opacity-65 group-hover:opacity-100'
+                      )}
+                    >
+                      <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </Link>
+                  )}
                 </li>
               );
             })}

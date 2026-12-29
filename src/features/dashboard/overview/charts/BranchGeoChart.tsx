@@ -20,11 +20,13 @@ import {
   type EChartsType,
 } from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
-import { MapPin } from 'lucide-react';
-import type { BranchDistributionItem } from '@common/types';
+import { Link } from 'react-router-dom';
+import { ArrowUpRight, MapPin } from 'lucide-react';
+import type { AnalyticsFilter, BranchDistributionItem } from '@common/types';
 import { cn, formatCurrency } from '@common/utils';
 import { vietnamProvincesGeoJson } from '../../data/vietnamProvinces';
 import { EmptyState } from '../../components/ui';
+import { buildOrdersDrilldownUrl, UNASSIGNED_BRANCH } from '../../utils/drilldown';
 import { usePrefersReducedMotion } from '../../utils/useReducedMotion';
 import { ChartCard } from '../ChartCard';
 
@@ -86,6 +88,8 @@ function escapeHtml(text: string): string {
 interface BranchGeoChartProps {
   data: BranchDistributionItem[];
   selectedBranchId: string;
+  filter?: AnalyticsFilter;
+  isAdmin?: boolean;
   onSelectBranch: (branchId: string) => void;
 }
 
@@ -95,7 +99,10 @@ interface EChartsBranchDatum {
   branchId: string;
   city: string;
   orders: number;
+  bookings: number;
   revenue: number;
+  productRevenue: number;
+  serviceRevenue: number;
   sharePct: number;
   avgUtilizationPct: number;
   isNorth: boolean;
@@ -113,6 +120,8 @@ interface EChartsBranchDatum {
 export function BranchGeoChart({
   data,
   selectedBranchId,
+  filter,
+  isAdmin = false,
   onSelectBranch,
 }: BranchGeoChartProps) {
   const reducedMotion = usePrefersReducedMotion();
@@ -125,23 +134,28 @@ export function BranchGeoChart({
   const onSelectRef = useRef(onSelectBranch);
   onSelectRef.current = onSelectBranch;
 
-  const maxRevenue = Math.max(...data.map((d) => d.revenue), 1);
+  const mappedBranches = useMemo(() => data.filter(
+    (branch): branch is BranchDistributionItem & { lat: number; lng: number } =>
+      branch.branchId !== UNASSIGNED_BRANCH && branch.lat !== null && branch.lng !== null
+  ), [data]);
+  const maxRevenue = Math.max(...mappedBranches.map((d) => d.revenue), 1);
+  const totalRevenue = data.reduce((total, branch) => total + branch.revenue, 0);
 
   const provinceStats = useMemo(() => {
     const map = new Map<string, { revenue: number; orders: number; sharePct: number }>();
-    data.forEach((b) => {
+    mappedBranches.forEach((b) => {
       const provName = resolveProvinceGeoName(b.city);
       const cur = map.get(provName) ?? { revenue: 0, orders: 0, sharePct: 0 };
       cur.revenue += b.revenue;
       cur.orders += b.orders;
-      cur.sharePct = Number((cur.sharePct + b.sharePct).toFixed(1));
+      cur.sharePct = totalRevenue > 0 ? Number((100 * cur.revenue / totalRevenue).toFixed(1)) : 0;
       map.set(provName, cur);
     });
     return map;
-  }, [data]);
+  }, [mappedBranches, totalRevenue]);
 
   const scatterPoints: EChartsBranchDatum[] = useMemo(() => {
-    return data.map((branch) => {
+    return mappedBranches.map((branch) => {
       const isNorth = branch.city.includes('Hà Nội') || branch.lat > 18;
       const active = selectedBranchId === branch.branchId;
       const dimmed = selectedBranchId !== 'ALL' && !active;
@@ -155,7 +169,10 @@ export function BranchGeoChart({
         branchId: branch.branchId,
         city: branch.city,
         orders: branch.orders,
+        bookings: branch.bookings,
         revenue: branch.revenue,
+        productRevenue: branch.productRevenue ?? 0,
+        serviceRevenue: branch.serviceRevenue ?? 0,
         sharePct: branch.sharePct,
         avgUtilizationPct: branch.avgUtilizationPct,
         isNorth,
@@ -170,10 +187,10 @@ export function BranchGeoChart({
         },
       };
     });
-  }, [data, maxRevenue, selectedBranchId]);
+  }, [mappedBranches, maxRevenue, selectedBranchId]);
 
   useEffect(() => {
-    if (viewFocus === 'gmaps' || data.length === 0) return;
+    if (viewFocus === 'gmaps' || mappedBranches.length === 0) return;
     const el = chartContainerRef.current;
     if (!el) return;
 
@@ -289,11 +306,15 @@ export function BranchGeoChart({
           if (!params) return '';
           const datum = params.data as Partial<EChartsBranchDatum> | undefined;
           if (datum?.branchId) {
+            const spPart = datum.productRevenue
+              ? `<div style="color:#A7F3D0;">SP Online: ${escapeHtml(formatCurrency(datum.productRevenue))} · Dịch vụ: ${escapeHtml(formatCurrency(datum.serviceRevenue ?? 0))}</div>`
+              : '';
             return [
               `<div style="font-weight:600;margin-bottom:4px;">${escapeHtml(datum.name ?? '')}</div>`,
               `<div style="color:#D4D4D8;">Khu vực: ${escapeHtml(datum.city ?? '')}</div>`,
-              `<div>Doanh thu: <strong>${escapeHtml(formatCurrency(datum.revenue ?? 0))}</strong></div>`,
-              `<div style="color:#93C5FD;">${datum.orders ?? 0} đơn · Tỷ trọng ${datum.sharePct ?? 0}% · Công suất ${datum.avgUtilizationPct ?? 0}%</div>`,
+              `<div>Doanh thu: <strong>${escapeHtml(formatCurrency(datum.revenue ?? 0))}</strong> (${datum.sharePct ?? 0}%)</div>`,
+              spPart,
+              `<div style="color:#93C5FD;">${datum.orders ?? 0} đơn · ${datum.bookings ?? 0} lịch hẹn · Công suất ${datum.avgUtilizationPct ?? 0}%</div>`,
             ].join('');
           }
           const provStats = params.name ? provinceStats.get(params.name) : undefined;
@@ -301,7 +322,7 @@ export function BranchGeoChart({
             return [
               `<div style="font-weight:600;margin-bottom:4px;">${escapeHtml(params.name)}</div>`,
               `<div>Tổng khu vực: <strong>${escapeHtml(formatCurrency(provStats.revenue))}</strong></div>`,
-              `<div style="color:#93C5FD;">${provStats.orders} đơn (${provStats.sharePct}% toàn hệ thống)</div>`,
+              `<div style="color:#93C5FD;">${provStats.orders} đơn đã thu · ${provStats.sharePct}% doanh thu</div>`,
             ].join('');
           }
           return escapeHtml(params.name || '');
@@ -339,7 +360,7 @@ export function BranchGeoChart({
     return () => {
       observer.disconnect();
     };
-  }, [data.length, provinceStats, reducedMotion, scatterPoints, viewFocus]);
+  }, [mappedBranches.length, provinceStats, reducedMotion, scatterPoints, viewFocus]);
 
   useEffect(() => {
     if (viewFocus === 'gmaps' && chartInstanceRef.current) {
@@ -359,18 +380,17 @@ export function BranchGeoChart({
     selectedBranchId !== 'ALL'
       ? data.find((b) => b.branchId === selectedBranchId)
       : undefined;
-  const exportBranches = activeBranch ? [activeBranch] : data;
 
   const tableData = {
     caption: 'Phân bố đơn hàng và doanh thu theo chi nhánh và khu vực địa lý',
-    headers: ['Chi nhánh', 'Khu vực', 'Tọa độ', 'Số đơn', 'Doanh thu', 'Công suất', 'Tỷ trọng'],
-    rows: exportBranches.map((b) => [
+    headers: ['Chi nhánh', 'Khu vực', 'Tọa độ', 'Đơn đã thu', 'Doanh thu', 'Công suất', 'Tỷ trọng doanh thu'],
+    rows: data.map((b) => [
       b.shortName,
-      b.city,
-      `${b.lat.toFixed(3)}, ${b.lng.toFixed(3)}`,
+      b.city || '—',
+      b.lat !== null && b.lng !== null ? `${b.lat.toFixed(3)}, ${b.lng.toFixed(3)}` : '—',
       b.orders.toLocaleString('vi-VN'),
       formatCurrency(b.revenue),
-      `${b.avgUtilizationPct}%`,
+      b.branchId === UNASSIGNED_BRANCH ? '—' : `${b.avgUtilizationPct}%`,
       `${b.sharePct}%`,
     ]),
   };
@@ -421,16 +441,13 @@ export function BranchGeoChart({
     </div>
   );
 
-  const mapCenter =
-    selectedBranchId !== 'ALL'
-      ? data.find((b) => b.branchId === selectedBranchId) ?? data[0]
-      : data[0];
+  const mapCenter = mappedBranches.find((b) => b.branchId === selectedBranchId) ?? mappedBranches[0];
 
   return (
     <ChartCard
       title="Bản đồ Phân bố"
       icon={<MapPin className="h-4 w-4 text-rose-600" />}
-      infoTooltip="Dùng Apache ECharts trên bản đồ 63 tỉnh Việt Nam. Vùng có chi nhánh được tô đậm; lăn chuột để phóng to hoặc bấm TP.HCM / Hà Nội để xem chi tiết."
+      infoTooltip="So sánh doanh thu giữa các chi nhánh theo kỳ, danh mục, kênh và loại đơn đang chọn. Tỷ trọng tính trên cả doanh thu chưa gắn chi nhánh. Bấm một nhóm để lọc báo cáo."
       controls={controls}
       tableData={tableData}
     >
@@ -452,7 +469,7 @@ export function BranchGeoChart({
                   disableDefaultUI={false}
                   className="h-full w-full"
                 >
-                  {data.map((branch) => (
+                  {mappedBranches.map((branch) => (
                     <Marker
                       key={branch.branchId}
                       position={{ lat: branch.lat, lng: branch.lng }}
@@ -480,7 +497,7 @@ export function BranchGeoChart({
             {data.map((branch) => {
               const active = selectedBranchId === branch.branchId;
               const dimmed = selectedBranchId !== 'ALL' && !active;
-              const isNorth = branch.city.includes('Hà Nội') || branch.lat > 18;
+              const isNorth = branch.city.includes('Hà Nội') || (branch.lat ?? 0) > 18;
               return (
                 <button
                   key={branch.branchId}
@@ -500,7 +517,7 @@ export function BranchGeoChart({
                     <span
                       className={cn(
                         'h-2.5 w-2.5 shrink-0 rounded-full',
-                        active ? 'bg-primary' : isNorth ? 'bg-emerald-600' : 'bg-indigo-600'
+                        active ? 'bg-primary' : isNorth ? 'bg-emerald-600' : branch.branchId === UNASSIGNED_BRANCH ? 'bg-slate-500' : 'bg-indigo-600'
                       )}
                       aria-hidden="true"
                     />
@@ -513,6 +530,21 @@ export function BranchGeoChart({
               );
             })}
           </div>
+
+          {isAdmin && filter && activeBranch && (
+            <div className="flex items-center justify-between border-t border-surface-border pt-2 text-xs">
+              <span className="text-ink-muted">
+                Đang lọc <strong className="text-ink">{activeBranch.shortName}</strong>
+              </span>
+              <Link
+                to={buildOrdersDrilldownUrl(filter, { revenueOnly: true, branchId: activeBranch.branchId })}
+                className="inline-flex items-center gap-1 font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded"
+              >
+                <span>Xem {activeBranch.orders} đơn đã thu</span>
+                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            </div>
+          )}
         </div>
       )}
     </ChartCard>

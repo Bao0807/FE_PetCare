@@ -53,7 +53,7 @@ export function TimeSlotHeatmap({
     <ChartCard
       title="Công suất Khung giờ & Chi nhánh"
       icon={<CalendarClock className="h-4 w-4 text-amber-700" />}
-      infoTooltip="Tỷ lệ lấp đầy ghế chăm sóc Spa/Thú y tại từng khung giờ. Giúp điều phối nhân sự ở khung giờ cao điểm (từ 80% trở lên)."
+      infoTooltip="So sánh công suất các chi nhánh theo kỳ, danh mục, kênh và loại đơn đang chọn."
       tableData={tableData}
     >
       {branches.length === 0 || slots.length === 0 ? (
@@ -143,7 +143,10 @@ export function TimeSlotHeatmap({
                               Công suất: {pct}% ({bookings}/{capacity} chỗ)
                             </p>
                             <p className="tabular-nums text-blue-300">
-                              Doanh thu slot: {formatCurrency(revenue)}
+                              Doanh thu: {formatCurrency(revenue)}
+                              {bookings > 0
+                                ? ` (TB ${formatCurrency(Math.round(revenue / bookings))}/lịch)`
+                                : ''}
                             </p>
                           </TooltipContent>
                         </Tooltip>

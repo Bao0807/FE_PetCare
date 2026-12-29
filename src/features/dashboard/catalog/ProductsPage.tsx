@@ -101,11 +101,14 @@ export default function ProductsPage() {
   const queryClient = useQueryClient();
 
   const initialQuick = (searchParams.get('filter') as QuickProductFilter) || 'all';
+  const initialCat = searchParams.get('category') as ProductCategory | null;
   const [quickFilter, setQuickFilter] = useState<QuickProductFilter>(
     ['all', 'low_stock', 'out_of_stock', 'flash_sale'].includes(initialQuick) ? initialQuick : 'all'
   );
   const [search, setSearch] = useState(() => searchParams.get('q') ?? '');
-  const [categoryFilter, setCategoryFilter] = useState<ProductCategory | 'ALL'>('ALL');
+  const [categoryFilter, setCategoryFilter] = useState<ProductCategory | 'ALL'>(
+    initialCat && initialCat in PRODUCT_CATEGORY_LABELS ? initialCat : 'ALL'
+  );
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [deletingProduct, setDeletingProduct] = useState<Product | null>(null);
@@ -117,6 +120,10 @@ export default function ProductsPage() {
     const f = searchParams.get('filter') as QuickProductFilter | null;
     if (f && ['all', 'low_stock', 'out_of_stock', 'flash_sale'].includes(f)) {
       setQuickFilter(f);
+    }
+    const cat = searchParams.get('category') as ProductCategory | null;
+    if (cat && cat in PRODUCT_CATEGORY_LABELS) {
+      setCategoryFilter(cat);
     }
   }, [searchParams]);
 
@@ -484,7 +491,14 @@ export default function ProductsPage() {
           <div className="w-full sm:w-56">
             <Select
               value={categoryFilter}
-              onValueChange={(v) => setCategoryFilter(v as ProductCategory | 'ALL')}
+              onValueChange={(v) => {
+                const nextCat = v as ProductCategory | 'ALL';
+                setCategoryFilter(nextCat);
+                const next = new URLSearchParams(searchParams);
+                if (nextCat === 'ALL') next.delete('category');
+                else next.set('category', nextCat);
+                setSearchParams(next, { replace: true });
+              }}
             >
               <SelectTrigger aria-label="Lọc danh mục sản phẩm">
                 <SelectValue placeholder="Tất cả danh mục" />

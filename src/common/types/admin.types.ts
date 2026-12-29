@@ -22,7 +22,7 @@ export interface AdminOrderRecord extends OrderRecord {
   customerId?: string;
   branchId?: string;
   branchName?: string;
-  isHistoricalSeed?: boolean;
+  revenueRecognized?: boolean;
   trackingSessionId?: string;
 }
 
@@ -70,14 +70,50 @@ export interface VoucherUpsertPayload {
   expiresAt?: string;
 }
 
-export type AnalyticsRange = '30d' | '90d' | '180d' | 'all';
+export type PeriodType = 'DAY' | 'WEEK' | 'MONTH' | 'YEAR' | 'CUSTOM';
 
-export interface AnalyticsFilter {
-  range: AnalyticsRange;
+export type Granularity =
+  | 'HOUR'
+  | 'THREE_HOURS'
+  | 'DAY'
+  | 'WEEK'
+  | 'MONTH'
+  | 'QUARTER'
+  | 'YEAR';
+
+export interface TimeFilter {
+  periodType: PeriodType;
+  anchorDate: string; // YYYY-MM-DD (Asia/Ho_Chi_Minh)
+  startDate: string; // YYYY-MM-DD
+  endDate: string; // YYYY-MM-DD
+  granularity: Granularity;
+}
+
+export type AnalyticsOrderSegment = 'ALL' | 'CROSS_SELL' | 'BOOKING_ONLY' | 'PRODUCT_ONLY';
+
+export interface AnalyticsFilter extends TimeFilter {
   branchId: string; // 'ALL' or branch id
   utmSource: string; // 'ALL' or utm_source
   category?: string; // 'ALL' or ProductCategory / ServiceCategory
-  selectedMonth?: string; // 'YYYY-MM' from cross-filtering
+  segment?: AnalyticsOrderSegment; // 'ALL' or cross-filter from CrossSellChart
+}
+
+export interface RevenuePoint {
+  periodKey: string;
+  label: string;
+  fullLabel: string;
+  periodStart: string;
+  periodEnd: string;
+  revenue: number | null;
+  orders: number | null;
+  productRevenue: number | null;
+  serviceRevenue: number | null;
+  // Older API versions omit the payment breakdown.
+  vnpayRevenue?: number | null;
+  storeRevenue?: number | null;
+  avgOrderValue: number | null;
+  crossSellOrders: number | null;
+  growthPct: number | null;
 }
 
 export interface MonthlyRevenuePoint {
@@ -120,6 +156,7 @@ export interface UtmAttributionItem {
   utmSource: string;
   label: string;
   visits: number;
+  convertedSessions: number;
   orders: number;
   revenue: number;
   conversionRate: number;
@@ -168,11 +205,13 @@ export interface BranchDistributionItem {
   shortName: string;
   city: string;
   district: string;
-  lat: number;
-  lng: number;
+  lat: number | null;
+  lng: number | null;
   orders: number;
   bookings: number;
   revenue: number;
+  productRevenue?: number;
+  serviceRevenue?: number;
   avgUtilizationPct: number;
   sharePct: number;
 }
@@ -200,7 +239,9 @@ export interface AdminAnalyticsOverview {
   funnel?: ConversionFunnel;
   kpis: {
     totalRevenue: number;
-    revenueGrowthPct: number;
+    processingOrderValue: number | null;
+    previousRevenue: number;
+    revenueGrowthPct: number | null;
     revenueGrowthLabel: string;
     totalOrders: number;
     completedOrders: number;
@@ -211,8 +252,21 @@ export interface AdminAnalyticsOverview {
   };
   actionItems: AdminActionItems;
   topProducts: TopPerformerItem[];
+  slowProducts?: TopPerformerItem[];
   topServices: TopPerformerItem[];
+  slowServices?: TopPerformerItem[];
   monthlyTrend: MonthlyRevenuePoint[];
+  revenueSeries: RevenuePoint[];
+  resolvedPeriodType?: PeriodType;
+  resolvedAnchorDate?: string;
+  resolvedStartDate?: string;
+  resolvedEndDate?: string;
+  resolvedGranularity?: Granularity;
+  legacyBackendDetected?: boolean;
+  categoryMix?: CategoryMixItem[];
+  branchDistribution?: BranchDistributionItem[];
+  fulfillmentSla?: FulfillmentMonthPoint[];
+  customerRetention?: CustomerRetentionPoint[];
   heatmapSlots: string[];
   heatmapBranches: Array<{ branchId: string; branchShortName: string }>;
   heatmapCells: TimeSlotHeatmapCell[];
@@ -222,6 +276,11 @@ export interface AdminAnalyticsOverview {
   safety: {
     paymentFailRatePct: number;
     abnormalCancelRatePct: number;
+    previousCancelRatePct: number | null;
+    cancellationSpike: boolean;
+    totalOrders: number;
+    failedOrders: number;
+    cancelledOrders: number;
     blockedClicks: number;
     authAnomalies: number;
     monthlyTrend: SafetyMonthlyPoint[];
@@ -234,6 +293,11 @@ export interface AdminOrderFilter {
   status?: OrderStatus | 'ALL';
   paymentMethod?: 'ALL' | 'VNPAY' | 'PAY_AT_STORE';
   branchId?: string;
+  utmSource?: string;
+  category?: string;
+  from?: string;
+  to?: string;
+  segment?: AnalyticsOrderSegment;
 }
 
 export interface UpdateBookingStatusPayload {
@@ -253,16 +317,6 @@ export interface SecurityAuditLogItem {
   createdAt: string;
 }
 
-export interface WeekdayRevenuePoint {
-  dayIndex: number;
-  dayLabel: string;
-  productRevenue: number;
-  serviceRevenue: number;
-  vnpayRevenue: number;
-  storeRevenue: number;
-  orders: number;
-}
-
 export interface FulfillmentMonthPoint {
   monthKey: string;
   label: string;
@@ -280,25 +334,6 @@ export interface CustomerRetentionPoint {
   returningCustomers: number;
   uniqueCustomers: number;
   repeatRatePct: number;
-}
-
-export interface RevenuePeriodComparePoint {
-  stepLabel: string;
-  currentWindowLabel: string;
-  previousWindowLabel: string;
-  currentRevenue: number;
-  previousRevenue: number;
-  currentOrders: number;
-  previousOrders: number;
-}
-
-export interface RevenueComparisonSummary {
-  points: RevenuePeriodComparePoint[];
-  periodTabLabel: string;
-  currentSeriesLabel: string;
-  previousSeriesLabel: string;
-  baselineAvgMonthlyRevenue?: number;
-  baselineMonthsCount?: number;
 }
 
 export interface MonthlyChannelPoint {
