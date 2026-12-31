@@ -55,6 +55,8 @@ export const BOOKING_STATUS_TONES: Record<BookingStatus, StatusTone> = {
   CONFIRMED: 'indigo',
   CHECKED_IN: 'violet',
   IN_SERVICE: 'sky',
+  READY_FOR_PICKUP: 'amber',
+  NO_SHOW: 'rose',
   COMPLETED: 'emerald',
   CANCELLED: 'slate',
 };

@@ -28,6 +28,7 @@ export function Providers({ children }: { children: ReactNode }) {
       queryClient.removeQueries({ queryKey: ['my-orders'] });
       queryClient.removeQueries({ queryKey: ['my-pets'] });
       queryClient.removeQueries({ queryKey: ['my-notifications'] });
+      queryClient.removeQueries({ queryKey: ['support-chat'] });
       queryClient.removeQueries({ queryKey: ['affiliate-summary'] });
       queryClient.removeQueries({ queryKey: ['admin-orders'] });
       queryClient.removeQueries({ queryKey: ['admin-analytics'] });

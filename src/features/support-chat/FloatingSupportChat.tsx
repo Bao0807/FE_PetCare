@@ -1,0 +1,72 @@
+import { ChatDot } from '@features/support-chat/ChatNotifications';
+import { lazy, Suspense, useState } from 'react';
+import * as Dialog from '@radix-ui/react-dialog';
+import { MessageCircle, X } from 'lucide-react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { ROUTES } from '@common/constants';
+import { cn } from '@common/utils';
+import { useAuthStore } from '@stores/auth.store';
+import { CUSTOMER_CHAT } from './supportChatApi';
+
+const Transcript = lazy(() => import('./ChatTranscript').then(module => ({ default: module.ChatTranscript })));
+
+export default function FloatingSupportChat() {
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const user = useAuthStore(state => state.user);
+  const token = useAuthStore(state => state.accessToken);
+  const [open, setOpen] = useState(false);
+  const customer = user?.role === 'CUSTOMER' && Boolean(token);
+  const checkout = pathname === ROUTES.CHECKOUT;
+  const nearCheckout = [ROUTES.BOOKING, ROUTES.CART, ROUTES.CHECKOUT].some(path => path === pathname);
+
+  if (pathname === ROUTES.ACCOUNT_MESSAGES || pathname === ROUTES.LOGIN || pathname === ROUTES.REGISTER
+    || pathname.startsWith('/staff/') || (user && !customer)) return null;
+
+  function changeOpen(next: boolean) {
+    if (next && !customer) {
+      navigate(ROUTES.LOGIN + '?redirect=' + encodeURIComponent(ROUTES.ACCOUNT_MESSAGES));
+      return;
+    }
+    setOpen(next);
+  }
+
+  return (
+    <Dialog.Root open={open && customer} onOpenChange={changeOpen}>
+      <Dialog.Trigger asChild>
+        <button
+          type="button"
+          className={cn('fixed right-4 z-40 inline-flex min-h-12 items-center gap-2 rounded-full border border-white/50 bg-primary px-4 py-3 text-sm font-semibold text-white shadow-lg outline-none transition-colors hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 sm:bottom-6 sm:right-6',
+            checkout ? 'max-lg:bottom-[max(0.75rem,env(safe-area-inset-bottom))] max-lg:left-4 max-lg:right-auto max-lg:size-11 max-lg:min-h-11 max-lg:justify-center max-lg:p-0' :
+            nearCheckout ? 'bottom-[max(9.75rem,calc(env(safe-area-inset-bottom)+9rem))]' : 'bottom-[max(1rem,env(safe-area-inset-bottom))]')}
+        >
+          <MessageCircle className="size-5" aria-hidden="true" />
+          <span className={checkout ? 'max-lg:sr-only' : undefined}>Chat hỗ trợ</span>
+          <span className={cn('inline-flex empty:hidden', checkout && 'max-lg:absolute max-lg:right-0 max-lg:top-0')}><ChatDot /></span>
+        </button>
+      </Dialog.Trigger>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/25" />
+        <Dialog.Content className="fixed inset-x-0 bottom-0 z-[51] flex h-[min(40rem,88dvh)] flex-col overflow-hidden rounded-t-3xl border border-surface-border bg-white pb-[env(safe-area-inset-bottom)] shadow-2xl outline-none sm:inset-x-auto sm:bottom-6 sm:right-6 sm:w-[25rem] sm:rounded-2xl sm:pb-0">
+          <header className="flex items-center justify-between gap-3 border-b border-surface-border px-4 py-3">
+            <div className="flex items-center gap-2.5">
+              <span className="grid size-9 place-items-center rounded-full bg-primary/10 text-primary">
+                <MessageCircle className="size-5" aria-hidden="true" />
+              </span>
+              <Dialog.Title className="font-serif text-lg font-semibold text-ink">Chat hỗ trợ PetCare</Dialog.Title>
+            </div>
+            <Dialog.Description className="sr-only">Gửi tin nhắn cho đội hỗ trợ PetCare.</Dialog.Description>
+            <Dialog.Close className="grid size-10 place-items-center rounded-full text-ink-muted hover:bg-surface-subtle focus-visible:outline-primary" aria-label="Đóng khung chat">
+              <X className="size-5" aria-hidden="true" />
+            </Dialog.Close>
+          </header>
+          {customer && user ? (
+            <Suspense fallback={<p role="status" className="p-4 text-sm text-ink-muted">Đang mở chat…</p>}>
+              <Transcript key={user.id} path={CUSTOMER_CHAT} accountId={user.id} role={user.role} />
+            </Suspense>
+          ) : null}
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}

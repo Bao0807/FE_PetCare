@@ -37,6 +37,7 @@ const navLinks = [
 export function Header() {
   const navigate = useNavigate();
   const location = useLocation();
+  const searchServices = location.pathname === ROUTES.SERVICES || location.pathname.startsWith(ROUTES.SERVICES + '/');
   const queryClient = useQueryClient();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -69,6 +70,10 @@ export function Header() {
   }, [location.pathname]);
 
   useEffect(() => {
+    setSearchQuery('');
+  }, [searchServices]);
+
+  useEffect(() => {
     if (!accountMenuOpen) return;
     const handleMouseDown = (event: MouseEvent) => {
       if (accountMenuRef.current && !accountMenuRef.current.contains(event.target as Node)) {
@@ -99,7 +104,8 @@ export function Header() {
   const handleSearchSubmit = (e: FormEvent) => {
     e.preventDefault();
     const q = searchQuery.trim();
-    navigate(q ? `${ROUTES.PRODUCTS}?q=${encodeURIComponent(q)}` : ROUTES.PRODUCTS);
+    const target = searchServices ? ROUTES.SERVICES : ROUTES.PRODUCTS;
+    navigate(q ? `${target}?q=${encodeURIComponent(q)}` : target);
     setSearchOpen(false);
     setMobileOpen(false);
   };
@@ -140,7 +146,7 @@ export function Header() {
             <button
               type="button"
               onClick={() => setSearchOpen((v) => !v)}
-              aria-label="Tìm kiếm sản phẩm"
+              aria-label={searchServices ? 'Tìm kiếm dịch vụ' : 'Tìm kiếm sản phẩm'}
               aria-expanded={searchOpen}
               className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-surface-strong bg-white text-ink hover:border-ink transition-colors duration-200 cursor-pointer"
             >
@@ -352,8 +358,8 @@ export function Header() {
                 name="q"
                 type="search"
                 autoFocus
-                aria-label="Tìm kiếm thức ăn, sữa tắm, phụ kiện thú cưng"
-                placeholder="Tìm hạt Royal Canin, sữa tắm SOS, cát mèo Cature..."
+                aria-label={searchServices ? 'Tìm dịch vụ chăm sóc thú cưng' : 'Tìm kiếm thức ăn, sữa tắm, phụ kiện thú cưng'}
+                placeholder={searchServices ? 'Tìm spa, cắt tỉa…' : 'Tìm hạt Royal Canin, sữa tắm SOS, cát mèo Cature...'}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="h-10 w-full rounded-full border border-surface-strong bg-surface-subtle pl-10 pr-4 text-base sm:text-sm text-ink placeholder:text-zinc-400 focus:border-ink focus:bg-white focus:outline-none"

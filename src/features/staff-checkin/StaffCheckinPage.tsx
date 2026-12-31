@@ -1,5 +1,7 @@
+import { ChatDot } from '@features/support-chat/ChatNotifications';
 import { useCallback, useState, type FormEvent } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
 import {
   Camera,
   CheckCircle2,
@@ -8,6 +10,7 @@ import {
   Keyboard,
   Loader2,
   MapPin,
+  MessageCircle,
   PawPrint,
   QrCode,
   RotateCcw,
@@ -16,6 +19,8 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Badge, Button, Card, Container, Input, SeoHead } from '@common/components';
+import { buttonVariants } from '@common/components/ui/Button';
+import { ROUTES } from '@common/constants';
 import { cn, formatDateVi } from '@common/utils';
 import { orderService, type CheckInResult } from '@services/order.service';
 import { QrCameraScanner } from './components/QrCameraScanner';
@@ -168,6 +173,12 @@ export default function StaffCheckinPage() {
                   </p>
                 </div>
               </div>
+              <Link to={ROUTES.STAFF_ORDERS} className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
+                Đơn tại quầy
+              </Link>
+              <Link to={ROUTES.STAFF_MESSAGES} className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
+                <MessageCircle className="size-4" aria-hidden="true" /> Hộp thư hỗ trợ <ChatDot />
+              </Link>
             </div>
 
             {/* 3 chế độ check-in */}
@@ -287,7 +298,9 @@ export default function StaffCheckinPage() {
                       <div className="flex items-center gap-1.5">
                         <QrCode className="w-3.5 h-3.5 text-ink-muted shrink-0" />
                         <span className="text-ink-muted">Mã đơn:</span>
-                        <strong className="font-mono">#{result.orderCode}</strong>
+                        <Link className="font-mono font-bold text-primary underline" to={ROUTES.STAFF_ORDERS + '?open=' + encodeURIComponent(result.orderCode)}>
+                          #{result.orderCode}
+                        </Link>
                       </div>
                     )}
                     {result.petName && (

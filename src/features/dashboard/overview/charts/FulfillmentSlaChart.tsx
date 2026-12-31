@@ -201,7 +201,7 @@ export function FulfillmentSlaChart({
                   to={buildOrdersDrilldownUrl(filter, { status: 'PROCESSING' })}
                   className="inline-flex items-center gap-1 rounded-md border border-surface-border bg-white px-2 py-0.5 font-medium text-amber-700 hover:border-amber-300 hover:bg-amber-50"
                 >
-                  Đang chuẩn bị <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+                  Đang xử lý <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
                 </Link>
                 <Link
                   to={buildOrdersDrilldownUrl(filter, { status: 'CANCELLED' })}

@@ -1,12 +1,15 @@
+import { ChatDot, ChatNotifications } from '@features/support-chat/ChatNotifications';
 import { useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   BarChart3,
   ExternalLink,
+  Tags,
   LogOut,
   Megaphone,
   Menu,
+  MessageCircle,
   Package,
   QrCode,
   ShieldAlert,
@@ -59,6 +62,12 @@ const NAV_GROUPS: NavGroup[] = [
     adminOnly: true,
     items: [
       {
+        label: 'Tin nhắn khách hàng',
+        to: ROUTES.ADMIN_MESSAGES,
+        icon: MessageCircle,
+        adminOnly: true,
+      },
+      {
         label: 'Đơn hàng & Lịch',
         to: ROUTES.ADMIN_ORDERS,
         icon: ShoppingBag,
@@ -89,6 +98,12 @@ const NAV_GROUPS: NavGroup[] = [
     adminOnly: true,
     items: [
       {
+        label: 'Khuyến mãi',
+        to: ROUTES.ADMIN_PROMOTIONS,
+        icon: Tags,
+        adminOnly: true,
+      },
+      {
         label: 'Mã giảm giá',
         to: ROUTES.ADMIN_VOUCHERS,
         icon: TicketPercent,
@@ -112,10 +127,12 @@ const NAV_GROUPS: NavGroup[] = [
 
 const PAGE_TITLES: Record<string, string> = {
   [ROUTES.ADMIN_DASHBOARD]: 'Tổng quan điều hành & BI',
+  [ROUTES.ADMIN_MESSAGES]: 'Tin nhắn khách hàng',
   [ROUTES.ADMIN_ORDERS]: 'Quản lý Đơn hàng & Lịch hẹn',
   [ROUTES.ADMIN_PRODUCTS]: 'Quản lý Sản phẩm & Tồn kho',
   [ROUTES.ADMIN_SERVICES]: 'Quản lý Dịch vụ Spa & Thú y',
   [ROUTES.ADMIN_USERS]: 'Quản lý Nhân sự & Tài khoản',
+  [ROUTES.ADMIN_PROMOTIONS]: 'Quản lý khuyến mãi',
   [ROUTES.ADMIN_VOUCHERS]: 'Quản lý Mã giảm giá',
   [ROUTES.ADMIN_MARKETING]: 'Chiến dịch UTM & Tracking',
   [ROUTES.ADMIN_AUDIT_LOGS]: 'Nhật ký Kiểm soát Bảo mật',
@@ -183,6 +200,7 @@ function SidebarContent({
                       >
                         <Icon className="h-4 w-4 shrink-0" aria-hidden={true} />
                         <span className="truncate">{item.label}</span>
+                        {item.to === ROUTES.ADMIN_MESSAGES && <ChatDot />}
                       </NavLink>
                     </li>
                   );
@@ -250,6 +268,7 @@ export function DashboardLayout() {
           Chuyển đến nội dung chính
         </a>
 
+        <ChatNotifications />
         {/* Desktop Sidebar */}
         <aside className="hidden lg:block lg:w-60 lg:shrink-0 lg:border-r lg:border-surface-border lg:bg-white">
           <div className="sticky top-0 h-screen">

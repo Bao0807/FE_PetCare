@@ -1,7 +1,11 @@
+import { ChatNotifications } from '@features/support-chat/ChatNotifications';
+import { lazy, Suspense } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { EditorialCursor, Footer, Header } from '@common/components';
 import { ROUTES } from '@common/constants';
 import { useSmoothScroll, useUtmCapture } from '@common/hooks';
+
+const FloatingSupportChat = lazy(() => import('@features/support-chat/FloatingSupportChat'));
 
 export function AppLayout() {
   useUtmCapture();
@@ -16,12 +20,16 @@ export function AppLayout() {
       >
         Chuyển tới nội dung chính
       </a>
+      <ChatNotifications />
       <EditorialCursor />
       <Header />
       <main id="main-content" className="flex-1">
         <Outlet />
       </main>
       <Footer flushTop={pathname === ROUTES.HOME} />
+      <Suspense fallback={null}>
+        <FloatingSupportChat key={pathname} />
+      </Suspense>
     </div>
   );
 }

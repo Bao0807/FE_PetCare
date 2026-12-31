@@ -6,12 +6,7 @@ import {
   type GeoComponentOption,
   type TooltipComponentOption,
 } from 'echarts/components';
-import {
-  EffectScatterChart,
-  ScatterChart,
-  type EffectScatterSeriesOption,
-  type ScatterSeriesOption,
-} from 'echarts/charts';
+import { ScatterChart, type ScatterSeriesOption } from 'echarts/charts';
 import {
   init as initECharts,
   registerMap,
@@ -33,13 +28,12 @@ import { ChartCard } from '../ChartCard';
 useECharts([
   GeoComponent,
   TooltipComponent,
-  EffectScatterChart,
   ScatterChart,
   CanvasRenderer,
 ]);
 
 type GeoMapOption = ComposeOption<
-  GeoComponentOption | TooltipComponentOption | EffectScatterSeriesOption | ScatterSeriesOption
+  GeoComponentOption | TooltipComponentOption | ScatterSeriesOption
 >;
 
 let isVietnamRegistered = false;
@@ -239,57 +233,30 @@ export function BranchGeoChart({
       }
     );
 
-    const seriesConfig: EffectScatterSeriesOption | ScatterSeriesOption = reducedMotion
-      ? {
-          name: 'Chi nhánh PetCare',
-          type: 'scatter',
-          coordinateSystem: 'geo',
-          data: scatterPoints,
-          label: {
-            show: viewFocus !== 'vietnam',
-            position: 'right',
-            distance: 6,
-            formatter: '{b}',
-            color: '#111111',
-            fontSize: 11,
-            fontWeight: 600,
-            backgroundColor: 'rgba(255,255,255,0.88)',
-            borderColor: '#E5E7EB',
-            borderWidth: 1,
-            borderRadius: 4,
-            padding: [2, 5],
-          },
-          zlevel: 3,
-        }
-      : {
-          name: 'Chi nhánh PetCare',
-          type: 'effectScatter',
-          coordinateSystem: 'geo',
-          data: scatterPoints,
-          showEffectOn: 'render',
-          rippleEffect: {
-            brushType: 'stroke',
-            scale: 2.1,
-            period: 4.5,
-          },
-          label: {
-            show: viewFocus !== 'vietnam',
-            position: 'right',
-            distance: 6,
-            formatter: '{b}',
-            color: '#111111',
-            fontSize: 11,
-            fontWeight: 600,
-            backgroundColor: 'rgba(255,255,255,0.88)',
-            borderColor: '#E5E7EB',
-            borderWidth: 1,
-            borderRadius: 4,
-            padding: [2, 5],
-          },
-          zlevel: 3,
-        };
+    const seriesConfig: ScatterSeriesOption = {
+      name: 'Chi nhánh PetCare',
+      type: 'scatter',
+      coordinateSystem: 'geo',
+      data: scatterPoints,
+      label: {
+        show: viewFocus !== 'vietnam',
+        position: 'right',
+        distance: 6,
+        formatter: '{b}',
+        color: '#111111',
+        fontSize: 11,
+        fontWeight: 600,
+        backgroundColor: 'rgba(255,255,255,0.88)',
+        borderColor: '#E5E7EB',
+        borderWidth: 1,
+        borderRadius: 4,
+        padding: [2, 5],
+      },
+      zlevel: 3,
+    };
 
     const option: GeoMapOption = {
+      animation: !reducedMotion,
       tooltip: {
         trigger: 'item',
         confine: true,

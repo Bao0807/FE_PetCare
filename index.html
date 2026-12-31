@@ -20,6 +20,16 @@
     <meta property="og:image:height" content="630" />
     <meta name="theme-color" content="#111111" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <script>
+      if (location.pathname === '/') {
+        const preload = document.createElement('link');
+        preload.rel = 'preload';
+        preload.as = 'image';
+        preload.href = '/images/banner-spa-hero.webp';
+        preload.setAttribute('fetchpriority', 'high');
+        document.head.append(preload);
+      }
+    </script>
   </head>
   <body class="bg-white text-ink-body antialiased selection:bg-primary selection:text-white">
     <div id="root"></div>

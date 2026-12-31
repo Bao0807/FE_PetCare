@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { STORAGE_KEYS } from '@common/constants';
-import type { BookingCartItem, CartItem, DeliveryMethod, PetService, Product, ProductCartItem } from '@common/types';
+import type { BookingCartItem, CartItem, ComboPackage, DeliveryMethod, PetService, Product, ProductCartItem } from '@common/types';
 import { getPurchasableStock } from '@common/utils/discount';
 import { slugify } from '@common/utils/slugify';
 
@@ -37,7 +37,7 @@ interface CartState extends UserCartSnapshot {
   addProduct: (item: Omit<ProductCartItem, 'kind' | 'id'>, maxStock?: number) => void;
   addBooking: (item: Omit<BookingCartItem, 'kind' | 'id'>) => void;
   updateProductQuantity: (itemId: string, quantity: number) => void;
-  syncCartWithCatalog: (liveProducts: Product[], liveServices?: PetService[]) => void;
+  syncCartWithCatalog: (liveProducts: Product[], liveServices?: PetService[], combos?: ComboPackage[]) => void;
   removeItem: (itemId: string) => void;
   setDeliveryMethod: (method: DeliveryMethod) => void;
   setPickupBranchId: (branchId: string) => void;
@@ -150,7 +150,7 @@ export const useCartStore = create<CartState>()(
           });
         }),
 
-      syncCartWithCatalog: (liveProducts, liveServices) =>
+      syncCartWithCatalog: (liveProducts, liveServices, combos) =>
         set((state) => {
           const productMap = new Map(liveProducts.map((p) => [p.id, p]));
           const serviceMap = liveServices ? new Map(liveServices.map((s) => [s.id, s])) : null;
@@ -185,6 +185,7 @@ export const useCartStore = create<CartState>()(
             allocatedByProduct.set(item.productId, used + clampedQty);
             nextItems.push({
               ...item,
+              comboId: combos && !combos.some(c => c.id === item.comboId && c.productId === item.productId) ? undefined : item.comboId,
               name: live.name,
               imageUrl: live.imageUrl,
               unitPrice: live.price,

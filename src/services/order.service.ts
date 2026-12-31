@@ -136,12 +136,12 @@ export const orderService = {
     return mockAdminStore.getVouchers().filter((v) => v.active && !isVoucherExpired(v));
   },
 
-  async validateVoucher(code: string, subtotal: number): Promise<VoucherValidationResult> {
+  async validateVoucher(code: string, subtotal: number, hasOtherDiscount = false): Promise<VoucherValidationResult> {
     const normalized = code.trim().toUpperCase();
     if (!USE_MOCK) {
       return apiRequest<VoucherValidationResult>(API_ENDPOINTS.ORDERS.VALIDATE_VOUCHER, {
         method: 'POST',
-        body: JSON.stringify({ code: normalized, subtotal }),
+        body: JSON.stringify({ code: normalized, subtotal, hasOtherDiscount }),
       });
     }
 

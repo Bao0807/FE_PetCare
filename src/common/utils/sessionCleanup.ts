@@ -5,6 +5,7 @@ import { useCartStore } from '@stores/cart.store';
 export function performLogoutCleanup(queryClient: QueryClient): void {
   useCartStore.getState().detachUserCart();
   useAuthStore.getState().logout();
+  queryClient.removeQueries({ queryKey: ['support-chat'] });
   queryClient.removeQueries({ queryKey: ['my-orders'] });
   queryClient.removeQueries({ queryKey: ['my-pets'] });
   queryClient.removeQueries({ queryKey: ['my-notifications'] });

@@ -13,6 +13,9 @@ export interface VoucherRule {
   active: boolean;
   usageCount: number;
   usageLimit?: number | null;
+  perCustomer?: number | null;
+  newCustomerOnly?: boolean;
+  stackable?: boolean;
   expiresAt?: string;
 }
 
@@ -68,6 +71,9 @@ export interface VoucherUpsertPayload {
   maxDiscount?: number;
   active: boolean;
   usageLimit?: number | null;
+  perCustomer?: number | null;
+  newCustomerOnly?: boolean;
+  stackable?: boolean;
   expiresAt?: string;
 }
 
@@ -112,6 +118,7 @@ export interface RevenuePoint {
   // Older API versions omit the payment breakdown.
   vnpayRevenue?: number | null;
   storeRevenue?: number | null;
+  codRevenue?: number | null;
   avgOrderValue: number | null;
   crossSellOrders: number | null;
   growthPct: number | null;
@@ -132,6 +139,7 @@ export interface TimeSlotHeatmapCell {
   startTime: string;
   bookings: number;
   capacity: number;
+  held?: number;
   utilizationPct: number;
   revenue: number;
 }
@@ -246,6 +254,13 @@ export interface AdminAnalyticsOverview {
     revenueGrowthLabel: string;
     totalOrders: number;
     completedOrders: number;
+    bookingCustomers?: number;
+    mixedCustomers?: number;
+    accessoryCustomers?: number;
+    mixedOrderSharePct?: number;
+    avgPeriodSpend?: number;
+    bookedSlots?: number;
+    slotCapacity?: number;
     crossSellRatePct: number;
     crossSellAovLiftPct: number;
     avgUtilizationPct: number;
@@ -292,7 +307,7 @@ export interface AdminAnalyticsOverview {
 export interface AdminOrderFilter {
   search?: string;
   status?: OrderStatus | 'ALL';
-  paymentMethod?: 'ALL' | 'VNPAY' | 'PAY_AT_STORE';
+  paymentMethod?: 'ALL' | 'VNPAY' | 'PAY_AT_STORE' | 'COD';
   branchId?: string;
   utmSource?: string;
   category?: string;

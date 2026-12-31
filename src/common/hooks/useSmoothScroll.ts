@@ -33,8 +33,8 @@ export function useSmoothScroll(pathname: string, enabled = true) {
   useEffect(() => {
     if (!enabled || typeof window === 'undefined') return;
 
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReducedMotion) return;
+    const useWheelSmoothing = window.matchMedia('(pointer: fine) and (prefers-reduced-motion: no-preference)');
+    if (!useWheelSmoothing.matches) return;
 
     const lenis = new Lenis({
       duration: 1.05,

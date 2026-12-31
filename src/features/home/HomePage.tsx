@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SeoHead } from '@common/components';
 import { ROUTES } from '@common/constants';
-import { getNextFlashSaleDeadlineIso } from '@common/utils';
+import { saleRefresh } from '@common/utils';
 import { catalogService } from '@services/catalog.service';
 import { BehindTheScenesSection } from './components/BehindTheScenesSection';
 import { BrandManifesto } from './components/BrandManifesto';
@@ -16,16 +16,12 @@ import { JournalPreviewSection } from './components/JournalPreviewSection';
 import { StoryChapters } from './components/StoryChapters';
 
 export default function HomePage() {
-  const [flashSaleEndIso] = useState(() => getNextFlashSaleDeadlineIso());
   const { data: flashProductsData, isLoading: loadingFlashProducts } = useQuery({
     queryKey: ['home-products', { flashSale: true }],
+    refetchInterval: query => saleRefresh(query.state.data?.items),
+    staleTime: 0,
+    refetchOnWindowFocus: true,
     queryFn: () => catalogService.getProducts({ isFlashSale: true, page: 1, pageSize: 4 }),
-  });
-
-  const { data: fallbackProductsData, isLoading: loadingFallbackProducts } = useQuery({
-    queryKey: ['home-products', { fallback: true }],
-    queryFn: () => catalogService.getProducts({ page: 1, pageSize: 4 }),
-    enabled: Boolean(flashProductsData && flashProductsData.items.length === 0),
   });
 
   const { data: services = [], isLoading: loadingServices } = useQuery({
@@ -34,17 +30,12 @@ export default function HomePage() {
   });
 
   const { data: combos = [] } = useQuery({
-    queryKey: ['home-combos'],
+    queryKey: ['combos'], staleTime: 0, refetchOnWindowFocus: true,
     queryFn: () => catalogService.getCombos(),
   });
 
-  const products =
-    flashProductsData && flashProductsData.items.length > 0
-      ? flashProductsData.items
-      : (fallbackProductsData?.items ?? []);
-  const loadingProducts =
-    loadingFlashProducts ||
-    (Boolean(flashProductsData && flashProductsData.items.length === 0) && loadingFallbackProducts);
+  const products = flashProductsData?.items ?? [];
+  const loadingProducts = loadingFlashProducts;
 
   useEffect(() => {
     if (loadingProducts || loadingServices) return;
@@ -70,7 +61,6 @@ export default function HomePage() {
         products={products}
         loadingProducts={loadingProducts}
         combos={combos}
-        flashSaleEndIso={flashSaleEndIso}
       />
       <JournalPreviewSection />
       <EditorialTestimonials />

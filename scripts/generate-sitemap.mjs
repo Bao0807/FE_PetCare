@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { loadEnv } from 'vite';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -6,56 +7,23 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
 const distDir = path.join(rootDir, 'dist');
 
-function loadEnvFiles() {
-  for (const filename of ['.env', '.env.local', '.env.production', '.env.production.local']) {
-    const filePath = path.join(rootDir, filename);
-    if (!fs.existsSync(filePath)) continue;
-    const lines = fs.readFileSync(filePath, 'utf8').split(/\r?\n/);
-    for (const rawLine of lines) {
-      const line = rawLine.trim();
-      if (!line || line.startsWith('#')) continue;
-      const eqIdx = line.indexOf('=');
-      if (eqIdx <= 0) continue;
-      const key = line.slice(0, eqIdx).trim();
-      let val = line.slice(eqIdx + 1).trim();
-      if (
-        (val.startsWith('"') && val.endsWith('"')) ||
-        (val.startsWith("'") && val.endsWith("'"))
-      ) {
-        val = val.slice(1, -1);
-      }
-      if (process.env[key] === undefined) {
-        process.env[key] = val;
-      }
-    }
-  }
-}
+const env = loadEnv('production', rootDir, 'VITE_');
 
-loadEnvFiles();
-
-const siteUrl = (process.env.VITE_SITE_URL || 'https://fe-pet-care.vercel.app').replace(/\/$/, '');
-const apiBaseUrl = (process.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
-const useMock = process.env.VITE_USE_MOCK === 'true';
+const siteUrl = (env.VITE_SITE_URL || 'https://fe-pet-care.vercel.app').replace(/\/$/, '');
+const apiBaseUrl = (env.VITE_API_BASE_URL || '').replace(/\/$/, '');
+const useMock = env.VITE_USE_MOCK === 'true';
 const today = new Date().toISOString().split('T')[0];
 
-function extractSlugs(filePath) {
-  if (!fs.existsSync(filePath)) return [];
-  const content = fs.readFileSync(filePath, 'utf8');
-  const matches = [...content.matchAll(/slug:\s*['"]([^'"]+)['"]/g)];
-  return [...new Set(matches.map((m) => m[1]))];
-}
+const snapshot = JSON.parse(fs.readFileSync(path.join(__dirname, 'catalog-slugs.json'), 'utf8'));
 
-async function fetchSlugsFromApi(endpoint, extractList) {
+async function fetchFromApi(endpoint) {
   if (useMock || !apiBaseUrl) return null;
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 2500);
+  const timer = setTimeout(() => controller.abort(), 8000);
   try {
     const res = await fetch(`${apiBaseUrl}${endpoint}`, { signal: controller.signal });
     if (!res.ok) return null;
-    const data = await res.json();
-    const list = extractList(data);
-    if (!Array.isArray(list) || list.length === 0) return null;
-    return [...new Set(list.map((item) => item?.slug).filter(Boolean))];
+    return await res.json();
   } catch {
     return null;
   } finally {
@@ -63,6 +31,26 @@ async function fetchSlugsFromApi(endpoint, extractList) {
   }
 }
 
+function extractSlugs(items) {
+  if (!Array.isArray(items)) return null;
+  return [...new Set(items.map((item) => item?.slug).filter(Boolean))];
+}
+
+async function fetchProductSlugs() {
+  const pageSize = 200;
+  const fetchPage = (page) => fetchFromApi(`/products?page=${page}&pageSize=${pageSize}&sortBy=newest`);
+  const first = await fetchPage(1);
+  if (!Array.isArray(first?.items) || !Number.isInteger(first.total) || first.total < 0) return null;
+  const pages = Math.max(1, first.totalPages ?? Math.ceil(first.total / pageSize));
+  const items = [...first.items];
+  for (let page = 2; page <= pages; page++) {
+    const next = await fetchPage(page);
+    if (!Array.isArray(next?.items) || !next.items.length || next.total !== first.total) return null;
+    items.push(...next.items);
+  }
+  const slugs = extractSlugs(items);
+  return slugs.length === first.total ? slugs : null;
+}
 const staticRoutes = [
   { path: '/', priority: '1.0', changefreq: 'daily' },
   { path: '/san-pham', priority: '0.9', changefreq: 'daily' },
@@ -74,20 +62,26 @@ const staticRoutes = [
 ];
 
 const [apiProducts, apiServices, apiBranches] = await Promise.all([
-  fetchSlugsFromApi('/products?page=1&pageSize=200', (d) => d?.items),
-  fetchSlugsFromApi('/services', (d) => d),
-  fetchSlugsFromApi('/branches', (d) => d),
+  fetchProductSlugs(),
+  fetchFromApi('/services').then(extractSlugs),
+  fetchFromApi('/branches').then(extractSlugs),
 ]);
 
-const productSlugs = apiProducts ?? extractSlugs(path.join(rootDir, 'src/mocks/products.mock.ts'));
-const serviceSlugs = apiServices ?? extractSlugs(path.join(rootDir, 'src/mocks/services.mock.ts'));
-const branchSlugs = apiBranches ?? extractSlugs(path.join(rootDir, 'src/mocks/branches.mock.ts'));
-const slugSource = apiProducts && apiServices && apiBranches ? 'live API' : 'local catalog fallback';
+const productSlugs = apiProducts ?? snapshot.products;
+const serviceSlugs = apiServices ?? snapshot.pet_services;
+const branchSlugs = apiBranches ?? snapshot.branches;
+const fallbackEndpoints = [
+  apiProducts === null && 'products',
+  apiServices === null && 'services',
+  apiBranches === null && 'branches',
+].filter(Boolean);
+const slugSource = fallbackEndpoints.length ? `snapshot for ${fallbackEndpoints.join(', ')}` : 'live API';
+if (fallbackEndpoints.length) console.warn('[sitemap] ' + slugSource);
 
 const dynamicRoutes = [
-  ...productSlugs.map((slug) => ({ path: `/san-pham/${slug}`, priority: '0.8', changefreq: 'weekly' })),
-  ...serviceSlugs.map((slug) => ({ path: `/dich-vu/${slug}`, priority: '0.8', changefreq: 'weekly' })),
-  ...branchSlugs.map((slug) => ({ path: `/chi-nhanh/${slug}`, priority: '0.85', changefreq: 'weekly' })),
+  ...productSlugs.map((slug) => ({ path: `/san-pham/${encodeURIComponent(slug)}`, priority: '0.8', changefreq: 'weekly' })),
+  ...serviceSlugs.map((slug) => ({ path: `/dich-vu/${encodeURIComponent(slug)}`, priority: '0.8', changefreq: 'weekly' })),
+  ...branchSlugs.map((slug) => ({ path: `/chi-nhanh/${encodeURIComponent(slug)}`, priority: '0.85', changefreq: 'weekly' })),
 ];
 
 const allRoutes = [...staticRoutes, ...dynamicRoutes];

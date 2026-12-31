@@ -10,6 +10,7 @@ import { PriceDisplay } from './PriceDisplay';
 import { RatingStars } from './RatingStars';
 
 export function ServiceCard({ service, branchId }: { service: PetService; branchId?: string }) {
+  const detailUrl = routeHelpers.serviceDetail(service.slug) + (branchId ? '?' + new URLSearchParams({ branchId }) : '');
   const bookingUrl = branchId
     ? routeHelpers.bookingWithBranch(branchId, service.id)
     : `${ROUTES.BOOKING}?serviceId=${service.id}`;
@@ -20,7 +21,7 @@ export function ServiceCard({ service, branchId }: { service: PetService; branch
       className="flex h-full flex-col overflow-hidden transition-colors duration-200 hover:border-zinc-400"
     >
       <Link
-        to={routeHelpers.serviceDetail(service.slug)}
+        to={detailUrl}
         className="relative block aspect-[16/10] overflow-hidden bg-surface-subtle cursor-pointer"
       >
         <img
@@ -41,7 +42,7 @@ export function ServiceCard({ service, branchId }: { service: PetService; branch
       </Link>
       <div className="flex flex-1 flex-col gap-2.5 p-5">
         <Link
-          to={routeHelpers.serviceDetail(service.slug)}
+          to={detailUrl}
           className="line-clamp-2 font-serif text-base sm:text-lg font-semibold leading-snug text-ink hover:text-primary transition-colors cursor-pointer"
         >
           {service.name}

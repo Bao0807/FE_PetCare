@@ -6,8 +6,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Badge, Button, Card, Container, SeoHead, Skeleton } from '@common/components';
 import { buttonVariants } from '@common/components/ui/Button';
-import { EVENT_NAMES, ROUTES } from '@common/constants';
-import { useTrackEvent } from '@common/hooks';
+import { ROUTES } from '@common/constants';
 import type { OrderRecord } from '@common/types';
 import { formatCurrency, formatDateVi } from '@common/utils';
 import { orderService } from '@services/order.service';
@@ -17,7 +16,6 @@ import { useCartStore } from '@stores/cart.store';
 export default function VnpayReturnPage() {
   const location = useLocation();
   const queryClient = useQueryClient();
-  const track = useTrackEvent();
   const user = useAuthStore((s) => s.user);
   const clearCart = useCartStore((s) => s.clearCart);
 
@@ -66,18 +64,6 @@ export default function VnpayReturnPage() {
           void queryClient.invalidateQueries({ queryKey: ['admin-orders'] });
           void queryClient.invalidateQueries({ queryKey: ['admin-analytics'] });
           void queryClient.invalidateQueries({ queryKey: ['admin-products'] });
-          track({
-            eventName: EVENT_NAMES.PURCHASE,
-            entityType: 'ORDER',
-            entityId: res.order.orderId,
-            orderId: res.order.orderId,
-            value: res.order.totalAmount,
-            metadata: {
-              hasBooking: res.order.bookings.length > 0,
-              hasProduct: res.order.productItems.length > 0,
-              voucherCode: res.order.voucherCode,
-            },
-          });
         }
       } catch (err) {
         if (!active) return;
@@ -93,7 +79,7 @@ export default function VnpayReturnPage() {
     return () => {
       active = false;
     };
-  }, [clearCart, location.search, queryClient, track]);
+  }, [clearCart, location.search, queryClient]);
 
   return (
     <>
@@ -109,8 +95,8 @@ export default function VnpayReturnPage() {
             <div className="space-y-1.5">
               <Badge variant="neutral">Đơn hàng #{result.order.orderCode}</Badge>
               <h1 className="font-serif text-3xl font-semibold tracking-tight text-ink">
-                {result.order.paymentMethod === 'PAY_AT_STORE'
-                  ? 'Đặt lịch & xác nhận đơn thành công!'
+                {result.order.paymentMethod !== 'VNPAY'
+                  ? 'Đặt đơn thành công!'
                   : 'Thanh toán thành công!'}
               </h1>
               <p className="text-sm text-ink-muted">{result.message}</p>

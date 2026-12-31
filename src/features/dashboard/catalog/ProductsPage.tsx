@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Controller, useForm } from 'react-hook-form';
@@ -17,6 +17,7 @@ import {
 import { toast } from 'sonner';
 import { z } from 'zod';
 import { Button } from '@common/components';
+import { ROUTES } from '@common/constants';
 import type { PetType, Product, ProductCategory, ProductUpsertPayload } from '@common/types';
 import { formatCurrency, matchesVietnameseQuery, resolveImageUrl } from '@common/utils';
 import { adminService } from '@services/admin.service';
@@ -45,7 +46,6 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-  Switch,
   TableSkeleton,
   type DashboardColumnDef,
   type QuickFilterCardItem,
@@ -128,7 +128,7 @@ export default function ProductsPage() {
   }, [searchParams]);
 
   const productsQuery = useQuery({
-    queryKey: ['admin-products'],
+    queryKey: ['admin-products'], staleTime: 0, refetchInterval: 30000, refetchOnWindowFocus: true,
     queryFn: () => adminService.getProducts(),
   });
 
@@ -170,19 +170,6 @@ export default function ProductsPage() {
       adminService.adjustProductStock(id, delta),
     onSuccess: () => invalidateCatalog(),
     onError: (err) => toast.error(err instanceof Error ? err.message : 'Lỗi cập nhật tồn kho.'),
-  });
-
-  const flashSaleMutation = useMutation({
-    mutationFn: (id: string) => adminService.toggleProductFlashSale(id),
-    onSuccess: (updated) => {
-      toast.success(
-        updated.isFlashSale
-          ? `Đã bật Flash Sale cho "${updated.name}".`
-          : `Đã tắt Flash Sale cho "${updated.name}".`
-      );
-      invalidateCatalog();
-    },
-    onError: (err) => toast.error(err instanceof Error ? err.message : 'Không thể đổi Flash Sale.'),
   });
 
   const saveMutation = useMutation({
@@ -256,15 +243,14 @@ export default function ProductsPage() {
       brand: prod.brand,
       category: prod.category,
       petType: prod.petType,
-      price: prod.price,
-      originalPrice: prod.originalPrice,
+      price: prod.regularPrice ?? prod.price,
+      originalPrice: prod.isFlashSale ? prod.listPrice ?? undefined : prod.originalPrice,
       stock: prod.stock,
       imageUrl: prod.imageUrl,
       imageObjectKey: prod.imageObjectKey ?? null,
       shortDescription: prod.shortDescription,
       description: prod.description,
-      isFlashSale: Boolean(prod.isFlashSale),
-      flashSaleLimit: prod.flashSaleLimit,
+      isFlashSale: false,
     });
     setDialogOpen(true);
   };
@@ -391,12 +377,9 @@ export default function ProductsPage() {
         const p = row.original;
         return (
           <div className="inline-flex items-center justify-center gap-2 whitespace-nowrap">
-            <Switch
-              checked={Boolean(p.isFlashSale)}
-              disabled={flashSaleMutation.isPending}
-              onCheckedChange={() => flashSaleMutation.mutate(p.id)}
-              aria-label={`Bật hoặc tắt Flash Sale cho ${p.name}`}
-            />
+            <Link to={ROUTES.ADMIN_PROMOTIONS + '?product=' + p.id} className="font-medium text-primary hover:underline">
+              {p.isFlashSale ? 'Quản lý' : 'Tạo đợt'}
+            </Link>
             <span className="w-9 text-left text-xs font-medium text-ink-muted tabular-nums">
               {p.isFlashSale && p.flashSaleLimit
                 ? `${p.flashSaleSold ?? 0}/${p.flashSaleLimit}`
@@ -434,7 +417,6 @@ export default function ProductsPage() {
     },
   ];
 
-  const isFlashSaleWatched = form.watch('isFlashSale');
 
   const quickFilterItems: QuickFilterCardItem<QuickProductFilter>[] = [
     { key: 'all', label: 'Tất cả sản phẩm', count: counts.all, icon: Package },
@@ -583,8 +565,7 @@ export default function ProductsPage() {
                 imageObjectKey: values.imageObjectKey ?? null,
                 shortDescription: values.shortDescription.trim(),
                 description: values.description.trim(),
-                isFlashSale: values.isFlashSale,
-                flashSaleLimit: values.isFlashSale ? values.flashSaleLimit : undefined,
+                isFlashSale: false,
               };
               saveMutation.mutate({ id: editingProduct?.id, payload });
             })}
@@ -683,7 +664,7 @@ export default function ProductsPage() {
             <div className="grid gap-4 sm:grid-cols-3">
               <div className="space-y-1">
                 <label htmlFor="prod-price" className="text-xs font-semibold text-ink-body">
-                  Giá bán (đ) *
+                  Giá bán thường (đ) *
                 </label>
                 <input
                   id="prod-price"
@@ -730,38 +711,9 @@ export default function ProductsPage() {
               </div>
             </div>
 
-            <div className="flex flex-col gap-3 rounded-xl border border-surface-border bg-surface-subtle/50 p-3.5 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex items-center gap-3">
-                <Controller
-                  control={form.control}
-                  name="isFlashSale"
-                  render={({ field }) => (
-                    <Switch
-                      id="prod-flash-sale"
-                      checked={field.value}
-                      onCheckedChange={field.onChange}
-                    />
-                  )}
-                />
-                <label htmlFor="prod-flash-sale" className="text-sm font-medium text-ink cursor-pointer">
-                  Kích hoạt Flash Sale giới hạn suất
-                </label>
-              </div>
-              {isFlashSaleWatched && (
-                <div className="flex items-center gap-2">
-                  <label htmlFor="prod-flash-limit" className="text-xs font-medium text-ink-muted">
-                    Giới hạn suất:
-                  </label>
-                  <input
-                    id="prod-flash-limit"
-                    type="number"
-                    {...form.register('flashSaleLimit')}
-                    placeholder="VD: 30"
-                    className="h-8 w-24 rounded-lg border border-surface-border bg-white px-2.5 text-sm tabular-nums focus:border-primary focus:outline-none"
-                  />
-                </div>
-              )}
-            </div>
+            <p className="rounded-xl bg-surface-subtle p-3 text-xs text-ink-muted">
+              Giá bán thường tự áp dụng khi hết ưu đãi. Thiết lập giá và thời gian Flash Sale trong mục Khuyến mãi.
+            </p>
 
             <R2ImageUploader
               folder="products"

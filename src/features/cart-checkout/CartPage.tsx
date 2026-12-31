@@ -1,3 +1,4 @@
+import { saleRefresh } from '@common/utils/discount';
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { AlertTriangle, CalendarCheck, Check, MapPin, ShoppingBag, ShoppingCart, Tag, Trash2 } from 'lucide-react';
@@ -52,12 +53,14 @@ export default function CartPage() {
   const [validating, setValidating] = useState(false);
 
   const { data: availableVouchers = [], isLoading: loadingVouchers } = useQuery({
-    queryKey: ['available-vouchers'],
+    queryKey: ['available-vouchers'], staleTime: 0, refetchOnWindowFocus: true,
     queryFn: () => orderService.getAvailableVouchers(),
   });
 
-  const { data: liveCatalog } = useQuery({
+  const { data: liveCatalog, isError: catalogFailed, refetch: reloadProducts } = useQuery({
     queryKey: ['cart-catalog-sync'],
+    refetchInterval: q => saleRefresh(q.state.data?.items),
+    refetchOnWindowFocus: true,
     queryFn: () => catalogService.getProducts({ page: 1, pageSize: 200 }),
     staleTime: 0,
   });
@@ -72,8 +75,8 @@ export default function CartPage() {
     queryFn: () => branchService.getBranches(),
   });
 
-  const { data: combos = [] } = useQuery({
-    queryKey: ['combos'],
+  const { data: combos = [], isSuccess: combosLoaded } = useQuery({
+    queryKey: ['combos'], staleTime: 0, refetchOnWindowFocus: true,
     queryFn: () => catalogService.getCombos(),
   });
 
@@ -134,6 +137,10 @@ export default function CartPage() {
     }
 
     for (const item of productItems) {
+      if (combosLoaded && item.comboId && !combos.some(c => c.id === item.comboId && c.productId === item.productId)) {
+        hasBlockingIssue = true;
+        messages.push('Combo đã ngừng áp dụng. Đồng bộ giỏ hàng để mua lẻ.');
+      }
       const live = liveProductMap.get(item.productId);
       if (live && live.price !== item.unitPrice) {
         hasStalePrice = true;
@@ -155,7 +162,9 @@ export default function CartPage() {
     }
 
     return { hasBlockingIssue, hasStalePrice, messages };
-  }, [bookingItems, cartQtyByProductId, liveCatalog, liveProductMap, liveServiceMap, liveServices, productItems]);
+  }, [combos, combosLoaded, bookingItems, cartQtyByProductId, liveCatalog, liveProductMap, liveServiceMap, liveServices, productItems]);
+
+  const hasOtherDiscount = totals.crossSellSavings > 0 || productItems.some(i => liveProductMap.get(i.productId)?.isFlashSale);
 
   useEffect(() => {
     if (!voucherCode || loadingVouchers) return;
@@ -164,6 +173,12 @@ export default function CartPage() {
       clearVoucher();
       setCodeInput('');
       toast.info(`Mã giảm giá ${voucherCode} hiện không còn hiệu lực hoặc đã hết hạn.`);
+      return;
+    }
+    if (hasOtherDiscount && rule.stackable === false) {
+      clearVoucher();
+      setCodeInput('');
+      toast.info('Đã gỡ mã vì không áp dụng cùng ưu đãi khác.');
       return;
     }
     if (totals.subtotal < rule.minSubtotal) {
@@ -190,11 +205,13 @@ export default function CartPage() {
     availableVouchers,
     clearVoucher,
     loadingVouchers,
+    hasOtherDiscount,
     totals.crossSellSavings,
     totals.subtotal,
     voucherCode,
     voucherDiscount,
   ]);
+
 
   const handleClearVoucher = () => {
     clearVoucher();
@@ -207,7 +224,7 @@ export default function CartPage() {
     setCodeInput(targetCode);
     setValidating(true);
     try {
-      const res = await orderService.validateVoucher(targetCode, totals.subtotal);
+      const res = await orderService.validateVoucher(targetCode, totals.subtotal, hasOtherDiscount);
       if (res.valid) {
         const clamped = Math.min(res.discountAmount, Math.max(0, totals.subtotal - totals.crossSellSavings));
         applyVoucher(res.code, clamped);
@@ -229,7 +246,7 @@ export default function CartPage() {
 
   const handleSyncWithCatalog = () => {
     if (!liveCatalog) return;
-    syncCartWithCatalog(liveCatalog.items, liveServices);
+    syncCartWithCatalog(liveCatalog.items, liveServices, combosLoaded ? combos : undefined);
     toast.success('Đã đồng bộ giỏ hàng theo giá và tồn kho mới nhất!');
   };
 
@@ -256,13 +273,16 @@ export default function CartPage() {
   return (
     <>
       <SeoHead title="Giỏ hàng của bạn" description="Giỏ hàng lịch hẹn & phụ kiện PetCare." noIndex />
-      <Container className="py-6 sm:py-8 pb-24 lg:pb-8 space-y-6">
+      <Container className="py-6 sm:py-8 pb-40 min-[390px]:pb-28 lg:pb-8 space-y-6">
         <Breadcrumb items={[{ label: 'Giỏ hàng' }]} />
         <h1 className="inline-flex items-center gap-2.5 sm:gap-3 font-serif text-2xl sm:text-4xl font-semibold tracking-tight text-ink">
           <ShoppingCart className="w-6 h-6 sm:w-8 sm:h-8 text-ink shrink-0" strokeWidth={1.75} aria-hidden="true" />
           <span>Giỏ hàng của bạn</span>
         </h1>
 
+        {catalogFailed && <p role="alert" className="text-sm text-red-700">
+          Chưa xác minh được giá và tồn kho. <button className="underline" onClick={() => void reloadProducts()}>Thử lại</button>
+        </p>}
         {(catalogIssues.hasBlockingIssue || catalogIssues.hasStalePrice) && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-600 bg-white px-4 py-3 text-xs sm:text-sm">
             <div className="flex items-start gap-2.5 text-ink">
@@ -278,8 +298,8 @@ export default function CartPage() {
           </div>
         )}
 
-        <div className="grid gap-6 lg:grid-cols-12">
-          <div className="space-y-5 lg:col-span-8">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <div className="min-w-0 space-y-5 lg:col-span-8">
             {bookingItems.length > 0 && (
               <Card className="space-y-4">
                 <div className="flex items-center gap-2 font-heading text-lg font-bold text-ink">
@@ -438,8 +458,8 @@ export default function CartPage() {
             )}
           </div>
 
-          <div className="lg:col-span-4">
-            <Card className="sticky top-20 space-y-4">
+          <div className="min-w-0 lg:col-span-4">
+            <Card className="lg:sticky lg:top-20 space-y-4">
               <h2 className="font-serif text-xl font-semibold text-ink">Tóm tắt Thanh toán</h2>
               <div className="space-y-2.5">
                 <div className="flex gap-2">
@@ -464,12 +484,13 @@ export default function CartPage() {
                 <div className="space-y-2">
                   {availableVouchers.map((v) => {
                     const isApplied = voucherCode === v.code;
-                    const eligible = totals.subtotal >= v.minSubtotal;
+                    const blocked = v.stackable === false && hasOtherDiscount;
+                    const eligible = !blocked && totals.subtotal >= v.minSubtotal;
                     const missing = Math.max(0, v.minSubtotal - totals.subtotal);
                     const discountTag = v.flatDiscount
                       ? `-${formatCurrency(v.flatDiscount)}`
                       : `-${v.discountPercent}%`;
-                    const conditionText = eligible
+                    const conditionText = blocked ? 'Không áp dụng cùng ưu đãi khác' : eligible
                       ? `Đơn từ ${formatCurrency(v.minSubtotal)}${v.maxDiscount ? ` · Tối đa ${formatCurrency(v.maxDiscount)}` : ''}`
                       : `Mua thêm ${formatCurrency(missing)} (Đơn từ ${formatCurrency(v.minSubtotal)})`;
                     return (
@@ -493,7 +514,10 @@ export default function CartPage() {
                               {discountTag}
                             </span>
                           </div>
-                          <div className="text-[11px] text-ink-muted truncate">{conditionText}</div>
+                          <div className="text-[11px] text-ink-muted">{conditionText}
+                            {v.newCustomerOnly ? ' · Chỉ đơn đầu tiên' : v.perCustomer ? ' · ' + v.perCustomer + ' lượt/khách' : ''}
+                            {!blocked && v.stackable === false && ' · Không cộng dồn'}
+                          </div>
                         </div>
                         <span
                           className={`inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1 text-[11px] font-semibold transition-colors ${
@@ -560,7 +584,7 @@ export default function CartPage() {
                 variant="cta"
                 size="lg"
                 fullWidth
-                disabled={catalogIssues.hasBlockingIssue}
+                disabled={catalogIssues.hasBlockingIssue || catalogIssues.hasStalePrice || (productItems.length > 0 && (!liveCatalog || catalogFailed))}
                 onClick={() => navigate(ROUTES.CHECKOUT)}
               >
                 Tiến hành thanh toán
@@ -571,8 +595,8 @@ export default function CartPage() {
       </Container>
 
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-surface-border bg-white/95 backdrop-blur-md px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden">
-        <div className="mx-auto flex max-w-lg items-center justify-between gap-3">
-          <div className="min-w-0">
+        <div className="mx-auto flex max-w-lg flex-col items-stretch gap-2 min-[390px]:flex-row min-[390px]:items-center min-[390px]:justify-between">
+          <div className="min-w-0 flex flex-wrap items-center justify-between gap-x-2 min-[390px]:block">
             <div className="text-[11px] font-medium text-ink-muted">Tổng thanh toán</div>
             <div className="font-heading text-base font-bold text-ink">
               {formatCurrency(totals.finalTotal)}
@@ -581,7 +605,7 @@ export default function CartPage() {
           <Button
             variant="cta"
             size="md"
-            disabled={catalogIssues.hasBlockingIssue}
+            disabled={catalogIssues.hasBlockingIssue || catalogIssues.hasStalePrice || (productItems.length > 0 && (!liveCatalog || catalogFailed))}
             onClick={() => navigate(ROUTES.CHECKOUT)}
             className="shrink-0"
           >

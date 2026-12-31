@@ -1,3 +1,4 @@
+import { saleRefresh } from '@common/utils/discount';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
@@ -167,6 +168,8 @@ export function useBookingFlow() {
   );
 
   const { data: crossSellProducts } = useQuery({
+    refetchInterval: q => saleRefresh(q.state.data?.items),
+    staleTime: 0, refetchOnWindowFocus: true,
     queryKey: ['booking-cross-sell', Boolean(activeCombo)],
     queryFn: () => catalogService.getProducts({ page: 1, pageSize: 200 }),
   });

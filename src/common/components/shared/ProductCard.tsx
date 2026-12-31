@@ -1,4 +1,5 @@
-import { ShoppingCart, Zap } from 'lucide-react';
+import { CountdownTimer } from './CountdownTimer';
+import { ImageOff, ShoppingCart, Zap } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { EVENT_NAMES, ROUTES, routeHelpers } from '@common/constants';
@@ -76,19 +77,22 @@ export function ProductCard({ product, isCrossSell = false }: ProductCardProps) 
   return (
     <Card
       padded={false}
-      className="flex h-full flex-col overflow-hidden transition-colors duration-200 hover:border-zinc-400"
+      className="row-span-4 grid min-w-0 grid-rows-subgrid gap-y-0 overflow-hidden transition-colors duration-200 hover:border-zinc-400"
     >
       <Link
         to={routeHelpers.productDetail(product.slug)}
-        className="relative block aspect-[4/3] overflow-hidden bg-surface-subtle cursor-pointer"
+        className="relative block aspect-[4/3] w-full overflow-hidden bg-surface-subtle cursor-pointer"
       >
+        <ImageOff className="absolute left-1/2 top-1/2 size-8 -translate-x-1/2 -translate-y-1/2 text-ink-muted" aria-hidden="true" />
         <img
+          onError={e => { e.currentTarget.hidden = true; }}
+          onLoad={e => { e.currentTarget.hidden = false; }}
           src={resolveImageUrl(product.imageObjectKey || product.imageUrl)}
           alt={product.name}
           width={400}
           height={300}
           loading="lazy"
-          className="h-full w-full object-cover"
+          className="relative h-full w-full bg-white object-cover"
         />
         {product.isFlashSale && (
           <Badge variant="danger" className="absolute left-2.5 top-2.5 sm:left-3 sm:top-3">
@@ -96,8 +100,16 @@ export function ProductCard({ product, isCrossSell = false }: ProductCardProps) 
             Flash Sale
           </Badge>
         )}
+        {product.isFlashSale && product.flashSaleEndsAt && (
+          <div className="absolute inset-x-1.5 bottom-1.5 sm:inset-x-3 sm:bottom-3">
+            <div className="flex w-fit flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-lg bg-white/95 px-1.5 py-1 text-[11px] font-medium leading-4 text-ink shadow-sm ring-1 ring-black/5 backdrop-blur-sm sm:text-xs">
+              <CountdownTimer targetIso={product.flashSaleEndsAt} label="" />
+              <span>Còn {purchasableStock} suất</span>
+            </div>
+          </div>
+        )}
       </Link>
-      <div className="flex flex-1 flex-col gap-2 p-3 sm:gap-2.5 sm:p-4">
+      <div className="flex min-w-0 flex-col gap-2 p-3 sm:gap-2.5 sm:p-4">
         <div className="flex items-center justify-between gap-1.5 text-[11px] sm:text-xs text-ink-muted">
           <span className="truncate font-semibold uppercase tracking-wider">{product.brand}</span>
           <span className="shrink-0">
@@ -110,21 +122,21 @@ export function ProductCard({ product, isCrossSell = false }: ProductCardProps) 
         >
           {product.name}
         </Link>
-        <RatingStars rating={product.ratingAvg} count={product.reviewCount} />
-        <div className="mt-auto flex flex-col gap-2.5 pt-2">
-          <PriceDisplay price={product.price} originalPrice={product.originalPrice} size="sm" className="sm:text-lg" />
-          <Button
-            variant="secondary"
-            size="sm"
-            fullWidth
-            onClick={handleAdd}
-            disabled={product.stock <= 0}
-            className="hover:bg-primary hover:text-white hover:border-primary px-2.5 sm:px-4"
-          >
-            <ShoppingCart className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" aria-hidden="true" />
-            <span className="truncate">{product.stock > 0 ? 'Thêm vào giỏ' : 'Tạm hết hàng'}</span>
-          </Button>
-        </div>
+        <RatingStars rating={product.ratingAvg} count={product.reviewCount} className="mt-auto" />
+      </div>
+      <PriceDisplay price={product.price} originalPrice={product.originalPrice} size="sm" className="self-start px-3 sm:px-4 sm:text-lg" />
+      <div className="px-3 pb-3 pt-2.5 sm:px-4 sm:pb-4">
+        <Button
+          variant="secondary"
+          size="sm"
+          fullWidth
+          onClick={handleAdd}
+          disabled={product.stock <= 0}
+          className="min-h-11 hover:bg-primary hover:text-white hover:border-primary px-1.5 sm:px-4"
+        >
+          <ShoppingCart className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" aria-hidden="true" />
+          <span className="truncate">{product.stock > 0 ? 'Thêm vào giỏ' : 'Tạm hết hàng'}</span>
+        </Button>
       </div>
     </Card>
   );

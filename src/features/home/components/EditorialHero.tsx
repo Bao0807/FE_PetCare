@@ -16,8 +16,8 @@ export function EditorialHero() {
     const section = sectionRef.current;
     if (!section) return;
 
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReducedMotion) return;
+    const desktopMotion = window.matchMedia('(min-width: 768px) and (prefers-reduced-motion: no-preference)');
+    if (!desktopMotion.matches) return;
 
     const ctx = gsap.context(() => {
       gsap.fromTo(

@@ -35,7 +35,7 @@ interface ClvSegmentChartProps {
 
 const chartConfig = {
   totalRevenue: {
-    label: 'Tổng doanh thu',
+    label: 'Giá trị tích lũy',
     color: '#0284C7',
   },
   returningCustomers: {
@@ -102,7 +102,7 @@ export function ClvSegmentChart({
     mode === 'clv'
       ? {
           caption: 'Phân khúc Giá trị Vòng đời Khách hàng (CLV)',
-          headers: ['Phân khúc', 'Số khách hàng', 'CLV trung bình', 'Tổng doanh thu', 'Tỷ trọng'],
+          headers: ['Phân khúc', 'Số khách hàng', 'CLV trung bình', 'Giá trị tích lũy', 'Tỷ trọng'],
           rows: data.map((d) => [
             d.tier,
             d.customers.toLocaleString('vi-VN'),
@@ -129,7 +129,7 @@ export function ClvSegmentChart({
     <ChartCard
       title="Khách hàng & Giá trị CLV"
       icon={<Crown className="h-4 w-4 text-amber-700" />}
-      infoTooltip="Kết hợp phân tầng giá trị vòng đời (CLV) và xu hướng khách hàng mới vs khách quay lại theo kỳ báo cáo để tối ưu chiến dịch giữ chân."
+      infoTooltip="Bộ lọc chọn khách có giao dịch trong kỳ. CLV lịch sử và phân khúc dùng toàn bộ đơn đã thu của các khách này từ đầu lịch sử đến hết kỳ, trên mọi kênh và chi nhánh."
       controls={controls}
       tableData={tableData}
     >

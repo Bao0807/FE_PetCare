@@ -1,3 +1,4 @@
+import { saleRefresh } from '@common/utils/discount';
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { CalendarCheck, CheckCircle2, ShoppingCart } from 'lucide-react';
@@ -11,6 +12,7 @@ import {
   Container,
   EmptyState,
   JsonLd,
+  CountdownTimer,
   PriceDisplay,
   QuantityInput,
   RatingStars,
@@ -42,6 +44,8 @@ export default function ProductDetailPage() {
   }, [slug]);
 
   const { data: product, isLoading } = useQuery({
+    refetchInterval: q => saleRefresh(q.state.data ? [q.state.data] : []),
+    staleTime: 0, refetchOnWindowFocus: true,
     queryKey: ['product', slug],
     queryFn: () => catalogService.getProductBySlug(slug),
     enabled: Boolean(slug),
@@ -209,6 +213,12 @@ export default function ProductDetailPage() {
             </div>
             <h1 className="font-serif text-2xl sm:text-4xl font-semibold tracking-tight leading-tight text-ink">{product.name}</h1>
             <RatingStars rating={product.ratingAvg} count={product.reviewCount} />
+            {product.isFlashSale && product.flashSaleEndsAt && (
+              <div className="flex flex-wrap items-center gap-2 text-sm font-medium text-red-700">
+                Flash Sale · Còn {purchasableStock} suất
+                <CountdownTimer targetIso={product.flashSaleEndsAt} />
+              </div>
+            )}
             <PriceDisplay price={product.price} originalPrice={product.originalPrice} size="lg" />
             <p className="text-sm sm:text-base text-ink-body leading-relaxed">{product.description}</p>
             <div className="rounded-xl border border-surface-border bg-surface-subtle p-4 text-sm text-ink space-y-1.5">

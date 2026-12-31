@@ -35,6 +35,8 @@ const AccountLayout = lazy(() =>
 );
 const AccountProfilePage = lazy(() => import('@features/account/pages/AccountProfilePage'));
 const AccountNotificationsPage = lazy(() => import('@features/account/pages/AccountNotificationsPage'));
+const CustomerChatPage = lazy(() => import('@features/support-chat/CustomerChatPage'));
+const SupportInboxPage = lazy(() => import('@features/support-chat/SupportInboxPage'));
 const AccountPetsPage = lazy(() => import('@features/account/pages/AccountPetsPage'));
 const AccountOrdersPage = lazy(() => import('@features/account/pages/AccountOrdersPage'));
 const AccountBookingsPage = lazy(() => import('@features/account/pages/AccountBookingsPage'));
@@ -51,6 +53,7 @@ const AdminOrdersPage = lazy(() => import('@features/dashboard/orders/OrdersPage
 const AdminProductsPage = lazy(() => import('@features/dashboard/catalog/ProductsPage'));
 const AdminServicesPage = lazy(() => import('@features/dashboard/catalog/ServicesPage'));
 const AdminUsersPage = lazy(() => import('@features/dashboard/users/UsersPage'));
+const PromotionsPage = lazy(() => import('@features/dashboard/promotions/PromotionsPage'));
 const AdminVouchersPage = lazy(() => import('@features/dashboard/vouchers/VouchersPage'));
 const AdminMarketingPage = lazy(() => import('@features/dashboard/marketing/MarketingPage'));
 const AdminAuditLogsPage = lazy(() => import('@features/dashboard/security/AuditLogsPage'));
@@ -112,6 +115,7 @@ export const router = createBrowserRouter([
         children: [
           { index: true, element: withSuspense(<AccountProfilePage />) },
           { path: 'thong-bao', element: withSuspense(<AccountNotificationsPage />) },
+          { path: 'tin-nhan', element: withSuspense(<CustomerChatPage />) },
           { path: 'thu-cung', element: withSuspense(<AccountPetsPage />) },
           { path: 'don-hang', element: withSuspense(<AccountOrdersPage />) },
           { path: 'lich-hen', element: withSuspense(<AccountBookingsPage />) },
@@ -126,6 +130,16 @@ export const router = createBrowserRouter([
         element: withSuspense(<StaffGuard />),
         children: [{ index: true, element: withSuspense(<StaffCheckinPage />) }],
       },
+      {
+        path: ROUTES.STAFF_ORDERS,
+        element: withSuspense(<StaffGuard />),
+        children: [{ index: true, element: withSuspense(<AdminOrdersPage counter />) }],
+      },
+      {
+        path: ROUTES.STAFF_MESSAGES,
+        element: withSuspense(<StaffGuard />),
+        children: [{ index: true, element: withSuspense(<SupportInboxPage />) }],
+      },
       { path: '*', element: withSuspense(<NotFoundPage />) },
     ],
   },
@@ -139,9 +153,11 @@ export const router = createBrowserRouter([
         children: [
           { index: true, element: withSuspense(<DashboardOverviewPage />) },
           { path: 'orders', element: withSuspense(<AdminOrdersPage />) },
+          { path: 'tin-nhan', element: withSuspense(<SupportInboxPage />) },
           { path: 'products', element: withSuspense(<AdminProductsPage />) },
           { path: 'services', element: withSuspense(<AdminServicesPage />) },
           { path: 'users', element: withSuspense(<AdminUsersPage />) },
+          { path: 'khuyen-mai', element: withSuspense(<PromotionsPage />) },
           { path: 'vouchers', element: withSuspense(<AdminVouchersPage />) },
           { path: 'marketing', element: withSuspense(<AdminMarketingPage />) },
           { path: 'audit-logs', element: withSuspense(<AdminAuditLogsPage />) },

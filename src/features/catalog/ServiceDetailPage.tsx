@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { CalendarCheck, Clock } from 'lucide-react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import {
   Badge,
   Breadcrumb,
@@ -17,7 +17,7 @@ import {
   buildServiceJsonLd,
 } from '@common/components';
 import { buttonVariants } from '@common/components/ui/Button';
-import { EVENT_NAMES, ROUTES } from '@common/constants';
+import { EVENT_NAMES, ROUTES, routeHelpers } from '@common/constants';
 import { useTrackEvent } from '@common/hooks';
 import { formatServiceDuration, resolveImageUrl } from '@common/utils';
 import { catalogService } from '@services/catalog.service';
@@ -25,6 +25,8 @@ import { ReviewsSection } from './components/ReviewsSection';
 
 export default function ServiceDetailPage() {
   const { slug = '' } = useParams();
+  const [params] = useSearchParams();
+  const branchId = params.get('branchId');
   const track = useTrackEvent();
 
   const { data: service, isLoading } = useQuery({
@@ -101,7 +103,7 @@ export default function ServiceDetailPage() {
             <p className="text-sm sm:text-base text-ink-body leading-relaxed">{service.description}</p>
             <div className="pt-2">
               <Link
-                to={`${ROUTES.BOOKING}?serviceId=${service.id}`}
+                to={branchId ? routeHelpers.bookingWithBranch(branchId, service.id) : `${ROUTES.BOOKING}?serviceId=${service.id}`}
                 className={buttonVariants({ variant: 'cta', size: 'lg', className: 'w-full sm:w-auto' })}
               >
                 <CalendarCheck className="w-4 h-4" /> Chọn chi nhánh &amp; khung giờ trống

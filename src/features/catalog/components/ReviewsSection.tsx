@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { BadgeCheck, ShieldCheck, ShoppingBag, Trash2 } from 'lucide-react';
+import { ArrowDownWideNarrow, BadgeCheck, ShieldCheck, ShoppingBag, Trash2 } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Card, RatingStars } from '@common/components';
@@ -60,8 +60,11 @@ export function ReviewsSection({
     },
   });
 
-  const reviews: ReviewItem[] =
-    apiReviews.length > 0 ? apiReviews : (initialReviews ?? []);
+  const isProduct = targetType === 'PRODUCT';
+  const source = apiReviews.length > 0 ? apiReviews : (initialReviews ?? []);
+  const reviews = isProduct
+    ? [...source].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+    : source;
 
   const redirectParam = encodeURIComponent(`${location.pathname}${location.search}`);
   const targetLabel = targetType === 'PRODUCT' ? 'sản phẩm' : 'dịch vụ';
@@ -83,34 +86,35 @@ export function ReviewsSection({
         <RatingStars rating={ratingAvg} count={reviewCount} />
       </div>
 
-      {/* Verified Purchase Only Notice (submission form intentionally disabled on detail pages) */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-surface-border bg-surface-subtle px-4 py-3 text-xs sm:text-sm text-ink-body">
-        <div className="flex items-start gap-2.5">
-          <ShieldCheck className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" aria-hidden="true" />
-          <span>
-            Chỉ khách hàng đã mua và thanh toán/hoàn tất đơn hàng chứa {targetLabel} này mới có thể đánh giá.{' '}
-            {user && accessToken
-              ? 'Vào mục Đơn hàng của tôi để viết, xem, sửa hoặc xóa đánh giá của bạn.'
-              : 'Vui lòng đăng nhập và truy cập Đơn hàng của tôi sau khi hoàn tất đơn.'}
-          </span>
+      {!isProduct && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-surface-border bg-surface-subtle px-4 py-3 text-xs sm:text-sm text-ink-body">
+          <div className="flex items-start gap-2.5">
+            <ShieldCheck className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" aria-hidden="true" />
+            <span>
+              Chỉ khách hàng đã mua và thanh toán/hoàn tất đơn hàng chứa {targetLabel} này mới có thể đánh giá.{' '}
+              {user && accessToken
+                ? 'Vào mục Đơn hàng của tôi để viết, xem, sửa hoặc xóa đánh giá của bạn.'
+                : 'Vui lòng đăng nhập và truy cập Đơn hàng của tôi sau khi hoàn tất đơn.'}
+            </span>
+          </div>
+          {user && accessToken ? (
+            <Link
+              to={ROUTES.ACCOUNT_ORDERS}
+              className="inline-flex items-center gap-1.5 rounded-full border border-primary bg-white px-3.5 py-1.5 text-xs font-semibold text-primary hover:bg-primary hover:text-white transition-colors shrink-0"
+            >
+              <ShoppingBag className="w-3.5 h-3.5" aria-hidden="true" />
+              Đơn hàng của tôi
+            </Link>
+          ) : (
+            <Link
+              to={`${ROUTES.LOGIN}?redirect=${redirectParam}`}
+              className="font-semibold text-primary hover:underline shrink-0"
+            >
+              Đăng nhập ngay
+            </Link>
+          )}
         </div>
-        {user && accessToken ? (
-          <Link
-            to={ROUTES.ACCOUNT_ORDERS}
-            className="inline-flex items-center gap-1.5 rounded-full border border-primary bg-white px-3.5 py-1.5 text-xs font-semibold text-primary hover:bg-primary hover:text-white transition-colors shrink-0"
-          >
-            <ShoppingBag className="w-3.5 h-3.5" aria-hidden="true" />
-            Đơn hàng của tôi
-          </Link>
-        ) : (
-          <Link
-            to={`${ROUTES.LOGIN}?redirect=${redirectParam}`}
-            className="font-semibold text-primary hover:underline shrink-0"
-          >
-            Đăng nhập ngay
-          </Link>
-        )}
-      </div>
+      )}
 
       {/* Review List */}
       {reviews.length === 0 ? (
@@ -126,49 +130,70 @@ export function ReviewsSection({
           )}
         </div>
       ) : (
-        <div className="divide-y divide-surface-border">
-          {reviews.map((rev) => {
-            const isOwnReview = Boolean(user && rev.userId && rev.userId === user.id);
-            return (
-              <article key={rev.id} className="py-3.5 first:pt-1 last:pb-0 space-y-1.5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-2 text-sm">
-                    <span className="font-semibold text-ink">{rev.authorName}</span>
-                    {rev.verifiedPurchase && (
-                      <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700">
-                        <BadgeCheck className="w-3.5 h-3.5" aria-hidden="true" /> Đã mua tại PetCare
-                      </span>
-                    )}
-                    {isOwnReview && (
-                      <Link
-                        to={ROUTES.ACCOUNT_ORDERS}
-                        className="rounded-full bg-surface-subtle border border-surface-border px-2 py-0.5 text-[11px] font-medium text-primary hover:underline"
-                      >
-                        Đánh giá của bạn · Quản lý trong Đơn hàng
-                      </Link>
-                    )}
+        <div>
+          {isProduct && reviews.length > 1 && (
+            <p className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
+              <span className="inline-flex items-center gap-1.5 font-medium">
+                <ArrowDownWideNarrow className="size-4" aria-hidden="true" />
+                Mới nhất trước
+              </span>
+              {reviews.length > 3 && <span>Cuộn để xem tất cả</span>}
+            </p>
+          )}
+          <div
+            key={targetId}
+            role={isProduct ? 'region' : undefined}
+            aria-label={isProduct ? 'Đánh giá sản phẩm, mới nhất trước' : undefined}
+            tabIndex={isProduct ? 0 : undefined}
+            data-lenis-prevent={isProduct ? '' : undefined}
+            className={cn(
+              'divide-y divide-surface-border',
+              isProduct && 'max-h-[min(20rem,55svh)] overflow-y-auto pr-3 [scrollbar-width:thin] [overflow-wrap:anywhere]',
+            )}
+          >
+            {reviews.map((rev) => {
+              const isOwnReview = Boolean(user && rev.userId && rev.userId === user.id);
+              return (
+                <article key={rev.id} className="py-3.5 first:pt-1 last:pb-0 space-y-1.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2 text-sm">
+                      <span className="font-semibold text-ink">{rev.authorName}</span>
+                      {rev.verifiedPurchase && (
+                        <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700">
+                          <BadgeCheck className="w-3.5 h-3.5" aria-hidden="true" /> Đã mua tại PetCare
+                        </span>
+                      )}
+                      {isOwnReview && (
+                        <Link
+                          to={ROUTES.ACCOUNT_ORDERS}
+                          className="rounded-full bg-surface-subtle border border-surface-border px-2 py-0.5 text-[11px] font-medium text-primary hover:underline"
+                        >
+                          Đánh giá của bạn · Quản lý trong Đơn hàng
+                        </Link>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs text-ink-muted">{formatDateVi(rev.createdAt)}</span>
+                      {isAdmin && (
+                        <button
+                          type="button"
+                          disabled={adminDeleteMutation.isPending}
+                          onClick={() => adminDeleteMutation.mutate(rev.id)}
+                          aria-label={`Xóa đánh giá của ${rev.authorName}`}
+                          title="Xóa đánh giá (Admin)"
+                          className="inline-flex items-center gap-1 rounded-md border border-surface-border px-2 py-0.5 text-[11px] font-medium text-red-600 hover:border-red-300 hover:bg-red-50 transition-colors cursor-pointer disabled:opacity-50"
+                        >
+                          <Trash2 className="w-3 h-3" aria-hidden="true" /> Xóa
+                        </button>
+                      )}
+                    </div>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs text-ink-muted">{formatDateVi(rev.createdAt)}</span>
-                    {isAdmin && (
-                      <button
-                        type="button"
-                        disabled={adminDeleteMutation.isPending}
-                        onClick={() => adminDeleteMutation.mutate(rev.id)}
-                        aria-label={`Xóa đánh giá của ${rev.authorName}`}
-                        title="Xóa đánh giá (Admin)"
-                        className="inline-flex items-center gap-1 rounded-md border border-surface-border px-2 py-0.5 text-[11px] font-medium text-red-600 hover:border-red-300 hover:bg-red-50 transition-colors cursor-pointer disabled:opacity-50"
-                      >
-                        <Trash2 className="w-3 h-3" aria-hidden="true" /> Xóa
-                      </button>
-                    )}
-                  </div>
-                </div>
-                <RatingStars rating={rev.rating} />
-                <p className="text-sm text-ink-body leading-relaxed">{rev.comment}</p>
-              </article>
-            );
-          })}
+                  <RatingStars rating={rev.rating} />
+                  <p className="text-sm text-ink-body leading-relaxed">{rev.comment}</p>
+                </article>
+              );
+            })}
+          </div>
         </div>
       )}
     </Card>

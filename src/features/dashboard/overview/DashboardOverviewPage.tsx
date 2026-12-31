@@ -54,12 +54,12 @@ import { buildQueueUrl, buildStockUrl } from '../utils/drilldown';
 import { readOverviewFilters, writeOverviewFilters } from '../utils/overviewFilters';
 import { DraggableWidgetCard } from './DraggableWidgetCard';
 import { FilterBar } from './FilterBar';
-import { BranchGeoChart } from './charts/BranchGeoChart';
 import { CategoryMixChart } from './charts/CategoryMixChart';
 import { ClvSegmentChart } from './charts/ClvSegmentChart';
 import { ConversionFunnelChart } from './charts/ConversionFunnelChart';
 import { CrossSellChart } from './charts/CrossSellChart';
 import { FulfillmentSlaChart } from './charts/FulfillmentSlaChart';
+import { LazyBranchGeoChart } from './charts/LazyBranchGeoChart';
 import { OperationalSafetySection } from './charts/OperationalSafetySection';
 import { RevenueComparisonChart, type RevenueComparisonMode } from './charts/RevenueComparisonChart';
 import type { ChartViewMode } from './ChartCard';
@@ -487,28 +487,36 @@ export default function DashboardOverviewPage() {
 
                 <div className="p-4 sm:p-5 space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs font-medium text-ink-muted">Tỷ lệ Bán chéo O2O</p>
+                    <p className="text-xs font-medium text-ink-muted">Khách dịch vụ mua kèm phụ kiện</p>
                     <Layers className="h-4 w-4 text-sky-700" aria-hidden="true" />
                   </div>
                   <p className="font-serif text-2xl font-bold text-ink tabular-nums">
-                    {overview.kpis.crossSellRatePct}%
+                    {overview.kpis.bookingCustomers ? overview.kpis.crossSellRatePct.toLocaleString('vi-VN') + '%' : '—'}
                   </p>
                   <p className="inline-flex items-center gap-1.5 text-xs text-ink-muted tabular-nums">
                     <TrendingUp className="h-3.5 w-3.5 shrink-0 text-sky-700" aria-hidden="true" />
-                    <span>Tăng AOV +{overview.kpis.crossSellAovLiftPct}%</span>
+                    <span title="Khách có lịch còn hiệu lực và mua phụ kiện trong cùng đơn đã thu. So sánh mọi loại đơn trước khi lọc loại O2O.">
+                      {overview.kpis.bookingCustomers
+                        ? (overview.kpis.accessoryCustomers + ' / ' + overview.kpis.bookingCustomers + ' khách đặt dịch vụ')
+                        : 'Chưa có khách đặt dịch vụ'}
+                    </span>
                   </p>
+                  <p className="text-xs text-ink-muted">Mọi sản phẩm · {overview.kpis.mixedCustomers ?? 0} khách</p>
                 </div>
 
                 <div className="p-4 sm:p-5 space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs font-medium text-ink-muted">Công suất &amp; CLV TB</p>
+                    <p className="text-xs font-medium text-ink-muted">Công suất theo ngày phục vụ</p>
                     <Gauge className="h-4 w-4 text-amber-700" aria-hidden="true" />
                   </div>
                   <p className="font-serif text-2xl font-bold text-ink tabular-nums">
-                    {overview.kpis.avgUtilizationPct}%
+                    {overview.kpis.slotCapacity ? overview.kpis.avgUtilizationPct.toLocaleString('vi-VN') + '%' : '—'}
+                    <span className="ml-2 font-sans text-xs font-normal text-ink-muted">
+                      {overview.kpis.slotCapacity ? overview.kpis.bookedSlots + '/' + overview.kpis.slotCapacity + ' chỗ' : 'Chưa mở lịch'}
+                    </span>
                   </p>
                   <p className="text-xs text-ink-muted tabular-nums">
-                    CLV trung bình: {formatCurrency(overview.kpis.avgClv)}
+                    <span title="Tổng giá trị các đơn đã thu từ trước đến hết kỳ, tính bình quân trên khách được chọn">CLV tích lũy TB {formatCurrency(overview.kpis.avgClv)}</span>
                   </p>
                 </div>
               </section>
@@ -536,7 +544,7 @@ export default function DashboardOverviewPage() {
                     >
                       <span className="flex items-center gap-2 font-medium text-ink-body">
                         <CheckCircle2 className="h-4 w-4 text-sky-600" aria-hidden="true" />
-                        Đơn đang chuẩn bị
+                        Đơn đang xử lý
                       </span>
                       <span className="font-mono text-sm font-bold text-ink tabular-nums">
                         {overview.actionItems.processingOrders}
@@ -621,7 +629,7 @@ export default function DashboardOverviewPage() {
                     />
                   ),
                   'branch-geo': (
-                    <BranchGeoChart
+                    <LazyBranchGeoChart
                       data={branchDistribution}
                       selectedBranchId={filter.branchId}
                       filter={filter}

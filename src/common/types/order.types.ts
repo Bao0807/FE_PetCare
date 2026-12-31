@@ -2,7 +2,8 @@ import type { BookingStatus, OrderStatus } from '@common/constants';
 import type { PetBookingInfo } from './booking.types';
 
 export type DeliveryMethod = 'PICKUP_AT_BRANCH' | 'HOME_DELIVERY';
-export type PaymentMethod = 'VNPAY' | 'PAY_AT_STORE';
+export type PaymentMethod = 'VNPAY' | 'PAY_AT_STORE' | 'COD';
+export type FulfillmentStatus = 'PENDING' | 'PREPARING' | 'READY' | 'SHIPPING' | 'DELIVERY_FAILED' | 'DELIVERED' | 'CANCELLED';
 
 export interface ProductCartItem {
   kind: 'PRODUCT';
@@ -52,7 +53,9 @@ export interface CheckoutPayload {
   paymentMethod?: PaymentMethod;
   shippingAddress?: string;
   voucherCode?: string;
+  expectedTotal?: number;
   productItems: Array<{
+    expectedUnitPrice?: number;
     productId: string;
     quantity: number;
     isCrossSell?: boolean;
@@ -87,6 +90,10 @@ export interface OrderRecord {
   orderCode: string;
   createdAt: string;
   status: OrderStatus;
+  revenueRecognized?: boolean;
+  paymentStatus?: 'UNPAID' | 'PAID' | 'FAILED' | 'CANCELLED' | 'REFUND_PENDING' | 'REFUNDED';
+  fulfillmentStatus?: FulfillmentStatus | null;
+  refundStatus?: 'PENDING' | 'REFUNDED' | null;
   subtotal: number;
   discountAmount: number;
   shippingFee: number;

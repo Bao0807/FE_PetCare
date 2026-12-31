@@ -1,3 +1,4 @@
+import { reviewSchema, serializeSchema } from './reviewSchema';
 import { Helmet } from 'react-helmet-async';
 import type { Branch, PetService, Product } from '@common/types';
 import { resolveAbsoluteImageUrl } from '@common/utils';
@@ -11,7 +12,7 @@ function toAbsoluteUrl(url: string): string {
 export function JsonLd({ data }: { data: Record<string, unknown> }) {
   return (
     <Helmet>
-      <script type="application/ld+json">{JSON.stringify(data)}</script>
+      <script type="application/ld+json">{serializeSchema(data)}</script>
     </Helmet>
   );
 }
@@ -33,11 +34,7 @@ export function buildProductJsonLd(product: Product) {
       availability:
         product.stock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
     },
-    aggregateRating: {
-      '@type': 'AggregateRating',
-      ratingValue: product.ratingAvg,
-      reviewCount: product.reviewCount,
-    },
+    ...reviewSchema(product.reviews),
   };
 }
 
@@ -46,6 +43,7 @@ export function buildServiceJsonLd(service: PetService) {
     '@context': 'https://schema.org',
     '@type': 'Service',
     name: service.name,
+    ...reviewSchema(service.reviews),
     description: service.shortDescription,
     provider: { '@type': 'VeterinaryCare', name: 'PetCare O2O' },
     offers: {
@@ -58,6 +56,7 @@ export function buildServiceJsonLd(service: PetService) {
 }
 
 export function buildLocalBusinessJsonLd(branch: Branch) {
+  const hours = branch.openHours.match(/(\d{2}:\d{2})\s*-\s*(\d{2}:\d{2})/);
   return {
     '@context': 'https://schema.org',
     '@type': 'VeterinaryCare',
@@ -77,12 +76,7 @@ export function buildLocalBusinessJsonLd(branch: Branch) {
       latitude: branch.lat,
       longitude: branch.lng,
     },
-    openingHours: 'Mo-Su 08:00-21:00',
-    aggregateRating: {
-      '@type': 'AggregateRating',
-      ratingValue: branch.ratingAvg,
-      reviewCount: branch.reviewCount,
-    },
+    openingHours: hours ? 'Mo-Su ' + hours[1] + '-' + hours[2] : undefined,
   };
 }
 

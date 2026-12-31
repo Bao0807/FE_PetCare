@@ -1,4 +1,4 @@
-import { API_ENDPOINTS, STORAGE_KEYS } from '@common/constants';
+import { API_ENDPOINTS, STORAGE_KEYS, paid } from '@common/constants';
 import type {
   CatalogQuery,
   ComboPackage,
@@ -67,6 +67,19 @@ export const catalogService = {
       list = list.filter((p) => Boolean(p.isFlashSale));
     }
 
+    if (query.sortBy === 'newest') {
+      list.sort((a, b) => (Date.parse(b.createdAt ?? '') || 0) - (Date.parse(a.createdAt ?? '') || 0));
+    }
+    if (query.sortBy === 'best_selling') {
+      const sold = new Map<string, number>();
+      for (const order of mockAdminStore.getAllOrders()) {
+        if (order.refundStatus || !['PAID', 'COMPLETED', 'PROCESSING'].includes(order.status) || !paid(order)) continue;
+        for (const { productId, quantity } of order.productItems) {
+          sold.set(productId, (sold.get(productId) ?? 0) + quantity);
+        }
+      }
+      list.sort((a, b) => (sold.get(b.id) ?? 0) - (sold.get(a.id) ?? 0));
+    }
     if (query.sortBy === 'price_asc') list.sort((a, b) => a.price - b.price);
     if (query.sortBy === 'price_desc') list.sort((a, b) => b.price - a.price);
     if (query.sortBy === 'rating_desc') list.sort((a, b) => b.ratingAvg - a.ratingAvg);

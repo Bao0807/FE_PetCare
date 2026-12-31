@@ -14,6 +14,9 @@ export function StaffGuard() {
   const setAuth = useAuthStore((s) => s.setAuth);
   const location = useLocation();
   const [signingIn, setSigningIn] = useState(false);
+  const isInbox = location.pathname === ROUTES.STAFF_MESSAGES;
+  const title = isInbox ? 'Hộp thư hỗ trợ nhân viên' : 'Cổng Check-in QR Nội bộ';
+  const feature = isInbox ? 'mở hộp thư hỗ trợ' : 'xác thực vé QR khách hàng';
 
   if (user?.role === 'STAFF' || user?.role === 'ADMIN') {
     return <Outlet />;
@@ -40,8 +43,8 @@ export function StaffGuard() {
   return (
     <Container className="py-12">
       <SeoHead
-        title="Xác thực Nhân viên Quầy — PetCare"
-        description="Khu vực quét mã QR Check-in dành riêng cho Nhân viên & Quản trị viên PetCare."
+        title={title + ' — PetCare'}
+        description="Khu vực dành cho nhân viên và quản trị viên PetCare."
         noIndex
       />
       <Card className="mx-auto max-w-md space-y-5 text-center">
@@ -50,12 +53,12 @@ export function StaffGuard() {
         </div>
         <div className="space-y-1.5">
           <h1 className="font-serif text-2xl font-semibold tracking-tight text-ink">
-            Cổng Check-in QR Nội bộ
+            {title}
           </h1>
           <p className="text-sm text-ink-muted leading-relaxed">
             {user
-              ? `Tài khoản hiện tại (${user.email} · quyền ${user.role}) không có quyền thao tác check-in tại quầy.`
-              : 'Vui lòng đăng nhập bằng tài khoản Nhân viên (STAFF) hoặc Quản trị viên (ADMIN) để xác thực vé QR khách hàng.'}
+              ? `Tài khoản hiện tại (${user.email} · quyền ${user.role}) không có quyền ${feature}.`
+              : `Đăng nhập bằng tài khoản Nhân viên hoặc Admin để ${feature}.`}
           </p>
         </div>
 

@@ -1,3 +1,4 @@
+import { saleRefresh } from '@common/utils/discount';
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Search, ShoppingBag } from 'lucide-react';
@@ -15,7 +16,7 @@ import {
 } from '@common/components';
 import { ROUTES } from '@common/constants';
 import { useDebounce } from '@common/hooks';
-import type { PetType, ProductCategory } from '@common/types';
+import type { CatalogQuery, PetType, ProductCategory } from '@common/types';
 import { catalogService } from '@services/catalog.service';
 
 const CATEGORIES: Array<{ value: ProductCategory | 'ALL'; label: string }> = [
@@ -33,7 +34,7 @@ export default function ProductListPage() {
   const [search, setSearch] = useState(initialQuery);
   const [category, setCategory] = useState<ProductCategory | 'ALL'>('ALL');
   const [petType, setPetType] = useState<PetType>('ALL');
-  const [sortBy, setSortBy] = useState<'featured' | 'price_asc' | 'price_desc' | 'rating_desc'>('featured');
+  const [sortBy, setSortBy] = useState<NonNullable<CatalogQuery['sortBy']>>('featured');
   const [page, setPage] = useState(1);
 
   useEffect(() => {
@@ -47,6 +48,8 @@ export default function ProductListPage() {
   const debouncedSearch = useDebounce(search, 250);
 
   const { data, isLoading } = useQuery({
+    refetchInterval: q => saleRefresh(q.state.data?.items),
+    staleTime: 0, refetchOnWindowFocus: true,
     queryKey: ['products', { debouncedSearch, category, petType, sortBy, page }],
     queryFn: () =>
       catalogService.getProducts({
@@ -91,7 +94,7 @@ export default function ProductListPage() {
         <Card className="space-y-4">
           <div className="grid gap-3 md:grid-cols-12">
             <div className="relative md:col-span-5">
-              <Search className="pointer-events-none absolute left-3.5 top-3.5 w-4 h-4 text-zinc-400" />
+              <Search aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 z-10 size-4 -translate-y-1/2 text-zinc-500" />
               <Input
                 id="product-search"
                 name="search"
@@ -136,17 +139,20 @@ export default function ProductListPage() {
               className="h-11 rounded-xl border border-surface-strong bg-white px-3 text-base sm:text-sm font-medium text-ink focus:border-ink focus:outline-none md:col-span-4"
             >
               <option value="featured">Sắp xếp: Nổi bật</option>
+              <option value="newest">Mới nhất</option>
+              <option value="best_selling">Bán chạy nhất</option>
               <option value="price_asc">Giá tăng dần</option>
               <option value="price_desc">Giá giảm dần</option>
               <option value="rating_desc">Đánh giá cao nhất</option>
             </select>
           </div>
-          <div className="flex gap-2 overflow-x-auto no-scrollbar pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0">
+          <div className="flex flex-wrap gap-2">
             {CATEGORIES.map((cat) => {
               const active = category === cat.value;
               return (
                 <button
                   key={cat.value}
+                  aria-pressed={active}
                   type="button"
                   onClick={() => {
                     setCategory(cat.value);
@@ -154,8 +160,8 @@ export default function ProductListPage() {
                   }}
                   className={
                     active
-                      ? 'inline-flex min-h-9 shrink-0 items-center justify-center rounded-full border border-primary bg-white px-4 py-1.5 font-heading text-xs sm:text-sm font-semibold text-primary ring-1 ring-primary shadow-sm transition-all duration-150 cursor-pointer active:scale-[0.98]'
-                      : 'inline-flex min-h-9 shrink-0 items-center justify-center rounded-full border border-surface-strong bg-white px-4 py-1.5 font-heading text-xs sm:text-sm font-semibold text-ink hover:border-primary hover:text-primary transition-all duration-150 cursor-pointer active:scale-[0.98]'
+                      ? 'inline-flex min-h-10 shrink-0 items-center justify-center rounded-full border border-primary bg-white px-4 py-1.5 font-heading text-xs sm:text-sm font-semibold text-primary ring-1 ring-primary shadow-sm transition-all duration-150 cursor-pointer active:scale-[0.98]'
+                      : 'inline-flex min-h-10 shrink-0 items-center justify-center rounded-full border border-surface-strong bg-white px-4 py-1.5 font-heading text-xs sm:text-sm font-semibold text-ink hover:border-primary hover:text-primary transition-all duration-150 cursor-pointer active:scale-[0.98]'
                   }
                 >
                   {cat.label}
@@ -166,7 +172,7 @@ export default function ProductListPage() {
         </Card>
 
         {isLoading ? (
-          <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-4">
+          <div className="grid grid-cols-1 min-[350px]:grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-4">
             {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => <Skeleton key={i} className="h-80" />)}
           </div>
         ) : !data?.items.length ? (
@@ -177,7 +183,7 @@ export default function ProductListPage() {
           />
         ) : (
           <>
-            <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-4">
+            <div className="grid grid-cols-1 min-[350px]:grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-4">
               {data.items.map((product) => (
                 <ProductCard key={product.id} product={product} />
               ))}

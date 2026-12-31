@@ -44,7 +44,7 @@ export function TimeSlotHeatmap({
       branch.branchShortName,
       ...slots.map((slot) => {
         const cell = cellMap.get(`${branch.branchId}__${slot}`);
-        return cell ? `${cell.utilizationPct}% (${cell.bookings}/${cell.capacity})` : '0%';
+        return cell?.capacity ? `${cell.utilizationPct}% (${cell.bookings}/${cell.capacity})` : 'Chưa mở lịch';
       }),
     ]),
   };
@@ -53,10 +53,10 @@ export function TimeSlotHeatmap({
     <ChartCard
       title="Công suất Khung giờ & Chi nhánh"
       icon={<CalendarClock className="h-4 w-4 text-amber-700" />}
-      infoTooltip="So sánh công suất các chi nhánh theo kỳ, danh mục, kênh và loại đơn đang chọn."
+      infoTooltip="Theo ngày phục vụ. Công suất bằng số lịch đã xác nhận hoặc đã tiếp nhận chia tổng chỗ mở. Không tính giữ chỗ tạm và lịch hủy."
       tableData={tableData}
     >
-      {branches.length === 0 || slots.length === 0 ? (
+      {branches.length === 0 || slots.length === 0 || selectedBranchId === 'UNASSIGNED' ? (
         <EmptyState
           title="Chưa có dữ liệu khung giờ"
           description="Không có lịch hẹn trong phạm vi lọc hiện tại."
@@ -110,6 +110,9 @@ export function TimeSlotHeatmap({
                       const pct = cell?.utilizationPct ?? 0;
                       const bookings = cell?.bookings ?? 0;
                       const capacity = cell?.capacity ?? 0;
+                      if (!capacity) {
+                        return <span key={slot} title="Chưa mở lịch" className="self-stretch grid place-items-center text-xs text-ink-muted">—</span>;
+                      }
                       const revenue = cell?.revenue ?? 0;
 
                       return (
@@ -140,7 +143,8 @@ export function TimeSlotHeatmap({
                               {branch.branchShortName} · {slot}
                             </p>
                             <p className="tabular-nums">
-                              Công suất: {pct}% ({bookings}/{capacity} chỗ)
+                              Công suất {pct}% ({bookings}/{capacity} chỗ)
+                              {cell?.held ? ' · Đang giữ ' + cell.held + ' chỗ' : ''}
                             </p>
                             <p className="tabular-nums text-blue-300">
                               Doanh thu: {formatCurrency(revenue)}

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { UNASSIGNED_BRANCH, UNASSIGNED_BRANCH_LABEL } from '../utils/drilldown';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Building2,
@@ -22,11 +22,8 @@ import {
 import { toast } from 'sonner';
 import { Button } from '@common/components';
 import {
-  ALLOWED_BOOKING_TRANSITIONS,
-  ALLOWED_ORDER_TRANSITIONS,
-  BOOKING_STATUS_META,
+  ROUTES, canCollectAtCounter, deliveryLabels, matchesOrderStatus, orderLabel, paid, paymentLabel, paymentNames, productAction,
   ORDER_STATUS_META,
-  type BookingStatus,
   type OrderStatus,
 } from '@common/constants';
 import type { AdminOrderRecord, AnalyticsOrderSegment } from '@common/types';
@@ -44,7 +41,7 @@ import {
   DialogTitle,
   EmptyState,
   ErrorState,
-  OrderStatusBadge,
+  StatusBadge,
   QuickFilterCards,
   Select,
   SelectContent,
@@ -57,6 +54,18 @@ import {
 } from '../components/ui';
 import { exportCsvFile } from '../utils/csvExport';
 
+import { ExceptionActions, OrderConfirmation, OrderHistory, VisitActions, needsConfirmation, type Command } from './OrderActions';
+import { apiRequest } from '@lib/apiClient';
+import { useAuthStore } from '@stores/auth.store';
+
+function ProgressBadge({ order }: { order: AdminOrderRecord }) {
+  const tone = order.refundStatus === 'PENDING' || order.fulfillmentStatus === 'DELIVERY_FAILED'
+    || order.bookings.some(b => b.status === 'NO_SHOW') ? 'rose'
+    : order.status === 'COMPLETED' ? 'emerald' : order.status === 'CANCELLED' ? 'slate'
+    : order.status === 'FAILED' ? 'rose' : order.status === 'PENDING_PAYMENT' ? 'amber' : 'sky';
+  return <StatusBadge tone={tone} withDot>{orderLabel(order)}</StatusBadge>;
+}
+
 const VALID_ORDER_STATUSES: Array<OrderStatus | 'ALL'> = [
   'ALL',
   'PENDING_PAYMENT',
@@ -67,7 +76,9 @@ const VALID_ORDER_STATUSES: Array<OrderStatus | 'ALL'> = [
   'FAILED',
 ];
 
-export default function OrdersPage() {
+export default function OrdersPage({ counter = false }: { counter?: boolean }) {
+  const user = useAuthStore(s => s.user);
+  const staff = user?.role === 'STAFF';
   const [searchParams, setSearchParams] = useSearchParams();
   const queryClient = useQueryClient();
 
@@ -75,19 +86,20 @@ export default function OrdersPage() {
   const initialPayment = searchParams.get('paymentMethod') as
     | 'ALL'
     | 'VNPAY'
-    | 'PAY_AT_STORE'
+    | 'PAY_AT_STORE' | 'COD'
     | null;
   const [search, setSearch] = useState(() => searchParams.get('q') ?? '');
   const [statusFilter, setStatusFilter] = useState<OrderStatus | 'ALL'>(
     initialStatus && VALID_ORDER_STATUSES.includes(initialStatus) ? initialStatus : 'ALL'
   );
-  const [paymentFilter, setPaymentFilter] = useState<'ALL' | 'VNPAY' | 'PAY_AT_STORE'>(
-    initialPayment === 'VNPAY' || initialPayment === 'PAY_AT_STORE' ? initialPayment : 'ALL'
+  const [paymentFilter, setPaymentFilter] = useState<'ALL' | 'VNPAY' | 'PAY_AT_STORE' | 'COD'>(
+    initialPayment === 'COD' || initialPayment === 'VNPAY' || initialPayment === 'PAY_AT_STORE' ? initialPayment : 'ALL'
   );
   const [branchFilter, setBranchFilter] = useState<string>(
     () => searchParams.get('branchId') || 'ALL'
   );
-  const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
+  const [confirmation, setConfirmation] = useState<Command | null>(null);
+  const [selectedOrderId, setSelectedOrderId] = useState<string | null>(() => searchParams.get('open'));
 
   const utmFilter = searchParams.get('utm') || 'ALL';
   const monthFilter = searchParams.get('month') || '';
@@ -104,7 +116,7 @@ export default function OrdersPage() {
     );
     setBranchFilter(searchParams.get('branchId') || 'ALL');
     const paramPay = searchParams.get('paymentMethod');
-    setPaymentFilter(paramPay === 'VNPAY' || paramPay === 'PAY_AT_STORE' ? paramPay : 'ALL');
+    setPaymentFilter(paramPay === 'COD' || paramPay === 'VNPAY' || paramPay === 'PAY_AT_STORE' ? paramPay : 'ALL');
     const paramQ = searchParams.get('q');
     if (paramQ !== null) setSearch(paramQ);
   }, [searchParams]);
@@ -117,7 +129,7 @@ export default function OrdersPage() {
 
   const ordersQuery = useQuery({
     queryKey: [
-      'admin-orders',
+      'admin-orders', user?.id, counter,
       {
         utmFilter,
         fromDateFilter,
@@ -127,51 +139,30 @@ export default function OrdersPage() {
       },
     ],
     queryFn: () =>
-      adminService.getOrders({
+      counter ? apiRequest<AdminOrderRecord[]>('/operations/orders') : adminService.getOrders({
         utmSource: utmFilter !== 'ALL' ? utmFilter : undefined,
         from: fromDateFilter || undefined,
         to: toDateFilter || undefined,
         category: categoryFilter !== 'ALL' ? categoryFilter : undefined,
         segment: segmentFilter !== 'ALL' ? (segmentFilter as AnalyticsOrderSegment) : undefined,
       }),
-    staleTime: 60_000,
+    staleTime: 5_000,
+    refetchInterval: selectedOrderId ? 12_000 : 30_000,
   });
 
-  const orderStatusMutation = useMutation({
-    mutationFn: ({ orderId, status }: { orderId: string; status: OrderStatus }) =>
-      adminService.updateOrderStatus(orderId, status),
-    onSuccess: (updated) => {
-      toast.success(`Đã cập nhật đơn #${updated.orderCode}`);
-      void queryClient.invalidateQueries({ queryKey: ['admin-orders'] });
-      void queryClient.invalidateQueries({ queryKey: ['admin-analytics'] });
-      void queryClient.invalidateQueries({ queryKey: ['my-orders'] });
-      void queryClient.invalidateQueries({ queryKey: ['products'] });
-      void queryClient.invalidateQueries({ queryKey: ['admin-products'] });
+  const update = useMutation({
+    mutationFn: ({ orderId, ...body }: Command & { orderId: string }) =>
+      apiRequest<AdminOrderRecord>('/operations/orders/' + orderId, { method: 'PATCH', body: JSON.stringify(body) }),
+    onSuccess: async updated => {
+      setConfirmation(null);
+      toast.success(updated.status === 'COMPLETED' ? 'Đơn đã hoàn tất' : 'Đã cập nhật đơn #' + updated.orderCode,
+        { id: 'order-update', duration: 1800 });
+      await Promise.all(['admin-orders', 'admin-analytics', 'my-orders', 'time-slots', 'order-history', 'my-notifications', 'products', 'admin-products']
+        .map(key => queryClient.invalidateQueries({ queryKey: [key] })));
     },
-    onError: (err) => {
-      toast.error(err instanceof Error ? err.message : 'Không thể cập nhật trạng thái đơn.');
-    },
-  });
-
-  const bookingStatusMutation = useMutation({
-    mutationFn: ({
-      orderId,
-      bookingId,
-      status,
-    }: {
-      orderId: string;
-      bookingId: string;
-      status: BookingStatus;
-    }) => adminService.updateBookingStatus(orderId, bookingId, status),
-    onSuccess: () => {
-      toast.success('Đã cập nhật trạng thái lịch hẹn.');
-      void queryClient.invalidateQueries({ queryKey: ['admin-orders'] });
-      void queryClient.invalidateQueries({ queryKey: ['admin-analytics'] });
-      void queryClient.invalidateQueries({ queryKey: ['my-orders'] });
-      void queryClient.invalidateQueries({ queryKey: ['slots'] });
-    },
-    onError: (err) => {
-      toast.error(err instanceof Error ? err.message : 'Không thể cập nhật trạng thái lịch hẹn.');
+    onError: err => {
+      toast.error(err instanceof Error ? err.message : 'Không thể cập nhật đơn hàng.');
+      void ordersQuery.refetch();
     },
   });
 
@@ -184,7 +175,7 @@ export default function OrdersPage() {
 
   const orders = useMemo(() => {
     return allOrders.filter((o) => {
-      if (statusFilter !== 'ALL' && o.status !== statusFilter) return false;
+      if (!matchesOrderStatus(o, statusFilter)) return false;
       if (paymentFilter !== 'ALL' && (o.paymentMethod ?? 'VNPAY') !== paymentFilter) return false;
       if (!orderMatchesBranch(o, branchFilter)) return false;
       // getOrders already applies the report's date, channel, category and segment filters.
@@ -223,7 +214,7 @@ export default function OrdersPage() {
     () => ({
       all: allOrders.length,
       pending: allOrders.filter((o) => o.status === 'PENDING_PAYMENT').length,
-      processing: allOrders.filter((o) => o.status === 'PROCESSING').length,
+      processing: allOrders.filter(o => matchesOrderStatus(o, 'PROCESSING')).length,
       completed: allOrders.filter((o) => o.status === 'COMPLETED').length,
     }),
     [allOrders]
@@ -240,7 +231,7 @@ export default function OrdersPage() {
     },
     {
       key: 'PROCESSING',
-      label: 'Đang chuẩn bị',
+      label: 'Đang xử lý',
       count: orderCounts.processing,
       icon: Package,
       iconClassName: 'text-sky-600',
@@ -255,8 +246,8 @@ export default function OrdersPage() {
   ];
 
   const selectedOrder = useMemo(
-    () => orders.find((o) => o.orderId === selectedOrderId) ?? null,
-    [orders, selectedOrderId]
+    () => ordersQuery.data?.find(o => o.orderId === selectedOrderId || o.orderCode === selectedOrderId) ?? null,
+    [ordersQuery.data, selectedOrderId]
   );
 
   const handleStatusFilterChange = (val: OrderStatus | 'ALL') => {
@@ -280,6 +271,7 @@ export default function OrdersPage() {
         'Số điện thoại',
         'Email',
         'Chi nhánh',
+        'Phương thức',
         'Thanh toán',
         'Nguồn UTM',
         'Tổng tiền',
@@ -292,10 +284,11 @@ export default function OrdersPage() {
         o.customerPhone,
         o.customerEmail,
         o.branchName ?? '',
-        o.paymentMethod === 'PAY_AT_STORE' ? 'Tại quầy' : 'VNPay',
+        paymentNames[o.paymentMethod ?? 'VNPAY'],
+        paymentLabel(o),
         o.utmSource ?? 'direct',
         o.totalAmount,
-        ORDER_STATUS_META[o.status].label,
+        orderLabel(o),
       ])
     );
     toast.success(`Đã xuất ${orders.length} đơn hàng ra CSV.`);
@@ -369,16 +362,19 @@ export default function OrdersPage() {
       accessorKey: 'status',
       header: 'Trạng thái',
       meta: { className: 'w-[18%]' },
-      cell: ({ row }) => <OrderStatusBadge status={row.original.status} />,
+      cell: ({ row }) => <ProgressBadge order={row.original} />,
     },
     {
       accessorKey: 'totalAmount',
       header: 'Tổng tiền',
       meta: { align: 'right', className: 'w-[13%]' },
       cell: ({ row }) => (
-        <span className="font-semibold text-ink tabular-nums whitespace-nowrap">
-          {formatCurrency(row.original.totalAmount)}
-        </span>
+        <div className="space-y-0.5">
+          <span className="font-semibold text-ink tabular-nums whitespace-nowrap">
+            {formatCurrency(row.original.totalAmount)}
+          </span>
+          <p className="text-xs text-ink-muted">{paymentLabel(row.original)}</p>
+        </div>
       ),
     },
     {
@@ -403,8 +399,22 @@ export default function OrdersPage() {
     },
   ];
 
+  const nextProduct = selectedOrder && productAction(selectedOrder);
+  const canHandleGoods = selectedOrder && (!staff || selectedOrder.deliveryMethod !== 'HOME_DELIVERY');
+  function run(action: string, bookingId?: string) {
+    if (!selectedOrder || update.isPending) return;
+    if (needsConfirmation(action)) setConfirmation({ action, bookingId });
+    else update.mutate({ orderId: selectedOrder.orderId, action, bookingId });
+  }
+
   return (
-    <div className="space-y-5">
+    <div className={counter ? 'mx-auto max-w-screen-xl space-y-5 px-4 py-6' : 'space-y-5'}>
+      {counter && (
+        <div className="flex items-center justify-between gap-4">
+          <h1 className="font-serif text-2xl font-semibold">Đơn tại quầy</h1>
+          <Link className="font-semibold text-primary" to={ROUTES.STAFF_CHECKIN}>Check-in QR</Link>
+        </div>
+      )}
       <QuickFilterCards
         items={quickFilterItems}
         activeKey={statusFilter}
@@ -414,7 +424,7 @@ export default function OrdersPage() {
 
       {/* Filter Toolbar */}
       <div className="flex flex-col gap-3 rounded-xl border border-surface-border bg-white p-4 lg:flex-row lg:items-center lg:justify-between">
-        <div className="grid flex-1 gap-3 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr]">
+        <div className={staff ? 'grid flex-1 gap-3 sm:grid-cols-3' : 'grid flex-1 gap-3 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr]'}>
           <div className="relative">
             <Search
               className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-subtle"
@@ -449,7 +459,7 @@ export default function OrdersPage() {
 
           <Select
             value={paymentFilter}
-            onValueChange={(v) => setPaymentFilter(v as 'ALL' | 'VNPAY' | 'PAY_AT_STORE')}
+            onValueChange={(v) => setPaymentFilter(v as 'ALL' | 'VNPAY' | 'PAY_AT_STORE' | 'COD')}
           >
             <SelectTrigger aria-label="Lọc theo phương thức thanh toán">
               <SelectValue placeholder="Thanh toán" />
@@ -457,11 +467,12 @@ export default function OrdersPage() {
             <SelectContent>
               <SelectItem value="ALL">Mọi hình thức thanh toán</SelectItem>
               <SelectItem value="VNPAY">VNPay Online</SelectItem>
+              <SelectItem value="COD">COD</SelectItem>
               <SelectItem value="PAY_AT_STORE">Thanh toán tại quầy</SelectItem>
             </SelectContent>
           </Select>
 
-          <Select
+          {!staff && <Select
             value={branchFilter}
             onValueChange={(val) => {
               setBranchFilter(val);
@@ -483,10 +494,10 @@ export default function OrdersPage() {
                 </SelectItem>
               ))}
             </SelectContent>
-          </Select>
+          </Select>}
         </div>
 
-        <Button
+        {!staff && <Button
           variant="secondary"
           size="sm"
           onClick={handleExportCsv}
@@ -495,7 +506,7 @@ export default function OrdersPage() {
         >
           <Download className="h-3.5 w-3.5" aria-hidden="true" />
           Xuất CSV ({orders.length})
-        </Button>
+        </Button>}
       </div>
 
       {hasDrilldownParams && (
@@ -612,7 +623,7 @@ export default function OrdersPage() {
       <Dialog
         open={Boolean(selectedOrder)}
         onOpenChange={(open) => {
-          if (!open) setSelectedOrderId(null);
+          if (!open) { setSelectedOrderId(null); setConfirmation(null); }
         }}
       >
         <DialogContent variant="sheet-right">
@@ -621,48 +632,25 @@ export default function OrdersPage() {
               <DialogHeader>
                 <div className="flex flex-wrap items-center gap-2.5 pr-8">
                   <DialogTitle className="font-mono">Đơn #{selectedOrder.orderCode}</DialogTitle>
-                  <OrderStatusBadge status={selectedOrder.status} />
+                  <ProgressBadge order={selectedOrder} />
                 </div>
                 <DialogDescription>
                   Tạo lúc {formatDateTimeVi(selectedOrder.createdAt)} ·{' '}
-                  {selectedOrder.paymentMethod === 'PAY_AT_STORE'
-                    ? 'Thanh toán tại quầy'
-                    : 'Thanh toán VNPay'}
+                  {paymentNames[selectedOrder.paymentMethod ?? 'VNPAY']} · {paymentLabel(selectedOrder)}
                 </DialogDescription>
               </DialogHeader>
 
               <div className="flex-1 overflow-y-auto px-6 py-5 space-y-6">
-                {ALLOWED_ORDER_TRANSITIONS[selectedOrder.status].length > 0 && (
-                  <div className="rounded-xl border border-surface-border bg-surface-subtle/60 p-4 space-y-2.5">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
-                      Chuyển trạng thái đơn hàng
-                    </p>
-                    <div className="flex flex-wrap gap-2">
-                      {ALLOWED_ORDER_TRANSITIONS[selectedOrder.status].map((nextStatus) => (
-                        <Button
-                          key={nextStatus}
-                          variant={nextStatus === 'CANCELLED' || nextStatus === 'FAILED' ? 'danger' : 'secondary'}
-                          size="sm"
-                          disabled={orderStatusMutation.isPending}
-                          onClick={() =>
-                            orderStatusMutation.mutate({
-                              orderId: selectedOrder.orderId,
-                              status: nextStatus,
-                            })
-                          }
-                          className="h-8 min-h-8 rounded-lg px-3 text-xs"
-                        >
-                          {ORDER_STATUS_META[nextStatus].label}
-                        </Button>
-                      ))}
-                    </div>
-                  </div>
+                {canCollectAtCounter(selectedOrder) && canHandleGoods && (
+                  <Button variant="cta" size="sm" disabled={update.isPending} onClick={() => run('PAID')}>
+                    Xác nhận đã thu {formatCurrency(selectedOrder.totalAmount)}
+                  </Button>
                 )}
 
                 {/* Customer Info */}
                 <section className="space-y-2">
                   <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
-                    Thông tin khách hàng &amp; Giao nhận
+                    Khách hàng
                   </h3>
                   <div className="rounded-xl border border-surface-border bg-white p-4 text-sm space-y-2">
                     <p className="flex items-center gap-2 font-semibold text-ink">
@@ -677,7 +665,7 @@ export default function OrdersPage() {
                       <Mail className="h-3.5 w-3.5 text-ink-muted" aria-hidden="true" />
                       {selectedOrder.customerEmail}
                     </p>
-                    {selectedOrder.branchName && (
+                    {selectedOrder.branchName && !selectedOrder.bookings.length && (
                       <p className="flex items-center gap-2 text-ink-body">
                         <Building2 className="h-3.5 w-3.5 text-ink-muted" aria-hidden="true" />
                         {selectedOrder.branchName}
@@ -689,7 +677,7 @@ export default function OrdersPage() {
                         <span>{selectedOrder.shippingAddress}</span>
                       </p>
                     )}
-                    {selectedOrder.invoicePdfUrl && (
+                    {paid(selectedOrder) && selectedOrder.invoicePdfUrl && (
                       <div className="pt-2">
                         <a
                           href={selectedOrder.invoicePdfUrl}
@@ -713,7 +701,6 @@ export default function OrdersPage() {
                     </h3>
                     <div className="space-y-3">
                       {selectedOrder.bookings.map((bk) => {
-                        const transitions = ALLOWED_BOOKING_TRANSITIONS[bk.status];
                         return (
                           <div
                             key={bk.bookingId}
@@ -733,30 +720,7 @@ export default function OrdersPage() {
                               <BookingStatusBadge status={bk.status} />
                             </div>
 
-                            {transitions.length > 0 && (
-                              <div className="flex flex-wrap items-center gap-2 border-t border-surface-border pt-2.5">
-                                <span className="text-[11px] font-medium text-ink-muted">
-                                  Cập nhật lịch:
-                                </span>
-                                {transitions.map((nextBk) => (
-                                  <button
-                                    key={nextBk}
-                                    type="button"
-                                    disabled={bookingStatusMutation.isPending}
-                                    onClick={() =>
-                                      bookingStatusMutation.mutate({
-                                        orderId: selectedOrder.orderId,
-                                        bookingId: bk.bookingId,
-                                        status: nextBk,
-                                      })
-                                    }
-                                    className="rounded-md border border-surface-border bg-surface-subtle px-2 py-1 text-xs font-medium text-ink hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:opacity-50 cursor-pointer"
-                                  >
-                                    {BOOKING_STATUS_META[nextBk].label}
-                                  </button>
-                                ))}
-                              </div>
-                            )}
+                            <VisitActions booking={bk} pending={update.isPending} run={run} collected={paid(selectedOrder)} />
                           </div>
                         );
                       })}
@@ -768,7 +732,7 @@ export default function OrdersPage() {
                 {selectedOrder.productItems.length > 0 && (
                   <section className="space-y-2">
                     <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
-                      Sản phẩm ({selectedOrder.productItems.length})
+                      Sản phẩm · {selectedOrder.deliveryMethod === 'HOME_DELIVERY' ? 'Giao tận nơi' : 'Nhận tại quầy'}
                     </h3>
                     <ul className="divide-y divide-surface-border rounded-xl border border-surface-border bg-white">
                       {selectedOrder.productItems.map((item) => (
@@ -788,6 +752,18 @@ export default function OrdersPage() {
                         </li>
                       ))}
                     </ul>
+                    <div className="flex flex-wrap items-center gap-2 empty:hidden">
+                      {selectedOrder.fulfillmentStatus && selectedOrder.bookings.length > 0 && (
+                        <StatusBadge tone="sky" withDot>{deliveryLabels[selectedOrder.fulfillmentStatus]}</StatusBadge>
+                      )}
+                      {nextProduct && canHandleGoods && (
+                        <Button variant={canCollectAtCounter(selectedOrder) ? 'secondary' : 'cta'} size="sm" className="ml-auto"
+                          disabled={update.isPending || (nextProduct.action === 'DELIVERED' && !paid(selectedOrder))}
+                          onClick={() => run(nextProduct.action)}>
+                          {nextProduct.label}
+                        </Button>
+                      )}
+                    </div>
                   </section>
                 )}
 
@@ -807,10 +783,10 @@ export default function OrdersPage() {
                       </span>
                     </div>
                   )}
-                  <div className="flex justify-between text-ink-muted">
+                  {selectedOrder.productItems.length > 0 && selectedOrder.deliveryMethod === 'HOME_DELIVERY' && <div className="flex justify-between text-ink-muted">
                     <span>Phí vận chuyển</span>
                     <span className="tabular-nums">{formatCurrency(selectedOrder.shippingFee)}</span>
-                  </div>
+                  </div>}
                   <div className="flex justify-between border-t border-surface-border pt-2 font-semibold text-ink">
                     <span>Tổng thanh toán</span>
                     <span className="font-serif text-base tabular-nums">
@@ -818,6 +794,13 @@ export default function OrdersPage() {
                     </span>
                   </div>
                 </section>
+                <OrderHistory key={selectedOrder.orderId} order={selectedOrder} />
+                {!staff && <ExceptionActions order={selectedOrder} pending={update.isPending} run={run} />}
+                {confirmation && (
+                  <OrderConfirmation order={selectedOrder} command={confirmation} pending={update.isPending}
+                    close={() => setConfirmation(null)}
+                    submit={command => update.mutate({ orderId: selectedOrder.orderId, ...command })} />
+                )}
               </div>
             </>
           )}

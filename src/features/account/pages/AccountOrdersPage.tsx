@@ -23,7 +23,10 @@ import {
   SeoHead,
   Skeleton,
 } from '@common/components';
-import { ORDER_STATUS_META, ROUTES, type OrderStatus } from '@common/constants';
+import {
+  BOOKING_STATUS_META, ORDER_STATUS_META, ROUTES, canCancelOrder, deliveryLabels,
+  matchesOrderStatus, orderLabel, paid, paymentLabel, paymentNames, type OrderStatus,
+} from '@common/constants';
 import type { OrderRecord, ProductCartItem, ReviewItem } from '@common/types';
 import { cn, formatCurrency, formatDateTimeVi, formatDateVi, getPurchasableStock } from '@common/utils';
 import { catalogService } from '@services/catalog.service';
@@ -36,7 +39,7 @@ const FILTER_TABS: Array<{ value: OrderStatus | 'ALL'; label: string }> = [
   { value: 'ALL', label: 'Tất cả' },
   { value: 'PENDING_PAYMENT', label: 'Chờ thanh toán' },
   { value: 'PAID', label: 'Đã thanh toán' },
-  { value: 'PROCESSING', label: 'Đang chuẩn bị' },
+  { value: 'PROCESSING', label: 'Đang xử lý' },
   { value: 'COMPLETED', label: 'Hoàn tất' },
   { value: 'CANCELLED', label: 'Đã hủy' },
 ];
@@ -56,6 +59,7 @@ export default function AccountOrdersPage() {
 
   const { data: orders = [], isLoading } = useQuery({
     queryKey: ['my-orders', user?.id],
+    refetchInterval: 20000,
     queryFn: () => orderService.getMyOrders(),
     enabled: Boolean(user),
   });
@@ -170,7 +174,7 @@ export default function AccountOrdersPage() {
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return orders.filter((ord) => {
-      if (statusFilter !== 'ALL' && ord.status !== statusFilter) return false;
+      if (!matchesOrderStatus(ord, statusFilter)) return false;
       if (q && !ord.orderCode.toLowerCase().includes(q)) return false;
       return true;
     });
@@ -200,13 +204,25 @@ export default function AccountOrdersPage() {
           </div>
         </div>
 
-        <div className="flex gap-1.5 overflow-x-auto no-scrollbar border-t border-surface-border pt-3 pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0">
+        <select
+          aria-label="Lọc trạng thái đơn"
+          className="h-11 w-full rounded-xl border border-surface-border bg-white px-3 text-base text-ink sm:hidden"
+          value={statusFilter}
+          onChange={e => setStatusFilter(e.target.value as OrderStatus | 'ALL')}
+        >
+          {FILTER_TABS.map(tab => (
+            <option key={tab.value} value={tab.value}>
+              {tab.value === 'ALL' ? 'Tất cả đơn hàng' : tab.label} ({orders.filter(order => matchesOrderStatus(order, tab.value)).length})
+            </option>
+          ))}
+        </select>
+        <div className="hidden flex-wrap gap-1.5 border-t border-surface-border pt-3 sm:flex">
           {FILTER_TABS.map((tab) => {
             const active = statusFilter === tab.value;
             const count =
               tab.value === 'ALL'
                 ? orders.length
-                : orders.filter((o) => o.status === tab.value).length;
+                : orders.filter(o => matchesOrderStatus(o, tab.value)).length;
             return (
               <button
                 key={tab.value}
@@ -255,24 +271,16 @@ export default function AccountOrdersPage() {
         <div className="space-y-4">
           {filtered.map((order) => {
             const statusMeta = ORDER_STATUS_META[order.status];
-            const canCancel =
-              (order.status === 'PENDING_PAYMENT' || order.status === 'PROCESSING') &&
-              !order.bookings.some(
-                (bk) =>
-                  bk.status === 'CHECKED_IN' || bk.status === 'IN_SERVICE' || bk.status === 'COMPLETED'
-              );
-            const canInvoice =
-              order.status !== 'CANCELLED' &&
-              order.status !== 'FAILED' &&
-              order.status !== 'PENDING_PAYMENT';
-            const canReviewOrder = order.status === 'PAID' || order.status === 'COMPLETED';
+            const canCancel = canCancelOrder(order);
+            const canInvoice = paid(order);
+            const canReviewOrder = paid(order) && (order.fulfillmentStatus === 'DELIVERED' || order.status === 'COMPLETED');
 
             return (
               <Card key={order.orderId} className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-surface-border pb-3">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-mono font-bold text-ink">#{order.orderCode}</span>
-                    <Badge variant={statusMeta.variant}>{statusMeta.label}</Badge>
+                    <Badge variant={statusMeta.variant}>{orderLabel(order)}</Badge>
                     <span className="text-xs text-ink-muted">· {formatDateTimeVi(order.createdAt)}</span>
                   </div>
                   <div className="font-heading text-base font-bold text-ink">
@@ -284,6 +292,9 @@ export default function AccountOrdersPage() {
                   <div className="space-y-2 text-xs sm:text-sm">
                     <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-muted">
                       <ShoppingBag className="w-3.5 h-3.5 text-ink" /> Sản phẩm ({order.productItems.length})
+                      {order.bookings.length > 0 && order.fulfillmentStatus && matchesOrderStatus(order, 'PROCESSING') && (
+                        <span>· {deliveryLabels[order.fulfillmentStatus]}</span>
+                      )}
                     </div>
                     <div className="divide-y divide-surface-border rounded-xl border border-surface-border bg-surface-subtle px-3.5">
                       {order.productItems.map((item, idx) => {
@@ -293,12 +304,12 @@ export default function AccountOrdersPage() {
                         return (
                           <div
                             key={`${item.productId}-${idx}`}
-                            className="flex flex-wrap items-center justify-between gap-3 py-2.5"
+                            className="flex flex-col gap-2 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
                           >
                             <span className="text-ink min-w-0 flex-1">
                               {item.name} <strong className="text-ink-muted">×{item.quantity}</strong>
                             </span>
-                            <div className="flex items-center gap-2.5 shrink-0">
+                            <div className="flex flex-wrap items-center justify-between gap-2.5 sm:shrink-0">
                               <span className="font-semibold text-ink whitespace-nowrap">
                                 {formatCurrency(item.unitPrice * item.quantity)}
                               </span>
@@ -354,7 +365,7 @@ export default function AccountOrdersPage() {
                     <div className="divide-y divide-surface-border rounded-xl border border-surface-border bg-surface-subtle px-3.5">
                       {order.bookings.map((bk) => {
                         const canReviewBooking =
-                          canReviewOrder && Boolean(bk.serviceId) && bk.status !== 'CANCELLED';
+                          paid(order) && Boolean(bk.serviceId) && bk.status === 'COMPLETED';
                         const existingReview =
                           canReviewBooking && bk.serviceId
                             ? findReviewForOrderItem(order.orderId, 'SERVICE', bk.serviceId)
@@ -362,7 +373,7 @@ export default function AccountOrdersPage() {
                         return (
                           <div
                             key={bk.bookingId}
-                            className="flex flex-wrap items-center justify-between gap-3 py-2.5"
+                            className="flex flex-col gap-2 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
                           >
                             <div className="min-w-0 flex-1">
                               <div className="font-medium text-ink">
@@ -370,7 +381,7 @@ export default function AccountOrdersPage() {
                                 <span className="text-ink-muted font-normal">(Bé {bk.petName})</span>
                               </div>
                               <div className="text-xs text-ink-muted">
-                                {bk.branchName} · {formatDateVi(bk.bookingDate)} ({bk.startTime} - {bk.endTime})
+                                {BOOKING_STATUS_META[bk.status].label} · {bk.branchName} · {formatDateVi(bk.bookingDate)} ({bk.startTime} - {bk.endTime})
                               </div>
                             </div>
                             {canReviewBooking && bk.serviceId && (
@@ -413,8 +424,8 @@ export default function AccountOrdersPage() {
 
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t border-surface-border pt-3">
                   <div className="text-xs text-ink-muted">
-                    {order.deliveryMethod === 'PICKUP_AT_BRANCH' ? 'Nhận tại chi nhánh' : 'Giao hàng tận nơi'} ·{' '}
-                    {order.paymentMethod === 'PAY_AT_STORE' ? 'Thanh toán tại quầy / COD' : 'VNPay Online'}
+                    {paymentNames[order.paymentMethod ?? 'VNPAY']} · {paymentLabel(order)}
+                    {order.productItems.length > 0 && (order.deliveryMethod === 'PICKUP_AT_BRANCH' ? ' · Nhận tại chi nhánh' : ' · Giao tận nơi')}
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     {canInvoice && (
@@ -460,7 +471,7 @@ export default function AccountOrdersPage() {
               </div>
               <div className="text-right space-y-1">
                 <Badge variant={ORDER_STATUS_META[invoiceOrder.status].variant}>
-                  {ORDER_STATUS_META[invoiceOrder.status].label}
+                  {orderLabel(invoiceOrder)}
                 </Badge>
                 <div className="text-xs text-ink-muted">{formatDateTimeVi(invoiceOrder.createdAt)}</div>
               </div>
@@ -515,12 +526,12 @@ export default function AccountOrdersPage() {
                   <span>-{formatCurrency(invoiceOrder.discountAmount)}</span>
                 </div>
               )}
-              <div className="flex justify-between text-ink-muted">
+              {invoiceOrder.productItems.length > 0 && invoiceOrder.deliveryMethod === 'HOME_DELIVERY' && <div className="flex justify-between text-ink-muted">
                 <span>Phí vận chuyển</span>
                 <span>
                   {invoiceOrder.shippingFee === 0 ? 'Miễn phí' : formatCurrency(invoiceOrder.shippingFee)}
                 </span>
-              </div>
+              </div>}
               <div className="flex justify-between border-t border-surface-border pt-2.5 font-heading text-base font-bold text-ink">
                 <span>Tổng thanh toán</span>
                 <span>{formatCurrency(invoiceOrder.totalAmount)}</span>

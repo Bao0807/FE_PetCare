@@ -34,7 +34,8 @@ const comparisons = {
     title: 'So sánh phương thức thanh toán',
     series: [
       { key: 'vnpayRevenue', label: 'VNPay Online', color: '#10B981' },
-      { key: 'storeRevenue', label: 'Thanh toán tại quầy', color: '#1A73E8' },
+      { key: 'storeRevenue', label: 'Tại quầy', color: '#1A73E8' },
+      { key: 'codRevenue', label: 'COD', color: '#D97706' },
     ],
   },
 } as const;
@@ -90,7 +91,7 @@ export function RevenueComparisonChart({
                 key={key}
                 type="button"
                 aria-pressed={hiddenSeries !== key}
-                onClick={() => setHiddenSeries(hiddenSeries === null ? key : null)}
+                onClick={() => setHiddenSeries(hiddenSeries === key ? null : key)}
                 className={cn(
                   'inline-flex items-center gap-1.5 rounded-md py-1 text-xs font-medium text-ink cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40',
                   hiddenSeries === key && 'text-ink-muted line-through'
@@ -131,7 +132,7 @@ export function RevenueComparisonChart({
         </div>
       </div>
       {hasElapsedBuckets && hasBreakdown && (
-        <div className="grid gap-2 border-t border-surface-border pt-2.5 sm:grid-cols-2" aria-live="polite">
+        <div className={cn('grid gap-2 border-t border-surface-border pt-2.5', mode === 'payment' ? 'sm:grid-cols-3' : 'sm:grid-cols-2')} aria-live="polite">
           {metrics.map(({ key, label, color }) => {
             const amount = series.reduce((sum, row) => sum + (row[key] ?? 0), 0);
             return (

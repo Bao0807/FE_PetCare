@@ -1,9 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
-import { CalendarCheck, Copy, Flame, ShieldCheck } from 'lucide-react';
+import { CalendarCheck, Copy } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import {
-  Badge,
   Breadcrumb,
   Card,
   Container,
@@ -13,11 +12,20 @@ import {
 import { buttonVariants } from '@common/components/ui/Button';
 import { ROUTES } from '@common/constants';
 import { resolveImageUrl } from '@common/utils';
+import { orderService } from '@services/order.service';
 import { catalogService } from '@services/catalog.service';
 
 export default function CampaignLandingPage() {
-  const { data: combos = [] } = useQuery({
-    queryKey: ['combos'],
+  const { data: vouchers = [] } = useQuery({
+    queryKey: ['available-vouchers'],
+    queryFn: () => orderService.getAvailableVouchers(),
+    staleTime: 0,
+    refetchOnWindowFocus: true,
+  });
+  const codes = vouchers.filter(v => v.active && v.stackable !== false && !v.newCustomerOnly &&
+    (v.usageLimit == null || v.usageCount < v.usageLimit));
+  const { data: combos = [], isSuccess, isError } = useQuery({
+    queryKey: ['combos'], staleTime: 0, refetchOnWindowFocus: true,
     queryFn: () => catalogService.getCombos(),
   });
 
@@ -33,8 +41,8 @@ export default function CampaignLandingPage() {
   return (
     <>
       <SeoHead
-        title="Combo Spa & Thức ăn Tiết kiệm tới 15%"
-        description="Ưu đãi độc quyền đặt lịch Spa kèm thức ăn chính hãng nhận ngay tại chi nhánh PetCare, tặng thêm mã PETCARE15."
+        title="Combo dịch vụ và sản phẩm PetCare"
+        description="Chọn gói chăm sóc thú cưng và sản phẩm đi kèm, đặt lịch và nhận hàng tại chi nhánh PetCare."
         canonicalPath={ROUTES.CAMPAIGN_COMBO}
       />
       <Container className="py-8 space-y-8">
@@ -46,33 +54,27 @@ export default function CampaignLandingPage() {
             <span>Ưu đãi Combo Độc quyền</span>
           </div>
           <h1 className="font-serif text-3xl sm:text-4xl font-semibold tracking-tight text-white">
-            Combo Spa + Thức ăn: Chăm bé sạch thơm, tiết kiệm tới 15%
+            Gói chăm sóc và sản phẩm cho thú cưng
           </h1>
-          <p className="max-w-2xl text-zinc-300 text-sm sm:text-base leading-relaxed">
-            Bấm để sao chép mã{' '}
-            <button
-              type="button"
-              onClick={() => handleCopyCode('PETCARE15')}
-              className="inline-flex items-center gap-1 rounded border border-white/30 bg-white/10 px-2 py-0.5 font-mono text-xs sm:text-sm font-semibold text-white hover:bg-white/20 transition-colors cursor-pointer"
-            >
-              PETCARE15 <Copy className="w-3 h-3" />
-            </button>{' '}
-            hoặc{' '}
-            <button
-              type="button"
-              onClick={() => handleCopyCode('COMBO50K')}
-              className="inline-flex items-center gap-1 rounded border border-white/30 bg-white/10 px-2 py-0.5 font-mono text-xs sm:text-sm font-semibold text-white hover:bg-white/20 transition-colors cursor-pointer"
-            >
-              COMBO50K <Copy className="w-3 h-3" />
-            </button>{' '}
-            dùng thêm ở bước Giỏ hàng và miễn phí nhận hàng tại quầy check-in.
+          <p className="max-w-2xl text-sm text-zinc-300">
+            Chọn combo để đặt lịch và nhận sản phẩm tại cửa hàng. Giỏ hàng tự chọn mức giảm tốt hơn giữa giá combo và ưu đãi mua kèm.
           </p>
+          {combos.length > 0 && codes.length > 0 && <div className="flex flex-wrap items-center gap-2 text-sm">
+            <span>Có thể dùng thêm nếu đủ điều kiện</span>
+            {codes.map(v => <button key={v.code} type="button" title={v.description}
+              onClick={() => handleCopyCode(v.code)}
+              className="inline-flex items-center gap-2 rounded border border-white/30 bg-white/10 px-2 py-1 font-mono hover:bg-white/20">
+              {v.code} <Copy className="size-3" />
+            </button>)}
+          </div>}
         </div>
 
         <div className="grid gap-6 md:grid-cols-2">
+          {isSuccess && !combos.length && <p>Hiện chưa có combo đang mở bán.</p>}
+          {isError && <p role="alert">Không tải được danh sách combo.</p>}
           {combos.map((combo) => (
             <Card key={combo.id} className="flex flex-col sm:flex-row gap-5 items-center">
-              <div className="relative h-40 w-full sm:w-48 overflow-hidden rounded-xl bg-surface-subtle shrink-0">
+              <div className="h-40 w-full sm:w-48 overflow-hidden rounded-xl bg-surface-subtle shrink-0">
                 <img
                   src={resolveImageUrl(combo.imageUrl, '/images/shop-combo.webp')}
                   alt={combo.name}
@@ -81,19 +83,6 @@ export default function CampaignLandingPage() {
                   loading="lazy"
                   className="h-full w-full object-cover"
                 />
-                {combo.badgeText && (
-                  <Badge
-                    variant={combo.badgeVariant ?? 'warning'}
-                    className="absolute left-2.5 top-2.5 shadow-sm"
-                  >
-                    {combo.badgeVariant === 'primary' ? (
-                      <ShieldCheck className="w-3 h-3" aria-hidden="true" />
-                    ) : (
-                      <Flame className="w-3 h-3" aria-hidden="true" />
-                    )}
-                    {combo.badgeText}
-                  </Badge>
-                )}
               </div>
               <div className="flex-1 space-y-2.5">
                 <h2 className="font-serif text-lg sm:text-xl font-semibold leading-snug text-ink">{combo.name}</h2>

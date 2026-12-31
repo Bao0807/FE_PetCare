@@ -116,16 +116,3 @@ export function slotFitsBeforeClosing(
   const { minutes: closingMinutes } = parseBranchClosingTime(openHours);
   return startMinutes + durationMinutes <= closingMinutes;
 }
-
-/**
- * Computes a deterministic Flash Sale campaign deadline anchored to fixed 6-hour
- * Vietnam time windows (00:00, 06:00, 12:00, 18:00, 24:00 UTC+7) so reloading the
- * page keeps counting down smoothly instead of resetting to 05:59:59.
- */
-export function getNextFlashSaleDeadlineIso(nowMs: number = Date.now()): string {
-  const ICT_OFFSET_MS = 7 * 3600 * 1000;
-  const WINDOW_MS = 6 * 3600 * 1000;
-  const ictNow = nowMs + ICT_OFFSET_MS;
-  const nextBoundaryIct = (Math.floor(ictNow / WINDOW_MS) + 1) * WINDOW_MS;
-  return new Date(nextBoundaryIct - ICT_OFFSET_MS).toISOString();
-}

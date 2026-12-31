@@ -30,10 +30,11 @@ interface FlattenedBooking {
 export default function AccountBookingsPage() {
   const user = useAuthStore((s) => s.user);
   const [filter, setFilter] = useState<BookingFilter>('ALL');
-  const [selectedQr, setSelectedQr] = useState<FlattenedBooking | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const { data: orders = [], isLoading } = useQuery({
     queryKey: ['my-orders', user?.id],
+    refetchInterval: 20000,
     queryFn: () => orderService.getMyOrders(),
     enabled: Boolean(user),
   });
@@ -49,6 +50,8 @@ export default function AccountBookingsPage() {
     [orders]
   );
 
+  const selectedQr = allBookings.find(b => b.bookingId === selectedId && b.status === 'CONFIRMED');
+
   const filtered = useMemo(() => {
     if (filter === 'ALL') return allBookings;
     if (filter === 'UPCOMING') {
@@ -57,7 +60,7 @@ export default function AccountBookingsPage() {
           b.status === 'PENDING_PAYMENT' ||
           b.status === 'CONFIRMED' ||
           b.status === 'CHECKED_IN' ||
-          b.status === 'IN_SERVICE'
+          b.status === 'IN_SERVICE' || b.status === 'READY_FOR_PICKUP' || b.status === 'NO_SHOW'
       );
     }
     return allBookings.filter((b) => b.status === filter);
@@ -164,10 +167,8 @@ export default function AccountBookingsPage() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 shrink-0 w-full sm:w-auto">
-                  {bk.status !== 'CANCELLED' &&
-                    bk.status !== 'COMPLETED' &&
-                    bk.status !== 'PENDING_PAYMENT' && (
-                    <Button variant="cta" size="sm" onClick={() => setSelectedQr(bk)} className="flex-1 sm:flex-initial">
+                  {bk.status === 'CONFIRMED' && (
+                    <Button variant="cta" size="sm" onClick={() => setSelectedId(bk.bookingId)} className="flex-1 sm:flex-initial">
                       <QrCode className="w-4 h-4" /> Vé QR Check-in
                     </Button>
                   )}
@@ -192,7 +193,7 @@ export default function AccountBookingsPage() {
 
       <Modal
         open={Boolean(selectedQr)}
-        onClose={() => setSelectedQr(null)}
+        onClose={() => setSelectedId(null)}
         title="Vé QR Check-in tại chi nhánh"
       >
         {selectedQr && (

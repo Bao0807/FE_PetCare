@@ -17,6 +17,7 @@ export interface ReviewItem {
 
 export interface Product {
   id: string;
+  createdAt?: string;
   slug: string;
   sku: string;
   name: string;
@@ -33,6 +34,10 @@ export interface Product {
   ratingAvg: number;
   reviewCount: number;
   isFlashSale?: boolean;
+  regularPrice?: number;
+  listPrice?: number | null;
+  flashSaleId?: string | null;
+  flashSaleEndsAt?: string | null;
   flashSaleSold?: number;
   flashSaleLimit?: number;
   reviews?: ReviewItem[];
@@ -67,8 +72,6 @@ export interface ComboPackage {
   productId: string;
   comboPrice: number;
   originalTotal: number;
-  badgeText?: string;
-  badgeVariant?: 'dark' | 'success' | 'primary' | 'warning';
   imageUrl: string;
 }
 
@@ -79,7 +82,7 @@ export interface CatalogQuery {
   minPrice?: number;
   maxPrice?: number;
   isFlashSale?: boolean;
-  sortBy?: 'featured' | 'price_asc' | 'price_desc' | 'rating_desc';
+  sortBy?: 'featured' | 'newest' | 'best_selling' | 'price_asc' | 'price_desc' | 'rating_desc';
   page?: number;
   pageSize?: number;
 }

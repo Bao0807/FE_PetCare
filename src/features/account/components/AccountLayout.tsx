@@ -1,3 +1,4 @@
+import { ChatDot } from '@features/support-chat/ChatNotifications';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   BarChart3,
@@ -5,6 +6,7 @@ import {
   CalendarCheck,
   LogIn,
   LogOut,
+  MessageCircle,
   PawPrint,
   QrCode,
   Share2,
@@ -22,6 +24,7 @@ import { useAuthStore } from '@stores/auth.store';
 const ACCOUNT_TABS = [
   { to: ROUTES.ACCOUNT, label: 'Hồ sơ & Bảo mật', icon: User, end: true },
   { to: ROUTES.ACCOUNT_NOTIFICATIONS, label: 'Thông báo', icon: Bell, end: false },
+  { to: ROUTES.ACCOUNT_MESSAGES, label: 'Tin nhắn', icon: MessageCircle, end: false, customerOnly: true },
   { to: ROUTES.ACCOUNT_PETS, label: 'Thú cưng của tôi', icon: PawPrint, end: false },
   { to: ROUTES.ACCOUNT_ORDERS, label: 'Đơn hàng của tôi', icon: ShoppingBag, end: false },
   { to: ROUTES.ACCOUNT_BOOKINGS, label: 'Lịch hẹn & Vé QR', icon: CalendarCheck, end: false },
@@ -122,7 +125,7 @@ export function AccountLayout() {
           aria-label="Điều hướng tài khoản di động"
           className="-mx-4 flex gap-2 overflow-x-auto no-scrollbar px-4 pb-1"
         >
-          {ACCOUNT_TABS.map((item) => {
+          {ACCOUNT_TABS.filter(item => !item.customerOnly || user.role === 'CUSTOMER').map((item) => {
             const Icon = item.icon;
             const isNotifTab = item.to === ROUTES.ACCOUNT_NOTIFICATIONS;
             return (
@@ -141,6 +144,7 @@ export function AccountLayout() {
               >
                 <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 <span>{item.label}</span>
+                {item.to === ROUTES.ACCOUNT_MESSAGES && <ChatDot />}
                 {isNotifTab && unreadCount > 0 && (
                   <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold text-white">
                     {unreadCount > 99 ? '99+' : unreadCount}
@@ -190,7 +194,7 @@ export function AccountLayout() {
             </div>
 
             <nav aria-label="Điều hướng tài khoản" className="border-t border-surface-border pt-3 space-y-1">
-              {ACCOUNT_TABS.map((item) => {
+              {ACCOUNT_TABS.filter(item => !item.customerOnly || user.role === 'CUSTOMER').map((item) => {
                 const Icon = item.icon;
                 const isNotifTab = item.to === ROUTES.ACCOUNT_NOTIFICATIONS;
                 return (
@@ -211,6 +215,7 @@ export function AccountLayout() {
                       <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
                       <span className="truncate">{item.label}</span>
                     </span>
+                    {item.to === ROUTES.ACCOUNT_MESSAGES && <ChatDot />}
                     {isNotifTab && unreadCount > 0 && (
                       <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1.5 text-[11px] font-bold text-white shrink-0">
                         {unreadCount > 99 ? '99+' : unreadCount}

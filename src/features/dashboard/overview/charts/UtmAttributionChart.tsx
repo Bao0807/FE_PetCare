@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Share2 } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, Cell, XAxis, YAxis } from 'recharts';
@@ -28,7 +29,17 @@ const chartConfig = {
     label: 'Doanh thu',
     color: '#4F46E5',
   },
+  orders: {
+    label: 'Số đơn',
+    color: '#4F46E5',
+  },
+  conversionRate: {
+    label: 'Tỷ lệ chuyển đổi',
+    color: '#4F46E5',
+  },
 } satisfies ChartConfig;
+
+type Metric = keyof typeof chartConfig;
 
 function formatRate(item: UtmAttributionItem) {
   return item.visits ? `${item.conversionRate}%` : '—';
@@ -42,7 +53,18 @@ export function UtmAttributionChart({
   onSelectUtm,
 }: UtmAttributionChartProps) {
   const reducedMotion = usePrefersReducedMotion();
-  const sorted = [...data].sort((a, b) => b.revenue - a.revenue);
+  const [metric, setMetric] = useState<Metric>('revenue');
+  const sorted = [...data].sort((a, b) => {
+    if (metric === 'conversionRate' && Boolean(a.visits) !== Boolean(b.visits)) {
+      return a.visits ? -1 : 1;
+    }
+    return b[metric] - a[metric] || b.visits - a.visits || a.label.localeCompare(b.label, 'vi');
+  });
+  const plotData = sorted.map((item) => ({
+    ...item,
+    metricValue: metric === 'conversionRate' && !item.visits ? null : item[metric],
+  }));
+  const metricChartConfig = { metricValue: chartConfig[metric] };
   const totalRevenue = Math.max(
     1,
     sorted.reduce((s, d) => s + d.revenue, 0)
@@ -69,6 +91,18 @@ export function UtmAttributionChart({
       icon={<Share2 className="h-4 w-4 text-violet-700" />}
       infoTooltip="So sánh tất cả kênh theo kỳ, chi nhánh, danh mục và loại đơn đang chọn. CR là tỷ lệ phiên có đơn ghi nhận doanh thu. Dấu — biểu thị kênh chưa có phiên."
       tableData={tableData}
+      controls={
+        <select
+          aria-label="Chỉ số kênh UTM"
+          value={metric}
+          onChange={(event) => setMetric(event.target.value as Metric)}
+          className="h-8 rounded-lg border border-surface-border bg-white px-2 text-xs font-semibold text-ink"
+        >
+          <option value="revenue">Doanh thu</option>
+          <option value="orders">Số đơn</option>
+          <option value="conversionRate">Tỷ lệ chuyển đổi</option>
+        </select>
+      }
     >
       {sorted.length === 0 ? (
         <EmptyState
@@ -77,9 +111,9 @@ export function UtmAttributionChart({
         />
       ) : (
         <div className="space-y-3">
-          <ChartContainer config={chartConfig} className="h-72">
+          <ChartContainer config={metricChartConfig} className="h-72">
             <BarChart
-              data={sorted}
+              data={plotData}
               layout="vertical"
               margin={{ top: 4, right: 18, left: 10, bottom: 4 }}
               onClick={(state) => {
@@ -98,9 +132,12 @@ export function UtmAttributionChart({
               <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" horizontal={false} />
               <XAxis
                 type="number"
-                tickFormatter={(v: number) =>
-                  v >= 1_000_000 ? `${(v / 1_000_000).toFixed(1)}tr` : `${Math.round(v / 1000)}k`
-                }
+                allowDecimals={metric !== 'orders'}
+                tickFormatter={(v: number) => {
+                  if (metric === 'conversionRate') return `${v}%`;
+                  if (metric === 'orders' || v < 1000) return v.toLocaleString('vi-VN');
+                  return v >= 1_000_000 ? `${(v / 1_000_000).toFixed(1)}tr` : `${Math.round(v / 1000)}k`;
+                }}
                 tick={{ fontSize: 11 }}
                 axisLine={{ stroke: '#E5E7EB' }}
                 tickLine={false}
@@ -116,7 +153,10 @@ export function UtmAttributionChart({
               <ChartTooltip
                 content={
                   <ChartTooltipContent
-                    valueFormatter={(val) => formatCurrency(Number(val))}
+                    valueFormatter={(val) => {
+                      if (metric === 'conversionRate') return `${val}%`;
+                      return metric === 'orders' ? `${Number(val).toLocaleString('vi-VN')} đơn` : formatCurrency(Number(val));
+                    }}
                     renderFooter={(payload) => {
                       const item = payload[0]?.payload as UtmAttributionItem | undefined;
                       if (!item) return null;
@@ -132,7 +172,7 @@ export function UtmAttributionChart({
                           </div>
                           <div className="flex items-center justify-between gap-4 text-ink-muted">
                             <span>{item.orders} đơn · AOV {formatCurrency(aov)}</span>
-                            <span>Tỷ trọng: {revShare}%</span>
+                            <span>{formatCurrency(item.revenue)} · {revShare}%</span>
                           </div>
                         </div>
                       );
@@ -140,7 +180,7 @@ export function UtmAttributionChart({
                   />
                 }
               />
-              <Bar dataKey="revenue" radius={[0, 4, 4, 0]} barSize={22} isAnimationActive={!reducedMotion}>
+              <Bar dataKey="metricValue" radius={[0, 4, 4, 0]} barSize={22} isAnimationActive={!reducedMotion}>
                 {sorted.map((entry) => {
                   const active = selectedUtm === entry.utmSource;
                   const dimmed = selectedUtm !== 'ALL' && !active;

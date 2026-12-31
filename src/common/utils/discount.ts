@@ -5,11 +5,12 @@ export const FREE_SHIPPING_THRESHOLD = 499000;
 export const CROSS_SELL_DISCOUNT_RATE = 0.1;
 
 export function getPurchasableStock(
-  product: Pick<Product, 'stock' | 'isFlashSale' | 'flashSaleSold' | 'flashSaleLimit'>
+  product: Pick<Product, 'stock' | 'isFlashSale' | 'flashSaleSold' | 'flashSaleLimit' | 'flashSaleEndsAt'>
 ): number {
   const baseStock = Math.max(0, product.stock);
   if (product.isFlashSale && typeof product.flashSaleLimit === 'number' && product.flashSaleLimit > 0) {
     const sold = Math.max(0, product.flashSaleSold ?? 0);
+    if (product.flashSaleEndsAt && Date.parse(product.flashSaleEndsAt) <= Date.now()) return 0;
     return Math.min(baseStock, Math.max(0, product.flashSaleLimit - sold));
   }
   return baseStock;
@@ -126,4 +127,12 @@ export function calculateCartTotals(
     hasProduct,
     isCrossSellOrder,
   };
+}
+
+// Poll for changes and refresh at the earliest deadline instead of inventing a new sale window.
+export function saleRefresh(products: Product[] = [], now = Date.now()) {
+  return products.reduce((wait, product) => {
+    const end = product.flashSaleEndsAt && Date.parse(product.flashSaleEndsAt);
+    return end ? Math.min(wait, Math.max(1000, end - now + 100)) : wait;
+  }, 30_000);
 }

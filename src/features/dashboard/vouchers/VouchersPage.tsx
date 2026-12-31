@@ -65,6 +65,9 @@ const voucherFormSchema = z
     maxDiscount: optionalPositiveInt,
     minSubtotal: z.coerce.number().min(0, 'Đơn tối thiểu không được âm'),
     usageLimit: optionalPositiveInt,
+    perCustomer: optionalPositiveInt,
+    newCustomerOnly: z.boolean(),
+    stackable: z.boolean(),
     expiresAt: z.string().optional(),
     active: z.boolean(),
   })
@@ -118,6 +121,7 @@ export default function VouchersPage() {
 
   const invalidateVouchers = () => {
     void queryClient.invalidateQueries({ queryKey: ['admin-vouchers'] });
+    void queryClient.invalidateQueries({ queryKey: ['available-vouchers'] });
   };
 
   const toggleMutation = useMutation({
@@ -165,6 +169,9 @@ export default function VouchersPage() {
       maxDiscount: 100000,
       minSubtotal: 200000,
       usageLimit: 500,
+      perCustomer: undefined,
+      newCustomerOnly: false,
+      stackable: true,
       expiresAt: '',
       active: true,
     },
@@ -180,6 +187,9 @@ export default function VouchersPage() {
       maxDiscount: 100000,
       minSubtotal: 200000,
       usageLimit: 500,
+      perCustomer: undefined,
+      newCustomerOnly: false,
+      stackable: true,
       expiresAt: '',
       active: true,
     });
@@ -198,6 +208,9 @@ export default function VouchersPage() {
       maxDiscount: v.maxDiscount,
       minSubtotal: v.minSubtotal,
       usageLimit: v.usageLimit ?? undefined,
+      perCustomer: v.perCustomer ?? undefined,
+      newCustomerOnly: v.newCustomerOnly ?? false,
+      stackable: v.stackable ?? true,
       expiresAt: dateInputValue,
       active: v.active,
     });
@@ -261,6 +274,10 @@ export default function VouchersPage() {
           <span className="text-sm font-medium text-ink tabular-nums whitespace-nowrap">
             {v.usageCount.toLocaleString('vi-VN')} /{' '}
             {v.usageLimit ? v.usageLimit.toLocaleString('vi-VN') : 'Không giới hạn'}
+            <span className="block text-xs font-normal text-ink-muted">
+              {v.newCustomerOnly ? 'Đơn đầu tiên' : v.perCustomer ? v.perCustomer + ' lượt/khách' : ''}
+            </span>
+            {v.stackable === false && <span className="block text-xs text-amber-700">Không cộng dồn</span>}
           </span>
         );
       },
@@ -463,7 +480,10 @@ export default function VouchersPage() {
                   values.discountType === 'PERCENT' ? values.maxDiscount : undefined,
                 minSubtotal: values.minSubtotal,
                 usageLimit: values.usageLimit ?? null,
-                expiresAt: values.expiresAt ? `${values.expiresAt}T23:59:59Z` : undefined,
+                expiresAt: values.expiresAt || undefined,
+                newCustomerOnly: values.newCustomerOnly,
+                perCustomer: values.newCustomerOnly ? 1 : values.perCustomer ?? null,
+                stackable: values.stackable,
                 active: values.active,
               };
               saveMutation.mutate({ payload, originalCode: editingVoucher?.code });
@@ -594,6 +614,27 @@ export default function VouchersPage() {
               </div>
             </div>
 
+            <fieldset className="space-y-3 rounded-xl border border-surface-border p-4 text-sm">
+              <legend className="px-1 font-semibold">Điều kiện sử dụng</legend>
+              <label className="flex items-center gap-2">
+                <input type="checkbox" {...form.register('newCustomerOnly')} />
+                Chỉ dành cho đơn đầu tiên
+              </label>
+              {form.watch('code')?.trim().toUpperCase() === 'NEWPET30K' && (
+                <p className="text-xs text-ink-muted">NEWPET30K luôn giới hạn cho đơn đầu tiên.</p>
+              )}
+              {!form.watch('newCustomerOnly') && form.watch('code')?.trim().toUpperCase() !== 'NEWPET30K' && (
+                <label className="block text-xs font-semibold">
+                  Số lượt mỗi khách
+                  <input type="number" min={1} {...form.register('perCustomer')} placeholder="Không giới hạn"
+                    className="mt-1 h-9 w-full rounded-lg border border-surface-border px-3 text-sm font-normal" />
+                </label>
+              )}
+              <label className="flex items-center gap-2">
+                <input type="checkbox" {...form.register('stackable')} />
+                Cho phép dùng chung với Flash Sale, combo và ưu đãi mua kèm
+              </label>
+            </fieldset>
             <div className="flex items-center gap-3 rounded-xl border border-surface-border bg-surface-subtle/50 p-3.5">
               <Controller
                 control={form.control}

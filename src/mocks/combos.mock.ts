@@ -10,8 +10,6 @@ export const MOCK_COMBOS: ComboPackage[] = [
     productId: 'prod_01',
     comboPrice: 499000,
     originalTotal: 585000,
-    badgeText: 'Bán chạy',
-    badgeVariant: 'warning',
     imageUrl: '/images/shop-combo.webp',
   },
   {
@@ -34,8 +32,6 @@ export const MOCK_COMBOS: ComboPackage[] = [
     productId: 'prod_06',
     comboPrice: 435000,
     originalTotal: 485000,
-    badgeText: 'Bác sĩ khuyên dùng',
-    badgeVariant: 'primary',
     imageUrl: '/images/srv-puppy-care.webp',
   },
   {

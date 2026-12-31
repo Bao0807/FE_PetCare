@@ -11,6 +11,7 @@ import { EVENT_NAMES, ROUTES } from '@common/constants';
 import { useTrackEvent } from '@common/hooks';
 import type { PaymentMethod } from '@common/types';
 import { calculateCartTotals, cn, formatCurrency, formatDateVi } from '@common/utils';
+import { ApiError } from '@lib/apiClient';
 import { flushEvents, getAttribution, getOrCreateSessionId } from '@lib/tracker';
 import { catalogService } from '@services/catalog.service';
 import { orderService } from '@services/order.service';
@@ -21,7 +22,7 @@ function createCheckoutSchema(requireShippingAddress: boolean) {
   return z
     .object({
       customerName: z.string().trim().min(2, 'Vui lòng nhập họ tên'),
-      customerEmail: z.string().trim().email('Email nhận xác nhận & mã QR không hợp lệ'),
+      customerEmail: z.string().trim().email('Email không hợp lệ'),
       customerPhone: z
         .string()
         .trim()
@@ -54,7 +55,7 @@ export default function CheckoutPage() {
   const track = useTrackEvent();
   const user = useAuthStore((s) => s.user);
   const { items, deliveryMethod, pickupBranchId, voucherCode, voucherDiscount, clearVoucher } = useCartStore();
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('VNPAY');
+  const [cash, setCash] = useState(false);
   const [isRedirecting, setIsRedirecting] = useState(false);
 
   const { data: combos = [] } = useQuery({
@@ -65,6 +66,8 @@ export default function CheckoutPage() {
   const totals = calculateCartTotals(items, deliveryMethod, voucherDiscount, combos);
   const totalQuantity = items.reduce((sum, item) => sum + (item.kind === 'PRODUCT' ? item.quantity : 1), 0);
   const requireShippingAddress = deliveryMethod === 'HOME_DELIVERY' && totals.hasProduct;
+  const onlineOnly = requireShippingAddress && totals.hasBooking;
+  const paymentMethod: PaymentMethod = !cash || onlineOnly ? 'VNPAY' : requireShippingAddress ? 'COD' : 'PAY_AT_STORE';
   const schema = useMemo(() => createCheckoutSchema(requireShippingAddress), [requireShippingAddress]);
 
   const {
@@ -97,7 +100,9 @@ export default function CheckoutPage() {
     if (items.length === 0 || isRedirecting) return;
     try {
       if (voucherCode) {
-        const voucherCheck = await orderService.validateVoucher(voucherCode, totals.subtotal);
+        const catalog = totals.hasProduct ? await catalogService.getProducts({ page: 1, pageSize: 200 }) : null;
+        const flash = catalog?.items.some(p => p.isFlashSale && items.some(i => i.kind === 'PRODUCT' && i.productId === p.id));
+        const voucherCheck = await orderService.validateVoucher(voucherCode, totals.subtotal, totals.crossSellSavings > 0 || flash);
         if (!voucherCheck.valid) {
           clearVoucher();
           toast.error(`Mã ${voucherCode} không còn hợp lệ: ${voucherCheck.message}`);
@@ -112,10 +117,12 @@ export default function CheckoutPage() {
         pickupBranchId: totals.hasProduct && !totals.hasBooking && deliveryMethod === 'PICKUP_AT_BRANCH' ? pickupBranchId : undefined,
         paymentMethod,
         voucherCode: voucherCode ?? undefined,
+        expectedTotal: totals.finalTotal,
         productItems: items
           .filter((i) => i.kind === 'PRODUCT')
           .map((i) => ({
             productId: i.productId,
+            expectedUnitPrice: i.unitPrice,
             quantity: i.quantity,
             isCrossSell: i.isCrossSell,
             comboId: i.comboId,
@@ -163,22 +170,27 @@ export default function CheckoutPage() {
       }
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Không thể khởi tạo thanh toán');
+      if (err instanceof ApiError && err.status === 409) {
+        void queryClient.invalidateQueries({ queryKey: ['cart-catalog-sync'] });
+        void queryClient.invalidateQueries({ queryKey: ['combos'] });
+        navigate(ROUTES.CART);
+      }
     }
   };
 
   return (
     <>
       <SeoHead title="Thanh toán đơn hàng" description="Xác nhận thông tin và thanh toán đơn hàng PetCare." noIndex />
-      <Container className="py-6 sm:py-8 pb-24 lg:pb-8 space-y-6">
+      <Container className="py-6 sm:py-8 pb-40 min-[390px]:pb-28 lg:pb-8 space-y-6">
         <Breadcrumb items={[{ label: 'Giỏ hàng', path: ROUTES.CART }, { label: 'Thanh toán' }]} />
         <h1 className="inline-flex items-center gap-2.5 sm:gap-3 font-serif text-2xl sm:text-4xl font-semibold tracking-tight text-ink">
           <CreditCard className="w-6 h-6 sm:w-8 sm:h-8 text-ink shrink-0" strokeWidth={1.75} aria-hidden="true" />
-          <span>Xác nhận thông tin &amp; Thanh toán</span>
+          <span>Thanh toán</span>
         </h1>
-        <form id="checkout-form" onSubmit={handleSubmit(onSubmit)} className="grid gap-6 lg:grid-cols-12">
-          <div className="space-y-6 lg:col-span-7">
+        <form id="checkout-form" onSubmit={handleSubmit(onSubmit)} className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <div className="min-w-0 space-y-6 lg:col-span-7">
             <Card className="space-y-4">
-              <h2 className="font-serif text-xl font-semibold text-ink">Thông tin khách hàng &amp; nhận vé QR</h2>
+              <h2 className="font-serif text-xl font-semibold text-ink">{requireShippingAddress ? 'Thông tin nhận hàng' : 'Thông tin khách hàng'}</h2>
               <Input
                 label="Họ và tên *"
                 placeholder="Nguyễn Minh Anh"
@@ -186,7 +198,7 @@ export default function CheckoutPage() {
                 error={errors.customerName?.message}
               />
               <Input
-                label="Email nhận xác nhận & mã QR Check-in *"
+                label={totals.hasBooking ? 'Email nhận vé QR *' : 'Email nhận xác nhận đơn *'}
                 type="email"
                 placeholder="email@example.com"
                 {...register('customerEmail')}
@@ -213,7 +225,8 @@ export default function CheckoutPage() {
               <div className="grid gap-3 sm:grid-cols-2">
                 <button
                   type="button"
-                  onClick={() => setPaymentMethod('VNPAY')}
+                  aria-pressed={paymentMethod === 'VNPAY'}
+                  onClick={() => setCash(false)}
                   className={cn(
                     'flex items-start gap-3 rounded-xl border p-4 text-left transition-colors cursor-pointer',
                     paymentMethod === 'VNPAY'
@@ -227,27 +240,32 @@ export default function CheckoutPage() {
                     <div className="text-xs text-ink-muted">Thẻ ATM, QR Pay hoặc Visa/Mastercard</div>
                   </div>
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setPaymentMethod('PAY_AT_STORE')}
-                  className={cn(
-                    'flex items-start gap-3 rounded-xl border p-4 text-left transition-colors cursor-pointer',
-                    paymentMethod === 'PAY_AT_STORE'
-                      ? 'border-ink bg-surface-subtle ring-1 ring-ink'
-                      : 'border-surface-border bg-white hover:border-ink'
-                  )}
-                >
-                  <Store className="w-5 h-5 text-ink shrink-0 mt-0.5" />
-                  <div className="space-y-0.5">
-                    <div className="text-sm font-semibold text-ink">Thanh toán tại chi nhánh / COD</div>
-                    <div className="text-xs text-ink-muted">Giữ chỗ trước, trả tiền khi đến Spa hoặc nhận hàng</div>
-                  </div>
-                </button>
+                {onlineOnly ? (
+                  <p className="self-center text-sm text-ink-muted">Đơn có lịch hẹn và giao hàng tận nơi cần thanh toán qua VNPay.</p>
+                ) : (
+                  <button
+                    type="button"
+                    aria-pressed={paymentMethod !== 'VNPAY'}
+                    onClick={() => setCash(true)}
+                    className={cn(
+                      'flex items-start gap-3 rounded-xl border p-4 text-left transition-colors cursor-pointer',
+                      paymentMethod !== 'VNPAY'
+                        ? 'border-ink bg-surface-subtle ring-1 ring-ink'
+                        : 'border-surface-border bg-white hover:border-ink'
+                    )}
+                  >
+                    <Store className="w-5 h-5 text-ink shrink-0 mt-0.5" />
+                    <div className="space-y-0.5">
+                      <div className="text-sm font-semibold text-ink">{requireShippingAddress ? 'Thanh toán khi nhận hàng (COD)' : 'Tiền mặt tại chi nhánh'}</div>
+                      <div className="text-xs text-ink-muted">{requireShippingAddress ? 'Trả tiền cho người giao hàng' : 'Thanh toán trực tiếp tại quầy'}</div>
+                    </div>
+                  </button>
+                )}
               </div>
             </Card>
           </div>
 
-          <Card className="space-y-4 lg:col-span-5 h-fit">
+          <Card className="min-w-0 space-y-4 lg:col-span-5 h-fit">
             <h2 className="font-serif text-xl font-semibold text-ink">
               Chi tiết đơn hàng ({totalQuantity} mục)
             </h2>
@@ -277,16 +295,12 @@ export default function CheckoutPage() {
             </ul>
 
             <div className="space-y-2 border-t border-surface-border pt-3 text-sm">
-              <div className="flex justify-between gap-3">
-                <span className="text-ink-muted">Phương thức nhận hàng</span>
+              {totals.hasProduct && <div className="flex justify-between gap-3">
+                <span className="text-ink-muted">Nhận hàng</span>
                 <span className="font-medium text-ink text-right">
-                  {!totals.hasProduct
-                    ? 'Thực hiện tại chi nhánh đã đặt'
-                    : deliveryMethod === 'PICKUP_AT_BRANCH'
-                      ? 'Nhận tại chi nhánh'
-                      : 'Giao hàng tận nơi'}
+                  {deliveryMethod === 'PICKUP_AT_BRANCH' ? 'Tại chi nhánh' : 'Giao hàng tận nơi'}
                 </span>
-              </div>
+              </div>}
               <div className="flex justify-between"><span>Tạm tính</span><span>{formatCurrency(totals.subtotal)}</span></div>
               {totals.crossSellSavings > 0 && (
                 <div className="flex justify-between text-emerald-700 font-semibold">
@@ -300,26 +314,28 @@ export default function CheckoutPage() {
                   <span>-{formatCurrency(totals.voucherDiscount)}</span>
                 </div>
               )}
-              <div className="flex justify-between">
-                <span>Phí vận chuyển</span>
-                <span>{totals.shippingFee === 0 ? 'Miễn phí' : formatCurrency(totals.shippingFee)}</span>
-              </div>
+              {requireShippingAddress && (
+                <div className="flex justify-between">
+                  <span>Phí vận chuyển</span>
+                  <span>{totals.shippingFee === 0 ? 'Miễn phí' : formatCurrency(totals.shippingFee)}</span>
+                </div>
+              )}
               <div className="flex justify-between border-t border-surface-border pt-3 font-heading text-xl font-bold text-ink">
                 <span>Tổng thanh toán</span>
                 <span>{formatCurrency(totals.finalTotal)}</span>
               </div>
             </div>
-            <Button type="submit" variant="cta" size="lg" fullWidth isLoading={isSubmitting || isRedirecting}>
+            <Button className="hidden lg:inline-flex" type="submit" variant="cta" size="lg" fullWidth isLoading={isSubmitting || isRedirecting}>
               <ShieldCheck className="w-4 h-4" />
-              {paymentMethod === 'VNPAY' ? 'Thanh toán qua VNPay' : 'Xác nhận đặt lịch & đơn hàng'}
+              {paymentMethod === 'VNPAY' ? 'Thanh toán qua VNPay' : totals.hasProduct ? 'Xác nhận đặt hàng' : 'Xác nhận lịch hẹn'}
             </Button>
           </Card>
         </form>
       </Container>
 
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-surface-border bg-white/95 backdrop-blur-md px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden">
-        <div className="mx-auto flex max-w-lg items-center justify-between gap-3">
-          <div className="min-w-0">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-surface-border bg-white/95 backdrop-blur-md pl-[4.5rem] pr-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden">
+        <div className="mx-auto flex max-w-lg flex-col items-stretch gap-2 min-[390px]:flex-row min-[390px]:items-center min-[390px]:justify-between">
+          <div className="min-w-0 flex flex-wrap items-center justify-between gap-x-2 min-[390px]:block">
             <div className="text-[11px] font-medium text-ink-muted">Tổng thanh toán</div>
             <div className="font-heading text-base font-bold text-ink">
               {formatCurrency(totals.finalTotal)}

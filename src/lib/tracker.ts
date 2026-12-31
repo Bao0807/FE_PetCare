@@ -165,12 +165,24 @@ export function flushEvents(): Promise<void> {
   const url = `${API_BASE_URL}${API_ENDPOINTS.EVENTS.BATCH}`;
   const payload = JSON.stringify({ events: batch });
 
-  const delivery = fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: payload,
-    keepalive: true,
-  }).then(() => undefined, () => undefined);
+  // Retry transient failures once with the same event IDs. Checkout must not depend on analytics.
+  const delivery = (async () => {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const response = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: payload,
+          keepalive: true,
+          signal: AbortSignal.timeout(3000),
+        });
+        if (response.ok || (response.status < 500 && response.status !== 429)) return;
+      } catch {
+        // Retry the same payload on timeouts or a network interruption.
+      }
+      if (attempt === 0) await new Promise(resolve => setTimeout(resolve, 300));
+    }
+  })();
 
   pendingDelivery = Promise.all([pendingDelivery, delivery]).then(() => undefined);
   return pendingDelivery;

@@ -1,6 +1,6 @@
 import {
   ALLOWED_BOOKING_TRANSITIONS,
-  ALLOWED_ORDER_TRANSITIONS,
+  orderActions,
   API_ENDPOINTS,
   ROUTES,
   STORAGE_KEYS,
@@ -125,6 +125,7 @@ export const adminService = {
       return {
         ...raw,
         kpis: {
+          ...raw.kpis,
           totalRevenue: raw.kpis?.totalRevenue ?? 0,
           processingOrderValue: raw.kpis?.processingOrderValue ?? null,
           previousRevenue: raw.kpis?.previousRevenue ?? 0,
@@ -256,7 +257,7 @@ export const adminService = {
     const target = list.find((o) => o.orderId === orderId);
     if (!target) throw new Error('Không tìm thấy đơn hàng.');
 
-    if (status !== target.status && !ALLOWED_ORDER_TRANSITIONS[target.status].includes(status)) {
+    if (status !== target.status && !orderActions(target).includes(status)) {
       throw new Error(`Không thể chuyển đơn hàng từ trạng thái "${target.status}" sang "${status}".`);
     }
 
@@ -425,6 +426,7 @@ export const adminService = {
     const slug = list.some((p) => p.slug === baseSlug) ? `${baseSlug}-${String(Date.now()).slice(-4)}` : baseSlug;
     const created: Product = {
       id,
+      createdAt: new Date().toISOString(),
       slug,
       sku: normalizedSku,
       name: payload.name.trim(),
@@ -651,6 +653,9 @@ export const adminService = {
       maxDiscount: payload.discountType === 'PERCENT' ? payload.maxDiscount : undefined,
       active: payload.active,
       usageLimit: payload.usageLimit ?? null,
+      perCustomer: payload.perCustomer ?? null,
+      stackable: payload.stackable ?? true,
+      newCustomerOnly: payload.newCustomerOnly ?? false,
       expiresAt: payload.expiresAt || undefined,
     };
 

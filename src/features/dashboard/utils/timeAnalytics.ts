@@ -597,6 +597,7 @@ export function computeTimeScopedAnalytics({
         serviceRevenue: null,
         vnpayRevenue: null,
         storeRevenue: null,
+        codRevenue: null,
         avgOrderValue: null,
         crossSellOrders: null,
         growthPct: null,
@@ -608,13 +609,15 @@ export function computeTimeScopedAnalytics({
     let srvRev = 0;
     let vnpayRevenue = 0;
     let storeRevenue = 0;
+    let codRevenue = 0;
     let crossCount = 0;
     for (const o of inBucket) {
       const sp = splitOrderRevenue(o);
       rev += sp.total;
       prodRev += sp.productRevenue;
       srvRev += sp.serviceRevenue;
-      if (o.paymentMethod === 'PAY_AT_STORE') storeRevenue += sp.total;
+      if (o.paymentMethod === 'COD') codRevenue += sp.total;
+      else if (o.paymentMethod === 'PAY_AT_STORE') storeRevenue += sp.total;
       else vnpayRevenue += sp.total;
       if (isCrossSellOrder(o)) crossCount += 1;
     }
@@ -638,6 +641,7 @@ export function computeTimeScopedAnalytics({
       serviceRevenue: srvRev,
       vnpayRevenue,
       storeRevenue,
+      codRevenue,
       avgOrderValue: aov,
       crossSellOrders: crossCount,
       growthPct,
@@ -1127,7 +1131,7 @@ export function computeTimeScopedAnalytics({
   );
   const actionItems = {
     pendingOrders: branchActionOrders.filter((o) => o.status === 'PENDING_PAYMENT').length,
-    processingOrders: branchActionOrders.filter((o) => o.status === 'PROCESSING').length,
+    processingOrders: branchActionOrders.filter(o => o.status === 'PROCESSING' || o.status === 'PAID').length,
     lowStockProducts: scopedProducts.filter((p) => p.stock > 0 && p.stock <= 5).length,
     outOfStockProducts: scopedProducts.filter((p) => p.stock <= 0).length,
   };
