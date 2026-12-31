@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import {
   Breadcrumb,
+  Button,
   Card,
   Container,
   PriceDisplay,
@@ -11,11 +12,14 @@ import {
 } from '@common/components';
 import { buttonVariants } from '@common/components/ui/Button';
 import { ROUTES } from '@common/constants';
-import { resolveImageUrl } from '@common/utils';
+import { isInternalRole, resolveImageUrl } from '@common/utils';
 import { orderService } from '@services/order.service';
 import { catalogService } from '@services/catalog.service';
+import { useAuthStore } from '@stores/auth.store';
 
 export default function CampaignLandingPage() {
+  const user = useAuthStore((s) => s.user);
+  const isInternal = isInternalRole(user?.role);
   const { data: vouchers = [] } = useQuery({
     queryKey: ['available-vouchers'],
     queryFn: () => orderService.getAvailableVouchers(),
@@ -88,17 +92,29 @@ export default function CampaignLandingPage() {
                 <h2 className="font-serif text-lg sm:text-xl font-semibold leading-snug text-ink">{combo.name}</h2>
                 <PriceDisplay price={combo.comboPrice} originalPrice={combo.originalTotal} />
                 <div className="pt-1">
-                  <Link
-                    to={`${ROUTES.BOOKING}?serviceId=${combo.serviceId}&comboId=${combo.id}`}
-                    className={buttonVariants({
-                      variant: 'secondary',
-                      size: 'sm',
-                      className: 'hover:bg-primary hover:text-white hover:border-primary',
-                    })}
-                  >
-                    <CalendarCheck className="w-4 h-4" aria-hidden="true" />
-                    Đặt Combo ngay
-                  </Link>
+                  {isInternal ? (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      disabled
+                      title="Tài khoản nội bộ chỉ được xem, không thể đặt Combo"
+                    >
+                      <CalendarCheck className="w-4 h-4" aria-hidden="true" />
+                      Chỉ xem
+                    </Button>
+                  ) : (
+                    <Link
+                      to={`${ROUTES.BOOKING}?serviceId=${combo.serviceId}&comboId=${combo.id}`}
+                      className={buttonVariants({
+                        variant: 'secondary',
+                        size: 'sm',
+                        className: 'hover:bg-primary hover:text-white hover:border-primary',
+                      })}
+                    >
+                      <CalendarCheck className="w-4 h-4" aria-hidden="true" />
+                      Đặt Combo ngay
+                    </Link>
+                  )}
                 </div>
               </div>
             </Card>

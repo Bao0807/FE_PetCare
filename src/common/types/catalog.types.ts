@@ -2,6 +2,23 @@ export type PetType = 'DOG' | 'CAT' | 'ALL';
 export type ProductCategory = 'FOOD' | 'ACCESSORY' | 'HYGIENE' | 'HEALTH' | 'TOY';
 export type ServiceCategory = 'SPA' | 'GROOMING' | 'VET_CHECKUP' | 'VACCINATION' | 'HOTEL';
 
+export interface MediaAttachmentItem {
+  objectKey: string;
+  url: string;
+  mediaType: 'IMAGE' | 'VIDEO';
+  contentType?: string | null;
+  fileName?: string | null;
+  fileSize?: number | null;
+}
+
+export interface MediaAttachmentPayload {
+  objectKey: string;
+  url?: string;
+  contentType?: string;
+  fileName?: string;
+  fileSize?: number;
+}
+
 export interface ReviewItem {
   id: string;
   userId?: string;
@@ -12,6 +29,7 @@ export interface ReviewItem {
   rating: number;
   comment: string;
   verifiedPurchase?: boolean;
+  media?: MediaAttachmentItem[];
   createdAt: string;
 }
 

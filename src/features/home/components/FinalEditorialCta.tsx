@@ -6,11 +6,15 @@ import { Link } from 'react-router-dom';
 import { Container } from '@common/components';
 import { buttonVariants } from '@common/components/ui/Button';
 import { ROUTES } from '@common/constants';
+import { isInternalRole } from '@common/utils';
+import { useAuthStore } from '@stores/auth.store';
 
 gsap.registerPlugin(ScrollTrigger);
 
 export function FinalEditorialCta() {
   const sectionRef = useRef<HTMLElement>(null);
+  const user = useAuthStore((s) => s.user);
+  const isInternal = isInternalRole(user?.role);
 
   useLayoutEffect(() => {
     const section = sectionRef.current;
@@ -61,10 +65,12 @@ export function FinalEditorialCta() {
           Dành cho người bạn nhỏ một buổi chăm sóc trọn vẹn.
         </h2>
         <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
-          <Link to={ROUTES.BOOKING} className={buttonVariants({ variant: 'cta', size: 'lg' })}>
-            <CalendarCheck className="w-4 h-4" aria-hidden="true" />
-            Đặt lịch ngay
-          </Link>
+          {!isInternal && (
+            <Link to={ROUTES.BOOKING} className={buttonVariants({ variant: 'cta', size: 'lg' })}>
+              <CalendarCheck className="w-4 h-4" aria-hidden="true" />
+              Đặt lịch ngay
+            </Link>
+          )}
           <Link
             to={ROUTES.CAMPAIGN_COMBO}
             className="inline-flex min-h-12 items-center gap-2 rounded-full border border-white/40 bg-white/10 px-6 py-3 font-heading text-sm font-semibold text-white backdrop-blur-sm hover:bg-white/20 transition-colors"

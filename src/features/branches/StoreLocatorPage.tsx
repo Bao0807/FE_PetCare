@@ -11,12 +11,16 @@ import {
   buildGoogleMapsDirectionsUrl,
   buildGoogleMapsEmbedUrl,
   haversineDistanceKm,
+  isInternalRole,
 } from '@common/utils';
 import { branchService } from '@services/branch.service';
+import { useAuthStore } from '@stores/auth.store';
 
 const GOOGLE_MAPS_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '';
 
 export default function StoreLocatorPage() {
+  const user = useAuthStore((s) => s.user);
+  const isInternal = isInternalRole(user?.role);
   const { coords, loading: geoLoading, error: geoError, requestLocation } = useGeolocation();
   const track = useTrackEvent();
   const [selectedId, setSelectedId] = useState<string>('');
@@ -116,13 +120,25 @@ export default function StoreLocatorPage() {
                     >
                       Chỉ đường <ExternalLink className="w-3.5 h-3.5" />
                     </a>
-                    <Link
-                      to={routeHelpers.bookingWithBranch(branch.id)}
-                      onClick={(e) => e.stopPropagation()}
-                      className={buttonVariants({ variant: 'cta', size: 'sm' })}
-                    >
-                      <CalendarCheck className="w-3.5 h-3.5" /> Đặt lịch
-                    </Link>
+                    {isInternal ? (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        disabled
+                        onClick={(e) => e.stopPropagation()}
+                        title="Tài khoản nội bộ chỉ được xem, không thể đặt lịch"
+                      >
+                        <CalendarCheck className="w-3.5 h-3.5" /> Chỉ xem
+                      </Button>
+                    ) : (
+                      <Link
+                        to={routeHelpers.bookingWithBranch(branch.id)}
+                        onClick={(e) => e.stopPropagation()}
+                        className={buttonVariants({ variant: 'cta', size: 'sm' })}
+                      >
+                        <CalendarCheck className="w-3.5 h-3.5" /> Đặt lịch
+                      </Link>
+                    )}
                   </div>
                 </div>
               </Card>

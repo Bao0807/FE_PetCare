@@ -1,11 +1,26 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { BadgeCheck, Pencil, Send, Star, Trash2 } from 'lucide-react';
+import {
+  BadgeCheck,
+  Film,
+  ImagePlus,
+  LoaderCircle,
+  Pencil,
+  Send,
+  Star,
+  Trash2,
+  X,
+} from 'lucide-react';
 import { toast } from 'sonner';
-import { Button, Modal, RatingStars } from '@common/components';
-import type { ReviewItem } from '@common/types';
-import { cn, formatDateTimeVi } from '@common/utils';
+import { Button, MediaAttachmentGrid, Modal, RatingStars } from '@common/components';
+import type { MediaAttachmentItem, MediaAttachmentPayload, ReviewItem } from '@common/types';
+import { cn, formatDateTimeVi, isVideoMedia, resolveMediaUrl } from '@common/utils';
 import { catalogService } from '@services/catalog.service';
+import {
+  mediaService,
+  USER_MEDIA_ACCEPT_ATTR,
+  validateUserMediaFile,
+} from '@services/media.service';
 
 export interface ReviewModalTarget {
   orderId: string;
@@ -16,6 +31,23 @@ export interface ReviewModalTarget {
   existingReview: ReviewItem | null;
 }
 
+interface ReviewMediaDraft {
+  localId: string;
+  fileName: string;
+  mediaType: 'IMAGE' | 'VIDEO';
+  contentType?: string | null;
+  fileSize?: number | null;
+  previewUrl: string;
+  isBlobUrl: boolean;
+  progress: number;
+  status: 'uploading' | 'ready' | 'error';
+  errorMessage?: string;
+  objectKey?: string;
+  url?: string;
+}
+
+const MAX_REVIEW_MEDIA_FILES = 5;
+
 const RATING_LABELS: Record<number, string> = {
   1: 'Rất tệ',
   2: 'Không hài lòng',
@@ -24,6 +56,23 @@ const RATING_LABELS: Record<number, string> = {
   5: 'Tuyệt vời',
 };
 
+function toMediaDrafts(items?: MediaAttachmentItem[] | null): ReviewMediaDraft[] {
+  if (!items || items.length === 0) return [];
+  return items.map((item, idx) => ({
+    localId: `existing-${item.objectKey || item.url || idx}`,
+    fileName: item.fileName || `Tệp ${idx + 1}`,
+    mediaType: isVideoMedia(item) ? 'VIDEO' : 'IMAGE',
+    contentType: item.contentType,
+    fileSize: item.fileSize,
+    previewUrl: resolveMediaUrl(item.url || item.objectKey),
+    isBlobUrl: false,
+    progress: 100,
+    status: 'ready',
+    objectKey: item.objectKey,
+    url: item.url,
+  }));
+}
+
 interface OrderItemReviewModalProps {
   target: ReviewModalTarget | null;
   onClose: () => void;
@@ -31,27 +80,62 @@ interface OrderItemReviewModalProps {
 
 export function OrderItemReviewModal({ target, onClose }: OrderItemReviewModalProps) {
   const queryClient = useQueryClient();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const blobUrlsRef = useRef<Set<string>>(new Set());
+
   const [mode, setMode] = useState<'create' | 'view' | 'edit'>('create');
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState('');
+  const [mediaDrafts, setMediaDrafts] = useState<ReviewMediaDraft[]>([]);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [activeReview, setActiveReview] = useState<ReviewItem | null>(null);
 
+  const revokeAllBlobs = () => {
+    blobUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+    blobUrlsRef.current.clear();
+  };
+
   useEffect(() => {
-    if (!target) return;
+    return () => {
+      revokeAllBlobs();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!target) {
+      revokeAllBlobs();
+      setMediaDrafts([]);
+      return;
+    }
+    revokeAllBlobs();
     setConfirmDelete(false);
     if (target.existingReview) {
       setActiveReview(target.existingReview);
       setMode('view');
       setRating(target.existingReview.rating);
       setComment(target.existingReview.comment);
+      setMediaDrafts(toMediaDrafts(target.existingReview.media));
     } else {
       setActiveReview(null);
       setMode('create');
       setRating(5);
       setComment('');
+      setMediaDrafts([]);
     }
   }, [target]);
+
+  const isUploadingMedia = mediaDrafts.some((m) => m.status === 'uploading');
+
+  const buildMediaPayload = (): MediaAttachmentPayload[] =>
+    mediaDrafts
+      .filter((m) => m.status === 'ready' && m.objectKey)
+      .map((m) => ({
+        objectKey: m.objectKey!,
+        url: m.url,
+        contentType: m.contentType ?? undefined,
+        fileName: m.fileName,
+        fileSize: m.fileSize ?? undefined,
+      }));
 
   const invalidateReviewQueries = async () => {
     await Promise.all([
@@ -77,6 +161,7 @@ export function OrderItemReviewModal({ target, onClose }: OrderItemReviewModalPr
         orderId: target.orderId,
         rating,
         comment: comment.trim(),
+        media: buildMediaPayload(),
       });
     },
     onSuccess: async () => {
@@ -95,11 +180,13 @@ export function OrderItemReviewModal({ target, onClose }: OrderItemReviewModalPr
       return catalogService.updateReview(activeReview.id, {
         rating,
         comment: comment.trim(),
+        media: buildMediaPayload(),
       });
     },
     onSuccess: async (updated) => {
       await invalidateReviewQueries();
       setActiveReview(updated);
+      setMediaDrafts(toMediaDrafts(updated.media));
       setMode('view');
       toast.success('Đã cập nhật đánh giá của bạn.');
     },
@@ -123,8 +210,100 @@ export function OrderItemReviewModal({ target, onClose }: OrderItemReviewModalPr
     },
   });
 
+  const handleFilesSelected = async (event: ChangeEvent<HTMLInputElement>) => {
+    const picked = Array.from(event.target.files ?? []);
+    event.target.value = '';
+    if (picked.length === 0) return;
+
+    const remainingSlots = MAX_REVIEW_MEDIA_FILES - mediaDrafts.length;
+    if (remainingSlots <= 0) {
+      toast.error(`Mỗi đánh giá chỉ tải lên tối đa ${MAX_REVIEW_MEDIA_FILES} ảnh/video.`);
+      return;
+    }
+
+    const batch = picked.slice(0, remainingSlots);
+    if (picked.length > remainingSlots) {
+      toast.warning(`Chỉ thêm được tối đa ${MAX_REVIEW_MEDIA_FILES} tệp cho mỗi đánh giá.`);
+    }
+
+    for (const file of batch) {
+      let validated: { contentType: string; mediaType: 'IMAGE' | 'VIDEO' };
+      try {
+        validated = validateUserMediaFile(file);
+      } catch (err) {
+        toast.error(err instanceof Error ? err.message : 'Tệp không hợp lệ.');
+        continue;
+      }
+
+      const localId = crypto.randomUUID();
+      const previewUrl = URL.createObjectURL(file);
+      blobUrlsRef.current.add(previewUrl);
+
+      setMediaDrafts((prev) => [
+        ...prev,
+        {
+          localId,
+          fileName: file.name,
+          mediaType: validated.mediaType,
+          contentType: validated.contentType,
+          fileSize: file.size,
+          previewUrl,
+          isBlobUrl: true,
+          progress: 5,
+          status: 'uploading',
+        },
+      ]);
+
+      try {
+        const uploaded = await mediaService.uploadUserMediaToR2(file, 'reviews', (pct) => {
+          setMediaDrafts((prev) =>
+            prev.map((item) => (item.localId === localId ? { ...item, progress: pct } : item))
+          );
+        });
+        URL.revokeObjectURL(uploaded.localPreviewUrl);
+        setMediaDrafts((prev) =>
+          prev.map((item) =>
+            item.localId === localId
+              ? {
+                  ...item,
+                  status: 'ready',
+                  progress: 100,
+                  objectKey: uploaded.objectKey,
+                  url: uploaded.url,
+                }
+              : item
+          )
+        );
+      } catch (err) {
+        const message =
+          err instanceof Error ? err.message : 'Không thể tải ảnh/video lên máy chủ.';
+        toast.error(message);
+        setMediaDrafts((prev) =>
+          prev.map((item) =>
+            item.localId === localId ? { ...item, status: 'error', errorMessage: message } : item
+          )
+        );
+      }
+    }
+  };
+
+  const removeMediaDraft = (localId: string) => {
+    setMediaDrafts((prev) => {
+      const found = prev.find((m) => m.localId === localId);
+      if (found?.isBlobUrl) {
+        URL.revokeObjectURL(found.previewUrl);
+        blobUrlsRef.current.delete(found.previewUrl);
+      }
+      return prev.filter((m) => m.localId !== localId);
+    });
+  };
+
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
+    if (isUploadingMedia) {
+      toast.info('Vui lòng đợi tải xong ảnh/video rồi gửi đánh giá.');
+      return;
+    }
     const trimmed = comment.trim();
     if (trimmed.length < 5) {
       toast.error('Vui lòng nhập nội dung đánh giá tối thiểu 5 ký tự.');
@@ -185,6 +364,9 @@ export function OrderItemReviewModal({ target, onClose }: OrderItemReviewModalPr
                 <p className="text-sm text-ink-body leading-relaxed whitespace-pre-line">
                   {activeReview.comment}
                 </p>
+                {activeReview.media && activeReview.media.length > 0 && (
+                  <MediaAttachmentGrid items={activeReview.media} variant="review" className="pt-1" />
+                )}
               </div>
 
               {confirmDelete ? (
@@ -235,6 +417,7 @@ export function OrderItemReviewModal({ target, onClose }: OrderItemReviewModalPr
                       onClick={() => {
                         setRating(activeReview.rating);
                         setComment(activeReview.comment);
+                        setMediaDrafts(toMediaDrafts(activeReview.media));
                         setMode('edit');
                       }}
                     >
@@ -302,6 +485,98 @@ export function OrderItemReviewModal({ target, onClose }: OrderItemReviewModalPr
                 />
               </div>
 
+              {/* Image & Video Uploader (max 10MB per file, up to 5 files) */}
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-sm font-medium text-ink">
+                    Hình ảnh / Video thực tế (tùy chọn)
+                  </span>
+                  <span className="text-[11px] text-ink-muted">
+                    {mediaDrafts.length}/{MAX_REVIEW_MEDIA_FILES} tệp · tối đa 10MB/tệp
+                  </span>
+                </div>
+
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  multiple
+                  accept={USER_MEDIA_ACCEPT_ATTR}
+                  onChange={(e) => void handleFilesSelected(e)}
+                  className="hidden"
+                />
+
+                <div className="flex flex-wrap items-center gap-2.5">
+                  {mediaDrafts.map((item) => (
+                    <div
+                      key={item.localId}
+                      className={cn(
+                        'relative size-20 overflow-hidden rounded-xl border bg-surface-subtle',
+                        item.status === 'error' ? 'border-red-400' : 'border-surface-border'
+                      )}
+                      title={item.errorMessage || item.fileName}
+                    >
+                      {item.mediaType === 'VIDEO' ? (
+                        <div className="relative flex size-full items-center justify-center bg-zinc-900">
+                          <video
+                            src={item.previewUrl}
+                            muted
+                            playsInline
+                            className="size-full object-cover opacity-75"
+                          />
+                          <Film
+                            className="absolute size-5 text-white drop-shadow"
+                            aria-hidden="true"
+                          />
+                        </div>
+                      ) : (
+                        <img
+                          src={item.previewUrl}
+                          alt={item.fileName}
+                          className="size-full object-cover"
+                        />
+                      )}
+
+                      {item.status === 'uploading' && (
+                        <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/55 text-[11px] font-bold text-white">
+                          <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+                          <span>{item.progress}%</span>
+                        </div>
+                      )}
+
+                      {item.status === 'error' && (
+                        <div className="absolute inset-0 flex items-center justify-center bg-red-600/80 px-1 text-center text-[10px] font-bold text-white">
+                          Lỗi tải
+                        </div>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => removeMediaDraft(item.localId)}
+                        aria-label={`Xóa ${item.fileName}`}
+                        className="absolute right-1 top-1 grid size-5 place-items-center rounded-full bg-black/70 text-white hover:bg-black cursor-pointer"
+                      >
+                        <X className="size-3" aria-hidden="true" />
+                      </button>
+                    </div>
+                  ))}
+
+                  {mediaDrafts.length < MAX_REVIEW_MEDIA_FILES && (
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="flex size-20 flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-surface-strong bg-surface-subtle/60 px-2 text-center text-[11px] font-medium text-ink-muted transition-colors hover:border-primary hover:bg-primary/5 hover:text-primary cursor-pointer"
+                    >
+                      <ImagePlus className="size-5" aria-hidden="true" />
+                      <span>Thêm ảnh/video</span>
+                    </button>
+                  )}
+                </div>
+
+                <p className="text-[11px] text-ink-muted">
+                  Hỗ trợ ảnh (JPG, PNG, WEBP, GIF, AVIF) và video (MP4, WEBM, MOV), dung lượng mỗi tệp tối đa 10MB.
+                </p>
+              </div>
+
               <div className="flex justify-end gap-2 border-t border-surface-border pt-3">
                 <Button
                   type="button"
@@ -309,6 +584,7 @@ export function OrderItemReviewModal({ target, onClose }: OrderItemReviewModalPr
                   size="sm"
                   onClick={() => {
                     if (mode === 'edit' && activeReview) {
+                      setMediaDrafts(toMediaDrafts(activeReview.media));
                       setMode('view');
                     } else {
                       onClose();
@@ -321,10 +597,15 @@ export function OrderItemReviewModal({ target, onClose }: OrderItemReviewModalPr
                   type="submit"
                   variant="cta"
                   size="sm"
+                  disabled={isUploadingMedia}
                   isLoading={createMutation.isPending || updateMutation.isPending}
                 >
                   <Send className="w-3.5 h-3.5" aria-hidden="true" />
-                  {mode === 'edit' ? 'Lưu thay đổi' : 'Gửi đánh giá'}
+                  {isUploadingMedia
+                    ? 'Đang tải tệp…'
+                    : mode === 'edit'
+                      ? 'Lưu thay đổi'
+                      : 'Gửi đánh giá'}
                 </Button>
               </div>
             </form>

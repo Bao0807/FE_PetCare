@@ -107,13 +107,17 @@ export interface OrderRecord {
   invoicePdfUrl?: string;
   productItems: Array<{
     productId: string;
+    slug?: string | null;
     name: string;
+    imageUrl?: string | null;
     quantity: number;
     unitPrice: number;
   }>;
   bookings: Array<{
     bookingId: string;
     serviceId?: string;
+    serviceSlug?: string | null;
+    serviceImageUrl?: string | null;
     branchId?: string;
     unitPrice?: number;
     serviceName: string;

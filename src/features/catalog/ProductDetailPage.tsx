@@ -24,7 +24,12 @@ import { buttonVariants } from '@common/components/ui/Button';
 import { EVENT_NAMES, ROUTES } from '@common/constants';
 import { useTrackEvent } from '@common/hooks';
 import type { ProductCartItem } from '@common/types';
-import { getPurchasableStock, resolveImageUrl } from '@common/utils';
+import {
+  getInternalRoleLabel,
+  getPurchasableStock,
+  isInternalRole,
+  resolveImageUrl,
+} from '@common/utils';
 import { catalogService } from '@services/catalog.service';
 import { useAuthStore } from '@stores/auth.store';
 import { useCartStore } from '@stores/cart.store';
@@ -35,6 +40,8 @@ export default function ProductDetailPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const [quantity, setQuantity] = useState(1);
+  const currentUser = useAuthStore((s) => s.user);
+  const isInternal = isInternalRole(currentUser?.role);
   const items = useCartStore((s) => s.items);
   const addProduct = useCartStore((s) => s.addProduct);
   const track = useTrackEvent();
@@ -122,6 +129,7 @@ export default function ProductDetailPage() {
 
   const handleAdd = (goToBooking = false) => {
     const { accessToken, user } = useAuthStore.getState();
+    if (isInternalRole(user?.role)) return;
     if (!accessToken || !user) {
       toast.info('Vui lòng đăng nhập để thêm sản phẩm vào giỏ hàng.');
       const redirect = encodeURIComponent(`${location.pathname}${location.search}`);
@@ -236,7 +244,7 @@ export default function ProductDetailPage() {
                   value={quantity}
                   min={1}
                   max={remainingStock}
-                  disabled={purchasableStock <= 0 || remainingStock <= 0}
+                  disabled={isInternal || purchasableStock <= 0 || remainingStock <= 0}
                   ariaLabel={`Số lượng ${product.name}`}
                   onChange={setQuantity}
                   onExceedMax={(allowed) =>
@@ -249,14 +257,15 @@ export default function ProductDetailPage() {
                   variant="cta"
                   size="lg"
                   onClick={() => handleAdd(false)}
-                  disabled={purchasableStock <= 0 || remainingStock <= 0}
+                  disabled={isInternal || purchasableStock <= 0 || remainingStock <= 0}
+                  title={isInternal ? 'Tài khoản nội bộ chỉ được xem, không thể đặt mua' : undefined}
                   className="flex-1 sm:flex-initial"
                 >
                   <ShoppingCart className="w-4 h-4 shrink-0" />
                   <span className="truncate">
                     {purchasableStock <= 0
                       ? 'Tạm hết hàng'
-                      : remainingStock <= 0
+                      : !isInternal && remainingStock <= 0
                         ? `Đã đạt tối đa (${purchasableStock})`
                         : 'Thêm vào giỏ hàng'}
                   </span>
@@ -266,13 +275,19 @@ export default function ProductDetailPage() {
                 variant="secondary"
                 size="lg"
                 onClick={() => handleAdd(true)}
-                disabled={purchasableStock <= 0 || remainingStock <= 0}
+                disabled={isInternal || purchasableStock <= 0 || remainingStock <= 0}
+                title={isInternal ? 'Tài khoản nội bộ chỉ được xem, không thể đặt lịch' : undefined}
                 className="w-full sm:w-auto"
               >
                 <CalendarCheck className="w-4 h-4 shrink-0" /> Đặt lịch kèm sản phẩm
               </Button>
             </div>
-            {inCartQty > 0 && purchasableStock > 0 && (
+            {isInternal && (
+              <p className="text-xs text-ink-muted">
+                Bạn đang xem bằng tài khoản <strong className="text-ink">{getInternalRoleLabel(currentUser?.role)}</strong> — chức năng thêm vào giỏ và đặt lịch đang được vô hiệu hóa.
+              </p>
+            )}
+            {!isInternal && inCartQty > 0 && purchasableStock > 0 && (
               <p className="text-xs text-ink-muted">
                 Giỏ hàng hiện có <strong className="text-ink">{inCartQty}</strong> sản phẩm này (số suất khả dụng: {purchasableStock}).
               </p>

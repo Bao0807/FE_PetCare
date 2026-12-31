@@ -15,8 +15,17 @@ export function StaffGuard() {
   const location = useLocation();
   const [signingIn, setSigningIn] = useState(false);
   const isInbox = location.pathname === ROUTES.STAFF_MESSAGES;
-  const title = isInbox ? 'Hộp thư hỗ trợ nhân viên' : 'Cổng Check-in QR Nội bộ';
-  const feature = isInbox ? 'mở hộp thư hỗ trợ' : 'xác thực vé QR khách hàng';
+  const isOrders = location.pathname === ROUTES.STAFF_ORDERS;
+  const title = isInbox
+    ? 'Chat hỗ trợ & Chăm sóc khách hàng'
+    : isOrders
+      ? 'Quản lý đơn tại quầy'
+      : 'Cổng Check-in QR Nội bộ';
+  const feature = isInbox
+    ? 'mở chat hỗ trợ & chăm sóc khách hàng'
+    : isOrders
+      ? 'quản lý đơn tại quầy'
+      : 'xác thực vé QR khách hàng';
 
   if (user?.role === 'STAFF' || user?.role === 'ADMIN') {
     return <Outlet />;

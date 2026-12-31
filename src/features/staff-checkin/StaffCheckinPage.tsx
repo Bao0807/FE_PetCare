@@ -1,4 +1,3 @@
-import { ChatDot } from '@features/support-chat/ChatNotifications';
 import { useCallback, useState, type FormEvent } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
@@ -10,7 +9,6 @@ import {
   Keyboard,
   Loader2,
   MapPin,
-  MessageCircle,
   PawPrint,
   QrCode,
   RotateCcw,
@@ -19,7 +17,6 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Badge, Button, Card, Container, Input, SeoHead } from '@common/components';
-import { buttonVariants } from '@common/components/ui/Button';
 import { ROUTES } from '@common/constants';
 import { cn, formatDateVi } from '@common/utils';
 import { orderService, type CheckInResult } from '@services/order.service';
@@ -173,12 +170,6 @@ export default function StaffCheckinPage() {
                   </p>
                 </div>
               </div>
-              <Link to={ROUTES.STAFF_ORDERS} className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
-                Đơn tại quầy
-              </Link>
-              <Link to={ROUTES.STAFF_MESSAGES} className={buttonVariants({ variant: 'secondary', size: 'sm' })}>
-                <MessageCircle className="size-4" aria-hidden="true" /> Hộp thư hỗ trợ <ChatDot />
-              </Link>
             </div>
 
             {/* 3 chế độ check-in */}

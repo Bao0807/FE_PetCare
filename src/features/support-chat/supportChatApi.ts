@@ -1,6 +1,24 @@
+import type { OrderStatus } from '@common/constants';
+import type { MediaAttachmentItem, MediaAttachmentPayload } from '@common/types';
 import { apiRequest } from '@lib/apiClient';
 
 export type SenderRole = 'CUSTOMER' | 'STAFF' | 'ADMIN';
+
+export interface ChatAttachedOrder {
+  orderId: string;
+  orderCode: string;
+  status: OrderStatus;
+  fulfillmentStatus?: string | null;
+  refundStatus?: string | null;
+  paymentStatus?: string | null;
+  paymentMethod?: string | null;
+  orderType?: string | null;
+  totalAmount: number;
+  createdAt: string;
+  itemCount: number;
+  summaryText: string;
+  thumbnailUrl?: string | null;
+}
 
 export interface ChatMessage {
   number: number;
@@ -9,6 +27,8 @@ export interface ChatMessage {
   body: string;
   createdAt: string;
   mine: boolean;
+  attachments?: MediaAttachmentItem[];
+  attachedOrder?: ChatAttachedOrder | null;
 }
 
 export interface ChatConversation {
@@ -42,6 +62,8 @@ interface InboxPage {
 export interface SendChatMessage {
   clientMessageId: string;
   body: string;
+  attachedOrderId?: string | null;
+  attachments?: MediaAttachmentPayload[];
 }
 
 const CHAT_ROOT = '/support-chat';
@@ -58,6 +80,10 @@ export function getMessages(path: string, cursor: { before?: number; after?: num
   if (cursor.after !== undefined) query.set('after', String(cursor.after));
   const search = query.toString();
   return apiRequest<MessagePage>(path + '/messages' + (search ? '?' + search : ''), { signal });
+}
+
+export function getRecentCustomerOrders(signal?: AbortSignal) {
+  return apiRequest<ChatAttachedOrder[]>(CUSTOMER_CHAT + '/recent-orders', { signal });
 }
 
 export type InboxFilter = 'ALL' | 'MINE' | ChatConversation['status'];

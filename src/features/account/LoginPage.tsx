@@ -6,7 +6,7 @@ import { toast } from 'sonner';
 import { z } from 'zod';
 import { Button, Card, Container, Input, SeoHead } from '@common/components';
 import { ROUTES } from '@common/constants';
-import { getSafeRedirectPath } from '@common/utils';
+import { canAccessAdminDashboard, getSafeRedirectPath, isInternalRole } from '@common/utils';
 import { USE_MOCK } from '@lib/apiClient';
 import { authService } from '@services/auth.service';
 import { useAuthStore } from '@stores/auth.store';
@@ -49,7 +49,32 @@ export default function LoginPage() {
       const res = await authService.login(values);
       setAuth(res.user, res.accessToken);
       toast.success(`Chào mừng ${res.user.fullName} quay trở lại!`);
-      navigate(safeRedirect, { replace: true });
+
+      let destination = safeRedirect;
+      if (isInternalRole(res.user.role)) {
+        const customerOnlyPrefixes = [
+          ROUTES.CART,
+          ROUTES.CHECKOUT,
+          ROUTES.BOOKING,
+          ROUTES.ACCOUNT_NOTIFICATIONS,
+          ROUTES.ACCOUNT_MESSAGES,
+          ROUTES.ACCOUNT_PETS,
+          ROUTES.ACCOUNT_ORDERS,
+          ROUTES.ACCOUNT_BOOKINGS,
+          ROUTES.AFFILIATE,
+        ];
+        const isCustomerPath = customerOnlyPrefixes.some(
+          (prefix) => destination === prefix || destination.startsWith(`${prefix}?`)
+        );
+        if (isCustomerPath) {
+          destination =
+            res.user.role === 'ANALYTICS_VIEWER' && canAccessAdminDashboard(res.user.role)
+              ? ROUTES.ADMIN_DASHBOARD
+              : ROUTES.ACCOUNT;
+        }
+      }
+
+      navigate(destination, { replace: true });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Đăng nhập thất bại');
     }

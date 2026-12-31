@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { ChatDot } from '@features/support-chat/ChatNotifications';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   BarChart3,
   Bell,
   CalendarCheck,
   ChevronDown,
+  ClipboardList,
   LogOut,
   Menu,
+  MessageCircle,
   PawPrint,
   QrCode,
   Search,
@@ -19,7 +22,13 @@ import {
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { ROUTES } from '@common/constants';
-import { cn, performLogoutCleanup } from '@common/utils';
+import {
+  canAccessAdminDashboard,
+  canAccessStaffCheckin,
+  cn,
+  isInternalRole,
+  performLogoutCleanup,
+} from '@common/utils';
 import { notificationService } from '@services/notification.service';
 import { useAuthStore } from '@stores/auth.store';
 import { useCartStore } from '@stores/cart.store';
@@ -47,16 +56,21 @@ export function Header() {
 
   const items = useCartStore((s) => s.items);
   const user = useAuthStore((s) => s.user);
-  const isInternalStaff = user?.role === 'STAFF' || user?.role === 'ADMIN';
+  const isInternal = isInternalRole(user?.role);
+  const showCheckin = canAccessStaffCheckin(user?.role);
+  const showDashboard = canAccessAdminDashboard(user?.role);
+  const visibleNavLinks = isInternal
+    ? navLinks.filter((item) => item.to !== ROUTES.BOOKING)
+    : navLinks;
 
   const { data: notifications = [] } = useQuery({
     queryKey: ['my-notifications', user?.id],
     queryFn: () => notificationService.getMyNotifications(user?.id),
-    enabled: Boolean(user),
+    enabled: Boolean(user && !isInternal),
     staleTime: 15_000,
     refetchInterval: 60_000,
   });
-  const unreadNotifCount = user ? notifications.filter((n) => !n.isRead).length : 0;
+  const unreadNotifCount = user && !isInternal ? notifications.filter((n) => !n.isRead).length : 0;
 
   const totalCount = items.reduce(
     (sum, item) => sum + (item.kind === 'PRODUCT' ? item.quantity : 1),
@@ -124,7 +138,7 @@ export function Header() {
           </Link>
 
           <nav aria-label="Điều hướng chính" className="hidden lg:flex h-16 items-center gap-6">
-            {navLinks.map((item) => (
+            {visibleNavLinks.map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
@@ -153,18 +167,20 @@ export function Header() {
               {searchOpen ? <X className="w-4 h-4" /> : <Search className="w-4 h-4" />}
             </button>
 
-            <Link
-              to={ROUTES.CART}
-              aria-label={`Giỏ hàng có ${totalCount} mục`}
-              className="relative inline-flex h-10 w-10 items-center justify-center rounded-full border border-surface-strong bg-white text-ink hover:border-ink transition-colors duration-200 cursor-pointer"
-            >
-              <ShoppingCart className="w-4 h-4" aria-hidden="true" />
-              {totalCount > 0 && (
-                <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-[11px] font-bold text-white ring-2 ring-white">
-                  {totalCount}
-                </span>
-              )}
-            </Link>
+            {!isInternal && (
+              <Link
+                to={ROUTES.CART}
+                aria-label={`Giỏ hàng có ${totalCount} mục`}
+                className="relative inline-flex h-10 w-10 items-center justify-center rounded-full border border-surface-strong bg-white text-ink hover:border-ink transition-colors duration-200 cursor-pointer"
+              >
+                <ShoppingCart className="w-4 h-4" aria-hidden="true" />
+                {totalCount > 0 && (
+                  <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-[11px] font-bold text-white ring-2 ring-white">
+                    {totalCount}
+                  </span>
+                )}
+              </Link>
+            )}
 
             {user ? (
               <div ref={accountMenuRef} className="relative hidden sm:block">
@@ -205,7 +221,7 @@ export function Header() {
                 {accountMenuOpen && (
                   <div
                     role="menu"
-                    className="absolute right-0 mt-2 w-64 rounded-2xl border border-surface-border bg-white p-1.5 shadow-lg z-50"
+                    className="absolute right-0 mt-2 w-72 rounded-2xl border border-surface-border bg-white p-1.5 shadow-lg z-50"
                   >
                     <div className="mb-1 border-b border-surface-border px-3 py-2.5">
                       <div className="truncate text-sm font-semibold text-ink">{user.fullName}</div>
@@ -222,72 +238,101 @@ export function Header() {
                         <User className="w-4 h-4 text-ink-muted shrink-0" aria-hidden="true" />
                         Hồ sơ &amp; Bảo mật
                       </Link>
-                      <Link
-                        to={ROUTES.ACCOUNT_NOTIFICATIONS}
-                        role="menuitem"
-                        onClick={() => setAccountMenuOpen(false)}
-                        className="flex items-center justify-between gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-ink-body hover:bg-surface-subtle hover:text-ink transition-colors"
-                      >
-                        <span className="flex items-center gap-2.5">
-                          <Bell className="w-4 h-4 text-ink-muted shrink-0" aria-hidden="true" />
-                          Thông báo
-                        </span>
-                        {unreadNotifCount > 0 && (
-                          <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1.5 text-[11px] font-bold text-white">
-                            {unreadNotifCount > 99 ? '99+' : unreadNotifCount}
-                          </span>
-                        )}
-                      </Link>
-                      <Link
-                        to={ROUTES.ACCOUNT_PETS}
-                        role="menuitem"
-                        onClick={() => setAccountMenuOpen(false)}
-                        className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-ink-body hover:bg-surface-subtle hover:text-ink transition-colors"
-                      >
-                        <PawPrint className="w-4 h-4 text-ink-muted shrink-0" aria-hidden="true" />
-                        Thú cưng của tôi
-                      </Link>
-                      <Link
-                        to={ROUTES.ACCOUNT_ORDERS}
-                        role="menuitem"
-                        onClick={() => setAccountMenuOpen(false)}
-                        className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-ink-body hover:bg-surface-subtle hover:text-ink transition-colors"
-                      >
-                        <ShoppingBag className="w-4 h-4 text-ink-muted shrink-0" aria-hidden="true" />
-                        Đơn hàng của tôi
-                      </Link>
-                      <Link
-                        to={ROUTES.ACCOUNT_BOOKINGS}
-                        role="menuitem"
-                        onClick={() => setAccountMenuOpen(false)}
-                        className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-ink-body hover:bg-surface-subtle hover:text-ink transition-colors"
-                      >
-                        <CalendarCheck className="w-4 h-4 text-ink-muted shrink-0" aria-hidden="true" />
-                        Lịch hẹn &amp; Vé QR
-                      </Link>
-                      <Link
-                        to={ROUTES.AFFILIATE}
-                        role="menuitem"
-                        onClick={() => setAccountMenuOpen(false)}
-                        className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-ink-body hover:bg-surface-subtle hover:text-ink transition-colors"
-                      >
-                        <Share2 className="w-4 h-4 text-ink-muted shrink-0" aria-hidden="true" />
-                        Hoa hồng Affiliate
-                      </Link>
+                      {!isInternal && (
+                        <>
+                          <Link
+                            to={ROUTES.ACCOUNT_NOTIFICATIONS}
+                            role="menuitem"
+                            onClick={() => setAccountMenuOpen(false)}
+                            className="flex items-center justify-between gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-ink-body hover:bg-surface-subtle hover:text-ink transition-colors"
+                          >
+                            <span className="flex items-center gap-2.5">
+                              <Bell className="w-4 h-4 text-ink-muted shrink-0" aria-hidden="true" />
+                              Thông báo
+                            </span>
+                            {unreadNotifCount > 0 && (
+                              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1.5 text-[11px] font-bold text-white">
+                                {unreadNotifCount > 99 ? '99+' : unreadNotifCount}
+                              </span>
+                            )}
+                          </Link>
+                          <Link
+                            to={ROUTES.ACCOUNT_PETS}
+                            role="menuitem"
+                            onClick={() => setAccountMenuOpen(false)}
+                            className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-ink-body hover:bg-surface-subtle hover:text-ink transition-colors"
+                          >
+                            <PawPrint className="w-4 h-4 text-ink-muted shrink-0" aria-hidden="true" />
+                            Thú cưng của tôi
+                          </Link>
+                          <Link
+                            to={ROUTES.ACCOUNT_ORDERS}
+                            role="menuitem"
+                            onClick={() => setAccountMenuOpen(false)}
+                            className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-ink-body hover:bg-surface-subtle hover:text-ink transition-colors"
+                          >
+                            <ShoppingBag className="w-4 h-4 text-ink-muted shrink-0" aria-hidden="true" />
+                            Đơn hàng của tôi
+                          </Link>
+                          <Link
+                            to={ROUTES.ACCOUNT_BOOKINGS}
+                            role="menuitem"
+                            onClick={() => setAccountMenuOpen(false)}
+                            className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-ink-body hover:bg-surface-subtle hover:text-ink transition-colors"
+                          >
+                            <CalendarCheck className="w-4 h-4 text-ink-muted shrink-0" aria-hidden="true" />
+                            Lịch hẹn &amp; Vé QR
+                          </Link>
+                          <Link
+                            to={ROUTES.AFFILIATE}
+                            role="menuitem"
+                            onClick={() => setAccountMenuOpen(false)}
+                            className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-ink-body hover:bg-surface-subtle hover:text-ink transition-colors"
+                          >
+                            <Share2 className="w-4 h-4 text-ink-muted shrink-0" aria-hidden="true" />
+                            Hoa hồng Affiliate
+                          </Link>
+                        </>
+                      )}
                     </div>
 
-                    {isInternalStaff && (
+                    {(showCheckin || showDashboard) && (
                       <div className="my-1 border-t border-surface-border pt-1 space-y-0.5">
-                        <Link
-                          to={ROUTES.STAFF_CHECKIN}
-                          role="menuitem"
-                          onClick={() => setAccountMenuOpen(false)}
-                          className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-ink-body hover:bg-surface-subtle hover:text-ink transition-colors"
-                        >
-                          <QrCode className="w-4 h-4 text-ink-muted shrink-0" aria-hidden="true" />
-                          Check-in QR Quầy
-                        </Link>
-                        {user.role === 'ADMIN' && (
+                        {showCheckin && (
+                          <>
+                            <Link
+                              to={ROUTES.STAFF_CHECKIN}
+                              role="menuitem"
+                              onClick={() => setAccountMenuOpen(false)}
+                              className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-ink-body hover:bg-surface-subtle hover:text-ink transition-colors"
+                            >
+                              <QrCode className="w-4 h-4 text-ink-muted shrink-0" aria-hidden="true" />
+                              Check-in QR Quầy
+                            </Link>
+                            <Link
+                              to={ROUTES.STAFF_ORDERS}
+                              role="menuitem"
+                              onClick={() => setAccountMenuOpen(false)}
+                              className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-ink-body hover:bg-surface-subtle hover:text-ink transition-colors"
+                            >
+                              <ClipboardList className="w-4 h-4 text-ink-muted shrink-0" aria-hidden="true" />
+                              Quản lý đơn tại quầy
+                            </Link>
+                            <Link
+                              to={ROUTES.STAFF_MESSAGES}
+                              role="menuitem"
+                              onClick={() => setAccountMenuOpen(false)}
+                              className="flex items-center justify-between gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-ink-body hover:bg-surface-subtle hover:text-ink transition-colors"
+                            >
+                              <span className="flex items-center gap-2.5 min-w-0">
+                                <MessageCircle className="w-4 h-4 text-ink-muted shrink-0" aria-hidden="true" />
+                                <span>Chat hỗ trợ &amp; Chăm sóc khách hàng</span>
+                              </span>
+                              <ChatDot />
+                            </Link>
+                          </>
+                        )}
+                        {showDashboard && (
                           <Link
                             to={ROUTES.ADMIN_DASHBOARD}
                             role="menuitem"
@@ -376,7 +421,7 @@ export function Header() {
             aria-label="Điều hướng di động"
             className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-surface-border py-4 space-y-1 lg:hidden"
           >
-            {navLinks.map((item) => (
+            {visibleNavLinks.map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
@@ -392,7 +437,7 @@ export function Header() {
               </NavLink>
             ))}
 
-            {user && (
+            {user && !isInternal && (
               <div className="pt-2 mt-2 border-t border-surface-border space-y-0.5">
                 <div className="px-4 pb-1 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
                   Tài khoản · {user.fullName}
@@ -439,6 +484,55 @@ export function Header() {
               </div>
             )}
 
+            {user && isInternal && (showCheckin || showDashboard) && (
+              <div className="pt-2 mt-2 border-t border-surface-border space-y-0.5">
+                <div className="px-4 pb-1 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                  Nghiệp vụ nội bộ · {user.fullName}
+                </div>
+                {showCheckin && (
+                  <>
+                    <Link
+                      to={ROUTES.STAFF_CHECKIN}
+                      onClick={() => setMobileOpen(false)}
+                      className="flex items-center gap-2.5 rounded-xl px-4 py-2.5 text-sm font-medium text-ink-body hover:bg-surface-subtle hover:text-ink transition-colors"
+                    >
+                      <QrCode className="w-4 h-4 text-ink-muted shrink-0" aria-hidden="true" />
+                      Check-in QR Quầy
+                    </Link>
+                    <Link
+                      to={ROUTES.STAFF_ORDERS}
+                      onClick={() => setMobileOpen(false)}
+                      className="flex items-center gap-2.5 rounded-xl px-4 py-2.5 text-sm font-medium text-ink-body hover:bg-surface-subtle hover:text-ink transition-colors"
+                    >
+                      <ClipboardList className="w-4 h-4 text-ink-muted shrink-0" aria-hidden="true" />
+                      Quản lý đơn tại quầy
+                    </Link>
+                    <Link
+                      to={ROUTES.STAFF_MESSAGES}
+                      onClick={() => setMobileOpen(false)}
+                      className="flex items-center justify-between gap-2.5 rounded-xl px-4 py-2.5 text-sm font-medium text-ink-body hover:bg-surface-subtle hover:text-ink transition-colors"
+                    >
+                      <span className="flex items-center gap-2.5">
+                        <MessageCircle className="w-4 h-4 text-ink-muted shrink-0" aria-hidden="true" />
+                        Chat hỗ trợ &amp; Chăm sóc khách hàng
+                      </span>
+                      <ChatDot />
+                    </Link>
+                  </>
+                )}
+                {showDashboard && (
+                  <Link
+                    to={ROUTES.ADMIN_DASHBOARD}
+                    onClick={() => setMobileOpen(false)}
+                    className="flex items-center gap-2.5 rounded-xl px-4 py-2.5 text-sm font-semibold text-primary hover:bg-surface-subtle transition-colors"
+                  >
+                    <BarChart3 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    Bảng điều khiển Admin
+                  </Link>
+                )}
+              </div>
+            )}
+
             <div className="grid grid-cols-2 gap-2 pt-3 border-t border-surface-border">
               {!user ? (
                 <>
@@ -474,24 +568,6 @@ export function Header() {
                   >
                     <LogOut className="w-4 h-4" aria-hidden="true" /> Đăng xuất
                   </button>
-                  {isInternalStaff && (
-                    <Link
-                      to={ROUTES.STAFF_CHECKIN}
-                      onClick={() => setMobileOpen(false)}
-                      className="inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-full border border-surface-strong bg-white px-4 text-sm font-semibold text-ink hover:border-ink hover:bg-surface-subtle transition-colors"
-                    >
-                      <QrCode className="w-4 h-4" aria-hidden="true" /> Check-in QR
-                    </Link>
-                  )}
-                  {user.role === 'ADMIN' && (
-                    <Link
-                      to={ROUTES.ADMIN_DASHBOARD}
-                      onClick={() => setMobileOpen(false)}
-                      className="inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-full border border-surface-strong bg-white px-4 text-sm font-semibold text-primary hover:border-primary hover:bg-surface-subtle transition-colors"
-                    >
-                      <BarChart3 className="w-4 h-4" aria-hidden="true" /> Quản trị Admin
-                    </Link>
-                  )}
                 </>
               )}
             </div>

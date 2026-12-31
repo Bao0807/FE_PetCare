@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { UNASSIGNED_BRANCH, UNASSIGNED_BRANCH_LABEL } from '../utils/drilldown';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  ArrowLeft,
   Building2,
   CalendarClock,
   CheckCircle2,
@@ -77,10 +78,19 @@ const VALID_ORDER_STATUSES: Array<OrderStatus | 'ALL'> = [
 ];
 
 export default function OrdersPage({ counter = false }: { counter?: boolean }) {
+  const navigate = useNavigate();
   const user = useAuthStore(s => s.user);
   const staff = user?.role === 'STAFF';
   const [searchParams, setSearchParams] = useSearchParams();
   const queryClient = useQueryClient();
+
+  const handleGoBack = () => {
+    if (window.history.length > 1) {
+      navigate(-1);
+    } else {
+      navigate(ROUTES.ACCOUNT);
+    }
+  };
 
   const initialStatus = searchParams.get('status') as OrderStatus | null;
   const initialPayment = searchParams.get('paymentMethod') as
@@ -410,9 +420,17 @@ export default function OrdersPage({ counter = false }: { counter?: boolean }) {
   return (
     <div className={counter ? 'mx-auto max-w-screen-xl space-y-5 px-4 py-6' : 'space-y-5'}>
       {counter && (
-        <div className="flex items-center justify-between gap-4">
-          <h1 className="font-serif text-2xl font-semibold">Đơn tại quầy</h1>
-          <Link className="font-semibold text-primary" to={ROUTES.STAFF_CHECKIN}>Check-in QR</Link>
+        <div className="space-y-3">
+          <button
+            type="button"
+            onClick={handleGoBack}
+            className="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline cursor-pointer"
+          >
+            <ArrowLeft className="size-4" aria-hidden="true" /> Quay lại trang trước
+          </button>
+          <div className="flex items-center justify-between gap-4">
+            <h1 className="font-serif text-2xl font-semibold text-ink">Quản lý đơn tại quầy</h1>
+          </div>
         </div>
       )}
       <QuickFilterCards

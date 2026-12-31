@@ -53,6 +53,10 @@ export const API_ENDPOINTS = {
   EVENTS: {
     BATCH: '/events/batch',
   },
+  MEDIA: {
+    CONFIG: '/media/config',
+    PRESIGN: '/media/presign',
+  },
   ADMIN: {
     OVERVIEW: '/admin/analytics/overview',
     REVENUE_TARGET: '/admin/analytics/revenue-target',

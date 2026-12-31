@@ -4,6 +4,7 @@ import {
   BarChart3,
   Bell,
   CalendarCheck,
+  ClipboardList,
   LogIn,
   LogOut,
   MessageCircle,
@@ -13,22 +14,28 @@ import {
   ShoppingBag,
   User,
 } from 'lucide-react';
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Badge, Breadcrumb, Card, Container } from '@common/components';
 import { ROUTES } from '@common/constants';
-import { cn, performLogoutCleanup } from '@common/utils';
+import {
+  canAccessAdminDashboard,
+  canAccessStaffCheckin,
+  cn,
+  isInternalRole,
+  performLogoutCleanup,
+} from '@common/utils';
 import { notificationService } from '@services/notification.service';
 import { useAuthStore } from '@stores/auth.store';
 
 const ACCOUNT_TABS = [
-  { to: ROUTES.ACCOUNT, label: 'Hồ sơ & Bảo mật', icon: User, end: true },
-  { to: ROUTES.ACCOUNT_NOTIFICATIONS, label: 'Thông báo', icon: Bell, end: false },
+  { to: ROUTES.ACCOUNT, label: 'Hồ sơ & Bảo mật', icon: User, end: true, customerOnly: false },
+  { to: ROUTES.ACCOUNT_NOTIFICATIONS, label: 'Thông báo', icon: Bell, end: false, customerOnly: true },
   { to: ROUTES.ACCOUNT_MESSAGES, label: 'Tin nhắn', icon: MessageCircle, end: false, customerOnly: true },
-  { to: ROUTES.ACCOUNT_PETS, label: 'Thú cưng của tôi', icon: PawPrint, end: false },
-  { to: ROUTES.ACCOUNT_ORDERS, label: 'Đơn hàng của tôi', icon: ShoppingBag, end: false },
-  { to: ROUTES.ACCOUNT_BOOKINGS, label: 'Lịch hẹn & Vé QR', icon: CalendarCheck, end: false },
-  { to: ROUTES.AFFILIATE, label: 'Hoa hồng Affiliate', icon: Share2, end: false },
+  { to: ROUTES.ACCOUNT_PETS, label: 'Thú cưng của tôi', icon: PawPrint, end: false, customerOnly: true },
+  { to: ROUTES.ACCOUNT_ORDERS, label: 'Đơn hàng của tôi', icon: ShoppingBag, end: false, customerOnly: true },
+  { to: ROUTES.ACCOUNT_BOOKINGS, label: 'Lịch hẹn & Vé QR', icon: CalendarCheck, end: false, customerOnly: true },
+  { to: ROUTES.AFFILIATE, label: 'Hoa hồng Affiliate', icon: Share2, end: false, customerOnly: true },
 ];
 
 function getInitials(name: string): string {
@@ -42,14 +49,17 @@ export function AccountLayout() {
   const queryClient = useQueryClient();
   const location = useLocation();
   const navigate = useNavigate();
+  const isInternal = isInternalRole(user?.role);
+  const showCheckin = canAccessStaffCheckin(user?.role);
+  const showDashboard = canAccessAdminDashboard(user?.role);
 
   const { data: notifications = [] } = useQuery({
     queryKey: ['my-notifications', user?.id],
     queryFn: () => notificationService.getMyNotifications(user?.id),
-    enabled: Boolean(user),
+    enabled: Boolean(user && !isInternal),
   });
 
-  const unreadCount = notifications.filter((n) => !n.isRead).length;
+  const unreadCount = isInternal ? 0 : notifications.filter((n) => !n.isRead).length;
 
   const handleLogout = () => {
     performLogoutCleanup(queryClient);
@@ -92,6 +102,13 @@ export function AccountLayout() {
     );
   }
 
+  const normalizedPath = location.pathname.replace(/\/+$/, '') || '/';
+  if (isInternal && normalizedPath !== ROUTES.ACCOUNT) {
+    return <Navigate to={ROUTES.ACCOUNT} replace />;
+  }
+
+  const visibleTabs = ACCOUNT_TABS.filter((item) => !item.customerOnly || !isInternal);
+
   return (
     <Container className="py-5 sm:py-8 space-y-4 sm:space-y-6">
       <Breadcrumb items={[{ label: 'Tài khoản của tôi' }]} />
@@ -125,7 +142,7 @@ export function AccountLayout() {
           aria-label="Điều hướng tài khoản di động"
           className="-mx-4 flex gap-2 overflow-x-auto no-scrollbar px-4 pb-1"
         >
-          {ACCOUNT_TABS.filter(item => !item.customerOnly || user.role === 'CUSTOMER').map((item) => {
+          {visibleTabs.map((item) => {
             const Icon = item.icon;
             const isNotifTab = item.to === ROUTES.ACCOUNT_NOTIFICATIONS;
             return (
@@ -153,16 +170,33 @@ export function AccountLayout() {
               </NavLink>
             );
           })}
-          {(user.role === 'STAFF' || user.role === 'ADMIN') && (
-            <Link
-              to={ROUTES.STAFF_CHECKIN}
-              className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border border-surface-border bg-white px-3.5 py-2 text-xs font-semibold text-ink-body hover:border-ink hover:text-ink transition-colors"
-            >
-              <QrCode className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              <span>Check-in QR</span>
-            </Link>
+          {showCheckin && (
+            <>
+              <Link
+                to={ROUTES.STAFF_CHECKIN}
+                className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border border-surface-border bg-white px-3.5 py-2 text-xs font-semibold text-ink-body hover:border-ink hover:text-ink transition-colors"
+              >
+                <QrCode className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>Check-in QR</span>
+              </Link>
+              <Link
+                to={ROUTES.STAFF_ORDERS}
+                className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border border-surface-border bg-white px-3.5 py-2 text-xs font-semibold text-ink-body hover:border-ink hover:text-ink transition-colors"
+              >
+                <ClipboardList className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>Quản lý đơn tại quầy</span>
+              </Link>
+              <Link
+                to={ROUTES.STAFF_MESSAGES}
+                className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border border-surface-border bg-white px-3.5 py-2 text-xs font-semibold text-ink-body hover:border-ink hover:text-ink transition-colors"
+              >
+                <MessageCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>Chat hỗ trợ &amp; CSKH</span>
+                <ChatDot />
+              </Link>
+            </>
           )}
-          {user.role === 'ADMIN' && (
+          {showDashboard && (
             <Link
               to={ROUTES.ADMIN_DASHBOARD}
               className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border border-primary/40 bg-white px-3.5 py-2 text-xs font-semibold text-primary hover:border-primary transition-colors"
@@ -194,7 +228,7 @@ export function AccountLayout() {
             </div>
 
             <nav aria-label="Điều hướng tài khoản" className="border-t border-surface-border pt-3 space-y-1">
-              {ACCOUNT_TABS.filter(item => !item.customerOnly || user.role === 'CUSTOMER').map((item) => {
+              {visibleTabs.map((item) => {
                 const Icon = item.icon;
                 const isNotifTab = item.to === ROUTES.ACCOUNT_NOTIFICATIONS;
                 return (
@@ -227,16 +261,35 @@ export function AccountLayout() {
             </nav>
 
             <div className="border-t border-surface-border pt-3 space-y-1">
-              {(user.role === 'STAFF' || user.role === 'ADMIN') && (
-                <Link
-                  to={ROUTES.STAFF_CHECKIN}
-                  className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-ink-body hover:bg-surface-subtle hover:text-ink transition-colors"
-                >
-                  <QrCode className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  <span>Cổng Check-in QR Quầy</span>
-                </Link>
+              {showCheckin && (
+                <>
+                  <Link
+                    to={ROUTES.STAFF_CHECKIN}
+                    className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-ink-body hover:bg-surface-subtle hover:text-ink transition-colors"
+                  >
+                    <QrCode className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>Cổng Check-in QR Quầy</span>
+                  </Link>
+                  <Link
+                    to={ROUTES.STAFF_ORDERS}
+                    className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-ink-body hover:bg-surface-subtle hover:text-ink transition-colors"
+                  >
+                    <ClipboardList className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>Quản lý đơn tại quầy</span>
+                  </Link>
+                  <Link
+                    to={ROUTES.STAFF_MESSAGES}
+                    className="flex items-center justify-between gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-ink-body hover:bg-surface-subtle hover:text-ink transition-colors"
+                  >
+                    <span className="flex items-center gap-2.5 min-w-0">
+                      <MessageCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      <span>Chat hỗ trợ &amp; Chăm sóc khách hàng</span>
+                    </span>
+                    <ChatDot />
+                  </Link>
+                </>
               )}
-              {user.role === 'ADMIN' && (
+              {showDashboard && (
                 <Link
                   to={ROUTES.ADMIN_DASHBOARD}
                   className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold text-primary hover:bg-surface-subtle transition-colors"

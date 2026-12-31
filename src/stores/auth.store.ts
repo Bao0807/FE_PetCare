@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { STORAGE_KEYS } from '@common/constants';
 import type { UserProfile } from '@common/types';
+import { isInternalRole } from '@common/utils/roleAccess';
 import { useCartStore } from './cart.store';
 
 interface AuthState {
@@ -19,7 +20,11 @@ export const useAuthStore = create<AuthState>()(
       accessToken: null,
       setAuth: (user, accessToken) => {
         set({ user, accessToken });
-        useCartStore.getState().loadUserCart(user.id);
+        if (isInternalRole(user.role)) {
+          useCartStore.getState().detachUserCart();
+        } else {
+          useCartStore.getState().loadUserCart(user.id);
+        }
       },
       updateUser: (partial) =>
         set((state) => ({

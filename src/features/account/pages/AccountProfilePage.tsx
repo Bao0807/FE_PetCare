@@ -18,7 +18,14 @@ import { toast } from 'sonner';
 import { z } from 'zod';
 import { Button, Card, Input, Modal, SeoHead } from '@common/components';
 import { ROUTES } from '@common/constants';
-import { cn, maskAddress, maskEmail, maskPhone, performLogoutCleanup } from '@common/utils';
+import {
+  cn,
+  isInternalRole,
+  maskAddress,
+  maskEmail,
+  maskPhone,
+  performLogoutCleanup,
+} from '@common/utils';
 import { authService } from '@services/auth.service';
 import { useAuthStore } from '@stores/auth.store';
 
@@ -356,69 +363,71 @@ export default function AccountProfilePage() {
         )}
       </Card>
 
-      {/* Email Notification Preferences Card */}
-      <Card className="space-y-4">
-        <div className="flex items-center gap-2.5 border-b border-surface-border pb-4">
-          <Bell className="w-5 h-5 text-ink" aria-hidden="true" />
-          <h2 className="font-serif text-xl font-semibold text-ink">Tùy chọn Email thông báo</h2>
-        </div>
-
-        <div className="divide-y divide-surface-border">
-          <div className="flex items-center justify-between gap-4 py-3.5">
-            <div className="space-y-0.5">
-              <div className="text-sm font-semibold text-ink">Nhắc lịch tiêm phòng &amp; Spa định kỳ</div>
-              <div className="text-xs text-ink-muted">
-                Tự động gửi email nhắc mũi tiêm nhắc lại và chu kỳ chăm sóc cho thú cưng của bạn.
-              </div>
-            </div>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={user.notifyVaccineEmail ?? true}
-              disabled={savingPref !== null}
-              onClick={() => void handleToggleEmailPref('notifyVaccineEmail')}
-              className={cn(
-                'relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer disabled:opacity-60',
-                (user.notifyVaccineEmail ?? true) ? 'bg-primary' : 'bg-zinc-300'
-              )}
-            >
-              <span
-                className={cn(
-                  'inline-block h-4 w-4 transform rounded-full bg-white transition-transform',
-                  (user.notifyVaccineEmail ?? true) ? 'translate-x-6' : 'translate-x-1'
-                )}
-              />
-            </button>
+      {/* Email Notification Preferences Card (Customer only) */}
+      {!isInternalRole(user.role) && (
+        <Card className="space-y-4">
+          <div className="flex items-center gap-2.5 border-b border-surface-border pb-4">
+            <Bell className="w-5 h-5 text-ink" aria-hidden="true" />
+            <h2 className="font-serif text-xl font-semibold text-ink">Tùy chọn Email thông báo</h2>
           </div>
 
-          <div className="flex items-center justify-between gap-4 py-3.5">
-            <div className="space-y-0.5">
-              <div className="text-sm font-semibold text-ink">Ưu đãi Combo &amp; Tạp chí PetCare</div>
-              <div className="text-xs text-ink-muted">
-                Nhận thông tin mã giảm giá thành viên và bài viết chăm sóc từ bác sĩ thú y.
+          <div className="divide-y divide-surface-border">
+            <div className="flex items-center justify-between gap-4 py-3.5">
+              <div className="space-y-0.5">
+                <div className="text-sm font-semibold text-ink">Nhắc lịch tiêm phòng &amp; Spa định kỳ</div>
+                <div className="text-xs text-ink-muted">
+                  Tự động gửi email nhắc mũi tiêm nhắc lại và chu kỳ chăm sóc cho thú cưng của bạn.
+                </div>
               </div>
-            </div>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={user.notifyPromoEmail ?? true}
-              disabled={savingPref !== null}
-              onClick={() => void handleToggleEmailPref('notifyPromoEmail')}
-              className={cn(
-                'relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer disabled:opacity-60',
-                (user.notifyPromoEmail ?? true) ? 'bg-primary' : 'bg-zinc-300'
-              )}
-            >
-              <span
+              <button
+                type="button"
+                role="switch"
+                aria-checked={user.notifyVaccineEmail ?? true}
+                disabled={savingPref !== null}
+                onClick={() => void handleToggleEmailPref('notifyVaccineEmail')}
                 className={cn(
-                  'inline-block h-4 w-4 transform rounded-full bg-white transition-transform',
-                  (user.notifyPromoEmail ?? true) ? 'translate-x-6' : 'translate-x-1'
+                  'relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer disabled:opacity-60',
+                  (user.notifyVaccineEmail ?? true) ? 'bg-primary' : 'bg-zinc-300'
                 )}
-              />
-            </button>
+              >
+                <span
+                  className={cn(
+                    'inline-block h-4 w-4 transform rounded-full bg-white transition-transform',
+                    (user.notifyVaccineEmail ?? true) ? 'translate-x-6' : 'translate-x-1'
+                  )}
+                />
+              </button>
+            </div>
+
+            <div className="flex items-center justify-between gap-4 py-3.5">
+              <div className="space-y-0.5">
+                <div className="text-sm font-semibold text-ink">Ưu đãi Combo &amp; Tạp chí PetCare</div>
+                <div className="text-xs text-ink-muted">
+                  Nhận thông tin mã giảm giá thành viên và bài viết chăm sóc từ bác sĩ thú y.
+                </div>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={user.notifyPromoEmail ?? true}
+                disabled={savingPref !== null}
+                onClick={() => void handleToggleEmailPref('notifyPromoEmail')}
+                className={cn(
+                  'relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer disabled:opacity-60',
+                  (user.notifyPromoEmail ?? true) ? 'bg-primary' : 'bg-zinc-300'
+                )}
+              >
+                <span
+                  className={cn(
+                    'inline-block h-4 w-4 transform rounded-full bg-white transition-transform',
+                    (user.notifyPromoEmail ?? true) ? 'translate-x-6' : 'translate-x-1'
+                  )}
+                />
+              </button>
+            </div>
           </div>
-        </div>
-      </Card>
+        </Card>
+      )}
 
       {/* Security & Session Card */}
       <Card className="space-y-4">

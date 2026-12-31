@@ -2,14 +2,17 @@ import { CalendarCheck, Clock } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ROUTES, routeHelpers } from '@common/constants';
 import type { PetService } from '@common/types';
-import { formatServiceDuration, resolveImageUrl } from '@common/utils';
+import { formatServiceDuration, isInternalRole, resolveImageUrl } from '@common/utils';
+import { useAuthStore } from '@stores/auth.store';
 import { Badge } from '../ui/Badge';
-import { buttonVariants } from '../ui/Button';
+import { Button, buttonVariants } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { PriceDisplay } from './PriceDisplay';
 import { RatingStars } from './RatingStars';
 
 export function ServiceCard({ service, branchId }: { service: PetService; branchId?: string }) {
+  const user = useAuthStore((s) => s.user);
+  const isInternal = isInternalRole(user?.role);
   const detailUrl = routeHelpers.serviceDetail(service.slug) + (branchId ? '?' + new URLSearchParams({ branchId }) : '');
   const bookingUrl = branchId
     ? routeHelpers.bookingWithBranch(branchId, service.id)
@@ -50,18 +53,31 @@ export function ServiceCard({ service, branchId }: { service: PetService; branch
         <RatingStars rating={service.ratingAvg} count={service.reviewCount} />
         <div className="mt-auto flex flex-col gap-3 pt-3">
           <PriceDisplay price={service.price} originalPrice={service.originalPrice} size="md" />
-          <Link
-            to={bookingUrl}
-            className={buttonVariants({
-              variant: 'secondary',
-              size: 'sm',
-              fullWidth: true,
-              className: 'hover:bg-primary hover:text-white hover:border-primary',
-            })}
-          >
-            <CalendarCheck className="w-4 h-4" aria-hidden="true" />
-            Đặt lịch khung giờ
-          </Link>
+          {isInternal ? (
+            <Button
+              variant="secondary"
+              size="sm"
+              fullWidth
+              disabled
+              title="Tài khoản nội bộ chỉ được xem, không thể đặt lịch"
+            >
+              <CalendarCheck className="w-4 h-4" aria-hidden="true" />
+              Chỉ xem
+            </Button>
+          ) : (
+            <Link
+              to={bookingUrl}
+              className={buttonVariants({
+                variant: 'secondary',
+                size: 'sm',
+                fullWidth: true,
+                className: 'hover:bg-primary hover:text-white hover:border-primary',
+              })}
+            >
+              <CalendarCheck className="w-4 h-4" aria-hidden="true" />
+              Đặt lịch khung giờ
+            </Link>
+          )}
         </div>
       </div>
     </Card>

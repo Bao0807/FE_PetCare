@@ -1,5 +1,5 @@
 import { ChatDot } from '@features/support-chat/ChatNotifications';
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { MessageCircle, X } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -11,11 +11,15 @@ import { CUSTOMER_CHAT } from './supportChatApi';
 const Transcript = lazy(() => import('./ChatTranscript').then(module => ({ default: module.ChatTranscript })));
 
 export default function FloatingSupportChat() {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const navigate = useNavigate();
   const user = useAuthStore(state => state.user);
   const token = useAuthStore(state => state.accessToken);
   const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    setOpen(false);
+  }, [pathname, search]);
   const customer = user?.role === 'CUSTOMER' && Boolean(token);
   const checkout = pathname === ROUTES.CHECKOUT;
   const nearCheckout = [ROUTES.BOOKING, ROUTES.CART, ROUTES.CHECKOUT].some(path => path === pathname);

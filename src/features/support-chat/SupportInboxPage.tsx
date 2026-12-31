@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, CircleCheck, Clock3, Headset, Inbox as InboxIcon, MessagesSquare, UserRound, type LucideIcon } from 'lucide-react';
-import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Button, SeoHead } from '@common/components';
 import { ROUTES } from '@common/constants';
 import { cn, formatDateTimeVi } from '@common/utils';
@@ -26,6 +26,7 @@ export default function SupportInboxPage() {
 }
 
 function Inbox({ accountId, role }: { accountId: string; role: 'STAFF' | 'ADMIN' }) {
+  const navigate = useNavigate();
   const [page, setPage] = useState(0);
   const [filter, setFilter] = useState<InboxFilter>('ALL');
   const [params, setParams] = useSearchParams();
@@ -35,6 +36,13 @@ function Inbox({ accountId, role }: { accountId: string; role: 'STAFF' | 'ADMIN'
   }
   const { pathname } = useLocation();
   const staffPortal = pathname === ROUTES.STAFF_MESSAGES;
+  const handleGoBack = () => {
+    if (window.history.length > 1) {
+      navigate(-1);
+    } else {
+      navigate(ROUTES.ACCOUNT);
+    }
+  };
   const inbox = useQuery({
     queryKey: [CHAT_QUERY_ROOT, accountId, role, 'inbox', filter, page],
     queryFn: ({ signal }) => getInbox(page, filter, signal),
@@ -46,18 +54,26 @@ function Inbox({ accountId, role }: { accountId: string; role: 'STAFF' | 'ADMIN'
 
   return (
     <div className={cn('space-y-4', staffPortal && 'mx-auto w-full max-w-6xl px-4 py-5 sm:px-6')}>
-      <SeoHead title="Hộp thư hỗ trợ PetCare" description="Đọc và phản hồi yêu cầu hỗ trợ của khách hàng." noIndex />
+      <SeoHead
+        title="Chat hỗ trợ & Chăm sóc khách hàng — PetCare"
+        description="Đọc và phản hồi yêu cầu hỗ trợ, chăm sóc khách hàng PetCare."
+        noIndex
+      />
       {staffPortal ? (
-        <Link to={ROUTES.STAFF_CHECKIN} className="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline">
-          <ArrowLeft className="size-4" aria-hidden="true" /> Về cổng Check-in
-        </Link>
+        <button
+          type="button"
+          onClick={handleGoBack}
+          className="inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline cursor-pointer"
+        >
+          <ArrowLeft className="size-4" aria-hidden="true" /> Quay lại trang trước
+        </button>
       ) : null}
       <header className="flex items-center gap-3">
         <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary">
           <MessagesSquare className="size-6" aria-hidden="true" />
         </span>
         <div className="space-y-1">
-          <h1 className="font-serif text-2xl font-semibold text-ink sm:text-3xl">Hộp thư hỗ trợ</h1>
+          <h1 className="font-serif text-2xl font-semibold text-ink sm:text-3xl">Chat hỗ trợ &amp; Chăm sóc khách hàng</h1>
           <p className="text-sm text-ink-muted">Hội thoại khách hàng từ mọi chi nhánh</p>
         </div>
       </header>

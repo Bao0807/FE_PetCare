@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import { EVENT_NAMES, ROUTES, routeHelpers } from '@common/constants';
 import { useTrackEvent } from '@common/hooks';
 import type { Product, ProductCartItem } from '@common/types';
-import { getPurchasableStock, resolveImageUrl } from '@common/utils';
+import { getPurchasableStock, isInternalRole, resolveImageUrl } from '@common/utils';
 import { useCartStore } from '@stores/cart.store';
 import { useAuthStore } from '@stores/auth.store';
 import { Badge } from '../ui/Badge';
@@ -21,6 +21,8 @@ export interface ProductCardProps {
 
 export function ProductCard({ product, isCrossSell = false }: ProductCardProps) {
   const navigate = useNavigate();
+  const user = useAuthStore((s) => s.user);
+  const isInternal = isInternalRole(user?.role);
   const items = useCartStore((s) => s.items);
   const addProduct = useCartStore((s) => s.addProduct);
   const track = useTrackEvent();
@@ -32,8 +34,9 @@ export function ProductCard({ product, isCrossSell = false }: ProductCardProps) 
   const canAddMore = purchasableStock > inCartQty;
 
   const handleAdd = () => {
-    const { accessToken, user } = useAuthStore.getState();
-    if (!accessToken || !user) {
+    const { accessToken, user: currentUser } = useAuthStore.getState();
+    if (isInternalRole(currentUser?.role)) return;
+    if (!accessToken || !currentUser) {
       toast.info('Vui lòng đăng nhập để thêm sản phẩm vào giỏ hàng.');
       const redirect = encodeURIComponent(`${window.location.pathname}${window.location.search}`);
       navigate(`${ROUTES.LOGIN}?redirect=${redirect}`);
@@ -131,11 +134,14 @@ export function ProductCard({ product, isCrossSell = false }: ProductCardProps) 
           size="sm"
           fullWidth
           onClick={handleAdd}
-          disabled={product.stock <= 0}
+          disabled={product.stock <= 0 || isInternal}
+          title={isInternal ? 'Tài khoản nội bộ chỉ được xem, không thể đặt mua' : undefined}
           className="min-h-11 hover:bg-primary hover:text-white hover:border-primary px-1.5 sm:px-4"
         >
           <ShoppingCart className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" aria-hidden="true" />
-          <span className="truncate">{product.stock > 0 ? 'Thêm vào giỏ' : 'Tạm hết hàng'}</span>
+          <span className="truncate">
+            {isInternal ? 'Chỉ xem' : product.stock > 0 ? 'Thêm vào giỏ' : 'Tạm hết hàng'}
+          </span>
         </Button>
       </div>
     </Card>

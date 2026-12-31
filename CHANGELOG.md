@@ -19,6 +19,47 @@ Quy ước ghi log theo chuẩn [Keep a Changelog](https://keepachangelog.com/en
 
 ---
 
+## [2026-12-31] Nâng cấp Chat kiểu Messenger, đính kèm đơn hàng 7 ngày và ảnh/video 10MB cho Chat & Đánh giá
+
+### Added
+- **`src/common/components/shared/MediaAttachmentGrid.tsx`** (export tại `src/common/components/shared/index.ts`):
+  - Component hiển thị lưới ảnh và video đính kèm (hỗ trợ phát video inline `<video controls>` và mở lightbox phóng to ảnh/video) dùng chung cho cả tin nhắn chat và đánh giá sản phẩm/dịch vụ.
+- **`src/features/support-chat/ChatOrderCard.tsx` & `RecentOrderPicker.tsx`**:
+  - Cho phép khách hàng chọn và gửi kèm đơn hàng đã mua trong vòng **7 ngày gần nhất** vào tin nhắn hỗ trợ (`GET /api/support-chat/customer/recent-orders`); hiển thị thẻ đơn hàng trực quan có thể nhấp để tra cứu nhanh ở cả giao diện khách hàng và nhân viên/admin.
+- **Upload ảnh/video 10MB qua Cloudflare R2** (`src/common/constants/apiEndpoints.ts`, `src/services/media.service.ts`, `src/common/utils/imageUrl.ts`):
+  - Thêm `API_ENDPOINTS.MEDIA`, `mediaService.uploadUserMediaToR2` và `validateUserMediaFile` hỗ trợ tải trực tiếp ảnh (`JPG, PNG, WEBP, GIF, AVIF`) và video (`MP4, WEBM, MOV`) tối đa **10MB** cho thư mục `chat` và `reviews`, kèm thanh tiến trình tải lên.
+
+### Changed
+- **Giao diện chat kiểu Messenger 2 phía so le** (`src/features/support-chat/ChatTranscript.tsx`, `supportChatApi.ts`, `FloatingSupportChat.tsx`):
+  - Hiển thị tin nhắn so le 2 bên (phía mình bên phải màu xanh dương `#1A73E8` chữ trắng, phía đối diện bên trái màu xám nhạt `#F0F2F5` kèm avatar và nhãn người gửi), hỗ trợ gửi tin nhắn chỉ có ảnh/video hoặc thẻ đơn hàng, nhấn `Enter` để gửi nhanh và tự đóng khung chat nổi khi chuyển trang sang đơn hàng.
+- **Đánh giá sản phẩm & dịch vụ kèm ảnh/video** (`src/common/types/catalog.types.ts`, `src/services/catalog.service.ts`, `src/features/account/components/OrderItemReviewModal.tsx`, `src/features/catalog/components/ReviewsSection.tsx`, `src/features/account/pages/AccountOrdersPage.tsx`):
+  - Bổ sung chọn/tải tối đa 5 ảnh hoặc video (tối đa **10MB/tệp**) khi tạo mới hoặc chỉnh sửa đánh giá trong `OrderItemReviewModal`, đồng thời hiển thị ảnh/video đánh giá trên trang chi tiết sản phẩm/dịch vụ (`ReviewsSection`).
+  - Hỗ trợ đọc tham số `?q=` trong `AccountOrdersPage` để lọc thẳng tới đơn hàng vừa bấm từ khung chat.
+- **Thiết kế lại Đơn hàng của tôi & nút quay lại trang trước** (`src/common/types/order.types.ts`, `src/features/account/pages/AccountOrdersPage.tsx`, `src/features/support-chat/SupportInboxPage.tsx`, `src/features/dashboard/orders/OrdersPage.tsx`):
+  - Cải tiến giao diện thẻ đơn hàng trên `AccountOrdersPage` rõ ràng, hiện đại hơn: hiển thị ảnh thumbnail sản phẩm & dịch vụ, trạng thái thanh toán/giao hàng, thông tin thú cưng/chi nhánh/khung giờ, tóm tắt giảm giá/phí ship và cho phép tìm theo cả mã đơn lẫn tên sản phẩm/dịch vụ.
+  - Bấm trực tiếp vào ảnh hoặc tên sản phẩm/dịch vụ trong đơn sẽ chuyển thẳng sang trang chi tiết (`/san-pham/:slug` hoặc `/dich-vu/:slug`).
+  - Đổi liên kết `Về cổng Check-in` trong `SupportInboxPage` và `Check-in QR` trong `OrdersPage` (chế độ đơn tại quầy) thành nút `Quay lại trang trước` (`navigate(-1)` có fallback về `/tai-khoan`).
+
+---
+
+## [2026-12-31] Tinh gọn giao diện Nhân viên & Admin và bật chế độ chỉ xem cửa hàng
+
+### Added
+- **`src/common/utils/roleAccess.ts`** (export tại `src/common/utils/index.ts`):
+  - Thêm các helper phân quyền nội bộ (`isInternalRole`, `canAccessStaffCheckin`, `canAccessAdminDashboard`, `getInternalRoleLabel`) áp dụng nhất quán cho `STAFF`, `ADMIN` và `ANALYTICS_VIEWER`.
+
+### Changed
+- **Điều hướng & Tài khoản nội bộ** (`Header.tsx`, `Footer.tsx`, `AccountLayout.tsx`, `AccountProfilePage.tsx`, `auth.store.ts`, `LoginPage.tsx`):
+  - Ẩn hoàn toàn nút **Giỏ hàng** và mục **Đặt lịch** khỏi `Header`/`Footer` đối với tài khoản nội bộ; không nạp giỏ hàng khi đăng nhập `STAFF`/`ADMIN`/`ANALYTICS_VIEWER`.
+  - Ẩn 2 dòng **Cổng Check-in QR (Nhân viên)** và **Quản trị & Thống kê** dưới `Footer` đối với khách truy cập & tài khoản khách hàng (chỉ hiển thị đúng cho `STAFF`/`ADMIN`/`ANALYTICS_VIEWER`), đồng thời đổi Hotline thành liên kết gọi trực tiếp `tel:0931204503`.
+  - Tinh gọn menu tài khoản và sidebar `AccountLayout`: **Nhân viên (`STAFF`)** chỉ hiển thị **Hồ sơ & Bảo mật**, **Cổng Check-in QR Quầy**, **Quản lý đơn tại quầy**, **Chat hỗ trợ & Chăm sóc khách hàng** và **Đăng xuất**; **Quản trị viên (`ADMIN`)** có thêm **Bảng điều khiển Admin**; bỏ 2 nút phụ trong thẻ `StaffCheckinPage` để gom gọn toàn bộ vào điều hướng bên ngoài; tự động chuyển về `/tai-khoan` nếu truy cập trực tiếp các tab khách hàng (`/tai-khoan/don-hang`, `/lich-hen`, `/thu-cung`, `/thong-bao`, `/tin-nhan`, `/affiliate`).
+  - Ẩn thẻ tùy chọn email nhắc lịch tiêm phòng/ưu đãi dành cho khách hàng trên `AccountProfilePage` khi là tài khoản nội bộ.
+- **Chặn đặt mua & đặt lịch, giữ chế độ chỉ xem** (`RequireCustomerAuth.tsx`, `BookingPage.tsx`, `ProductCard.tsx`, `ProductDetailPage.tsx`, `ServiceCard.tsx`, `ServiceDetailPage.tsx`, `StoreLocatorPage.tsx`, `BranchDetailPage.tsx`, `CampaignLandingPage.tsx`, `CuratedCommerceSection.tsx`, `EditorialHero.tsx`, `BrandManifesto.tsx`, `FinalEditorialCta.tsx`, `NotFoundPage.tsx`):
+  - Chặn truy cập trực tiếp `/gio-hang`, `/thanh-toan` và `/dat-lich` cho tài khoản nội bộ kèm thẻ điều hướng nhanh về khu vực nghiệp vụ.
+  - Vô hiệu hóa (`disabled`) toàn bộ nút **Thêm vào giỏ**, chọn số lượng, **Đặt lịch** và **Đặt Combo** trên toàn bộ trang sản phẩm, dịch vụ, chi nhánh và trang chủ để Nhân viên/Admin chỉ xem thông tin.
+
+---
+
 ## [2026-12-27] Rà soát và tối ưu toàn diện giao diện Mobile (Storefront, Tài khoản, Check-in QR & Admin)
 
 ### Changed

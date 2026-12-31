@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import {
   AlertTriangle,
+  BarChart3,
   CalendarCheck,
   Check,
   Clock,
@@ -9,7 +10,10 @@ import {
   MapPin,
   PawPrint,
   Plus,
+  QrCode,
   RotateCcw,
+  Scissors,
+  ShieldAlert,
 } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import {
@@ -22,27 +26,86 @@ import {
   PriceDisplay,
   SeoHead,
 } from '@common/components';
+import { buttonVariants } from '@common/components/ui/Button';
 import { ROUTES } from '@common/constants';
 import {
   addMinutesToTime,
+  canAccessAdminDashboard,
+  canAccessStaffCheckin,
   cn,
   computeComboProductSavings,
   formatCurrency,
   formatDateVi,
   formatServiceDuration,
+  getInternalRoleLabel,
   getNextDays,
+  isInternalRole,
   isOvernightService,
   parseBranchClosingTime,
   resolveImageUrl,
 } from '@common/utils';
+import { useAuthStore } from '@stores/auth.store';
 import { TimeSlotGrid } from './components/TimeSlotGrid';
 import { useBookingFlow } from './hooks/useBookingFlow';
 
 export default function BookingPage() {
+  const user = useAuthStore((s) => s.user);
   const flow = useBookingFlow();
   const location = useLocation();
   const nextDays = useMemo(() => getNextDays(7), []);
   const estimatedTotal = flow.estimatedTotal;
+
+  if (isInternalRole(user?.role)) {
+    const roleLabel = getInternalRoleLabel(user?.role);
+    return (
+      <>
+        <SeoHead
+          title="Đặt lịch dịch vụ — PetCare"
+          description="Chức năng đặt lịch chỉ dành cho tài khoản Khách hàng."
+          noIndex
+        />
+        <Container className="py-12">
+          <Card className="mx-auto max-w-md space-y-5 py-8 text-center">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-ink text-white">
+              <ShieldAlert className="w-6 h-6" aria-hidden="true" />
+            </div>
+            <div className="space-y-1.5">
+              <h1 className="font-serif text-2xl font-semibold tracking-tight text-ink">
+                Chức năng đặt lịch đã vô hiệu hóa
+              </h1>
+              <p className="text-sm text-ink-muted leading-relaxed">
+                Tài khoản <strong>{roleLabel}</strong> chỉ được xem danh mục dịch vụ, sản phẩm và thao tác nghiệp vụ nội bộ, không thực hiện đặt lịch hẹn.
+              </p>
+            </div>
+            <div className="flex flex-col gap-2.5 pt-1">
+              {canAccessStaffCheckin(user?.role) && (
+                <Link
+                  to={ROUTES.STAFF_CHECKIN}
+                  className={buttonVariants({ variant: 'cta', size: 'lg', fullWidth: true })}
+                >
+                  <QrCode className="w-4 h-4" /> Mở Cổng Check-in QR
+                </Link>
+              )}
+              {canAccessAdminDashboard(user?.role) && (
+                <Link
+                  to={ROUTES.ADMIN_DASHBOARD}
+                  className={buttonVariants({ variant: 'primary', size: 'lg', fullWidth: true })}
+                >
+                  <BarChart3 className="w-4 h-4" /> Mở Bảng điều khiển Admin
+                </Link>
+              )}
+              <Link
+                to={ROUTES.SERVICES}
+                className={buttonVariants({ variant: 'secondary', size: 'lg', fullWidth: true })}
+              >
+                <Scissors className="w-4 h-4" /> Xem danh mục dịch vụ
+              </Link>
+            </div>
+          </Card>
+        </Container>
+      </>
+    );
+  }
 
   const isHotel = isOvernightService(
     flow.selectedService?.durationMinutes,

@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowDownWideNarrow, BadgeCheck, ShieldCheck, ShoppingBag, Trash2 } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { toast } from 'sonner';
-import { Card, RatingStars } from '@common/components';
+import { Card, MediaAttachmentGrid, RatingStars } from '@common/components';
 import { ROUTES } from '@common/constants';
 import type { ReviewItem } from '@common/types';
 import { cn, formatDateVi } from '@common/utils';
@@ -148,7 +148,7 @@ export function ReviewsSection({
             data-lenis-prevent={isProduct ? '' : undefined}
             className={cn(
               'divide-y divide-surface-border',
-              isProduct && 'max-h-[min(20rem,55svh)] overflow-y-auto pr-3 [scrollbar-width:thin] [overflow-wrap:anywhere]',
+              isProduct && 'max-h-[min(28rem,65svh)] overflow-y-auto pr-3 [scrollbar-width:thin] [overflow-wrap:anywhere]',
             )}
           >
             {reviews.map((rev) => {
@@ -190,6 +190,9 @@ export function ReviewsSection({
                   </div>
                   <RatingStars rating={rev.rating} />
                   <p className="text-sm text-ink-body leading-relaxed">{rev.comment}</p>
+                  {rev.media && rev.media.length > 0 && (
+                    <MediaAttachmentGrid items={rev.media} variant="review" className="pt-1.5" />
+                  )}
                 </article>
               );
             })}

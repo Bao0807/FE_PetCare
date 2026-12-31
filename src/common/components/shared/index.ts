@@ -8,3 +8,4 @@ export * from './ServiceCard';
 export * from './ErrorBoundary';
 export * from './EditorialCursor';
 export * from './QuantityInput';
+export * from './MediaAttachmentGrid';

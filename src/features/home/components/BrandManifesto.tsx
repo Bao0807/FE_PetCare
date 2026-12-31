@@ -5,6 +5,8 @@ import { ArrowUpRight, CalendarCheck, type LucideIcon, QrCode, Stethoscope } fro
 import { Link } from 'react-router-dom';
 import { Container } from '@common/components';
 import { ROUTES } from '@common/constants';
+import { isInternalRole } from '@common/utils';
+import { useAuthStore } from '@stores/auth.store';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -50,6 +52,8 @@ const MANIFESTO_PILLARS: ManifestoPillar[] = [
 ];
 
 export function BrandManifesto() {
+  const user = useAuthStore((s) => s.user);
+  const isInternal = isInternalRole(user?.role);
   const sectionRef = useRef<HTMLElement>(null);
   const quoteRef = useRef<HTMLParagraphElement>(null);
   const pillarsRef = useRef<HTMLDivElement>(null);
@@ -134,10 +138,13 @@ export function BrandManifesto() {
           >
             {MANIFESTO_PILLARS.map((pillar) => {
               const Icon = pillar.icon;
+              const isBookingPillar = pillar.to === ROUTES.BOOKING;
+              const targetTo = isInternal && isBookingPillar ? ROUTES.SERVICES : pillar.to;
+              const ctaText = isInternal && isBookingPillar ? 'Xem danh mục dịch vụ' : pillar.cta;
               return (
                 <Link
                   key={pillar.index}
-                  to={pillar.to}
+                  to={targetTo}
                   data-manifesto-pillar
                   className="group relative flex flex-col justify-between gap-6 overflow-hidden rounded-2xl border border-surface-border bg-surface-subtle/75 p-6 sm:p-7 transition-all duration-300 ease-out hover:border-zinc-400 hover:bg-white hover:shadow-[0_14px_34px_-16px_rgba(17,17,17,0.12)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 cursor-pointer"
                 >
@@ -169,7 +176,7 @@ export function BrandManifesto() {
                   </div>
 
                   <div className="flex items-center justify-between border-t border-surface-border/80 pt-3.5 text-xs font-semibold text-ink-muted transition-colors group-hover:text-ink">
-                    <span>{pillar.cta}</span>
+                    <span>{ctaText}</span>
                     <ArrowUpRight
                       className="h-4 w-4 transition-transform duration-300 ease-out group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary"
                       aria-hidden="true"

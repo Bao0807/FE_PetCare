@@ -2,6 +2,8 @@ import { API_ENDPOINTS, STORAGE_KEYS, paid } from '@common/constants';
 import type {
   CatalogQuery,
   ComboPackage,
+  MediaAttachmentItem,
+  MediaAttachmentPayload,
   PaginatedResult,
   PetService,
   Product,
@@ -156,6 +158,7 @@ export const catalogService = {
     orderId?: string;
     rating: number;
     comment: string;
+    media?: MediaAttachmentPayload[];
   }): Promise<ReviewItem> {
     if (!USE_MOCK) {
       return apiRequest<ReviewItem>(API_ENDPOINTS.CATALOG.REVIEWS, {
@@ -165,6 +168,14 @@ export const catalogService = {
     }
     await delay(120);
     const currentUser = getStoredAuthUser();
+    const mockMedia: MediaAttachmentItem[] = (payload.media ?? []).map((m) => ({
+      objectKey: m.objectKey,
+      url: m.url || m.objectKey,
+      mediaType: m.contentType?.startsWith('video/') ? 'VIDEO' : 'IMAGE',
+      contentType: m.contentType,
+      fileName: m.fileName,
+      fileSize: m.fileSize,
+    }));
     const created: ReviewItem = {
       id: `rev_${Date.now()}`,
       userId: currentUser?.id,
@@ -175,6 +186,7 @@ export const catalogService = {
       rating: payload.rating,
       comment: payload.comment.trim(),
       verifiedPurchase: true,
+      media: mockMedia,
       createdAt: new Date().toISOString(),
     };
     writeMockReviews([created, ...readMockReviews()]);
@@ -183,7 +195,7 @@ export const catalogService = {
 
   async updateReview(
     reviewId: string,
-    payload: { rating: number; comment: string }
+    payload: { rating: number; comment: string; media?: MediaAttachmentPayload[] }
   ): Promise<ReviewItem> {
     if (!USE_MOCK) {
       return apiRequest<ReviewItem>(API_ENDPOINTS.CATALOG.REVIEW_BY_ID(reviewId), {
@@ -195,10 +207,22 @@ export const catalogService = {
     const list = readMockReviews();
     const idx = list.findIndex((r) => r.id === reviewId);
     if (idx < 0) throw new Error('Không tìm thấy đánh giá cần chỉnh sửa.');
+    const nextMedia =
+      payload.media !== undefined
+        ? payload.media.map((m) => ({
+            objectKey: m.objectKey,
+            url: m.url || m.objectKey,
+            mediaType: (m.contentType?.startsWith('video/') ? 'VIDEO' : 'IMAGE') as 'IMAGE' | 'VIDEO',
+            contentType: m.contentType,
+            fileName: m.fileName,
+            fileSize: m.fileSize,
+          }))
+        : list[idx].media;
     const updated: ReviewItem = {
       ...list[idx],
       rating: payload.rating,
       comment: payload.comment.trim(),
+      media: nextMedia,
     };
     const next = [...list];
     next[idx] = updated;

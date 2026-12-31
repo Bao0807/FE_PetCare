@@ -6,11 +6,15 @@ import { Link } from 'react-router-dom';
 import { Container } from '@common/components';
 import { ROUTES } from '@common/constants';
 import { scrollToSection } from '@common/hooks';
+import { isInternalRole } from '@common/utils';
+import { useAuthStore } from '@stores/auth.store';
 
 gsap.registerPlugin(ScrollTrigger);
 
 export function EditorialHero() {
   const sectionRef = useRef<HTMLElement>(null);
+  const user = useAuthStore((s) => s.user);
+  const isInternal = isInternalRole(user?.role);
 
   useLayoutEffect(() => {
     const section = sectionRef.current;
@@ -122,13 +126,15 @@ export function EditorialHero() {
               <ArrowDown className="w-4 h-4" aria-hidden="true" />
             </button>
 
-            <Link
-              to={ROUTES.BOOKING}
-              className="editorial-link py-1 text-sm font-semibold text-white hover:text-white/90 cursor-pointer"
-            >
-              <span>Đặt lịch Spa &amp; Khám</span>
-              <ArrowRight className="w-4 h-4" aria-hidden="true" />
-            </Link>
+            {!isInternal && (
+              <Link
+                to={ROUTES.BOOKING}
+                className="editorial-link py-1 text-sm font-semibold text-white hover:text-white/90 cursor-pointer"
+              >
+                <span>Đặt lịch Spa &amp; Khám</span>
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              </Link>
+            )}
           </div>
         </div>
       </Container>

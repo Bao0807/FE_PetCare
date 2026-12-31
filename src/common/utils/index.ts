@@ -9,3 +9,4 @@ export * from './sessionCleanup';
 export * from './authStorage';
 export * from './imageUrl';
 export * from './vietnameseSearch';
+export * from './roleAccess';

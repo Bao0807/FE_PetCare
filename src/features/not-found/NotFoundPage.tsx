@@ -2,8 +2,12 @@ import { CalendarCheck, Home, ShoppingBag } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Card, Container, SeoHead } from '@common/components';
 import { ROUTES } from '@common/constants';
+import { isInternalRole } from '@common/utils';
+import { useAuthStore } from '@stores/auth.store';
 
 export default function NotFoundPage() {
+  const user = useAuthStore((s) => s.user);
+  const isInternal = isInternalRole(user?.role);
   return (
     <>
       <SeoHead
@@ -31,12 +35,14 @@ export default function NotFoundPage() {
             >
               <Home className="w-4 h-4" /> Về trang chủ
             </Link>
-            <Link
-              to={ROUTES.BOOKING}
-              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-full border border-surface-strong bg-white px-5 py-2 font-heading text-sm font-semibold text-ink hover:border-ink hover:bg-surface-subtle transition-colors"
-            >
-              <CalendarCheck className="w-4 h-4" /> Đặt lịch Spa
-            </Link>
+            {!isInternal && (
+              <Link
+                to={ROUTES.BOOKING}
+                className="inline-flex min-h-10 items-center justify-center gap-2 rounded-full border border-surface-strong bg-white px-5 py-2 font-heading text-sm font-semibold text-ink hover:border-ink hover:bg-surface-subtle transition-colors"
+              >
+                <CalendarCheck className="w-4 h-4" /> Đặt lịch Spa
+              </Link>
+            )}
             <Link
               to={ROUTES.PRODUCTS}
               className="inline-flex min-h-10 items-center justify-center gap-2 rounded-full border border-surface-strong bg-white px-5 py-2 font-heading text-sm font-semibold text-ink hover:border-ink hover:bg-surface-subtle transition-colors"

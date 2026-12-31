@@ -1,10 +1,21 @@
 import { useState, type FormEvent } from 'react';
-import { BarChart3, CheckCircle2, MapPin, PawPrint, Phone, QrCode, ShieldCheck } from 'lucide-react';
+import {
+  BarChart3,
+  CheckCircle2,
+  ClipboardList,
+  MapPin,
+  MessageCircle,
+  PawPrint,
+  Phone,
+  QrCode,
+  ShieldCheck,
+} from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { ROUTES } from '@common/constants';
-import { cn } from '@common/utils';
+import { canAccessAdminDashboard, canAccessStaffCheckin, cn, isInternalRole } from '@common/utils';
 import { notificationService } from '@services/notification.service';
+import { useAuthStore } from '@stores/auth.store';
 import { Container } from './Container';
 
 interface FooterProps {
@@ -12,6 +23,8 @@ interface FooterProps {
 }
 
 export function Footer({ flushTop = false }: FooterProps) {
+  const user = useAuthStore((s) => s.user);
+  const isInternal = isInternalRole(user?.role);
   const [email, setEmail] = useState('');
   const [subscribed, setSubscribed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -105,8 +118,11 @@ export function Footer({ flushTop = false }: FooterProps) {
               Dịch vụ &amp; Mua sắm
             </h3>
             <ul className="space-y-2 text-sm text-ink-muted">
-              <li><Link to={ROUTES.BOOKING} className="hover:text-ink transition-colors">Đặt lịch Spa &amp; Khám thú y</Link></li>
+              {!isInternal && (
+                <li><Link to={ROUTES.BOOKING} className="hover:text-ink transition-colors">Đặt lịch Spa &amp; Khám thú y</Link></li>
+              )}
               <li><Link to={ROUTES.PRODUCTS} className="hover:text-ink transition-colors">Thức ăn &amp; Phụ kiện thú cưng</Link></li>
+              <li><Link to={ROUTES.SERVICES} className="hover:text-ink transition-colors">Dịch vụ Spa &amp; Thú y</Link></li>
               <li><Link to={ROUTES.JOURNAL} className="hover:text-ink transition-colors">Tạp chí PetCare</Link></li>
               <li><Link to={ROUTES.CAMPAIGN_COMBO} className="hover:text-ink transition-colors">Gói Combo Tiết kiệm</Link></li>
             </ul>
@@ -129,10 +145,26 @@ export function Footer({ flushTop = false }: FooterProps) {
               Vận hành &amp; Hỗ trợ
             </h3>
             <ul className="space-y-2 text-sm text-ink-muted">
-              <li className="flex items-center gap-2"><Phone className="w-4 h-4 text-ink-muted shrink-0" /> <span>Hotline: 1900 6868 (08:00 - 21:00)</span></li>
+              <li className="flex items-center gap-2">
+                <Phone className="w-4 h-4 text-ink-muted shrink-0" aria-hidden="true" />
+                <a
+                  href="tel:0931204503"
+                  className="hover:text-ink hover:underline transition-colors"
+                >
+                  Hotline: 0931204503 (08:00 - 21:00)
+                </a>
+              </li>
               <li className="flex items-center gap-2"><MapPin className="w-4 h-4 text-ink-muted shrink-0" /> <Link to={ROUTES.BRANCHES} className="hover:text-ink transition-colors">Tìm chi nhánh gần nhất</Link></li>
-              <li className="flex items-center gap-2"><QrCode className="w-4 h-4 text-ink-muted shrink-0" /> <Link to={ROUTES.STAFF_CHECKIN} className="hover:text-ink transition-colors">Cổng Check-in QR (Nhân viên)</Link></li>
-              <li className="flex items-center gap-2"><BarChart3 className="w-4 h-4 text-ink-muted shrink-0" /> <Link to={ROUTES.ADMIN_DASHBOARD} className="hover:text-ink transition-colors">Quản trị &amp; Thống kê</Link></li>
+              {canAccessStaffCheckin(user?.role) && (
+                <>
+                  <li className="flex items-center gap-2"><QrCode className="w-4 h-4 text-ink-muted shrink-0" /> <Link to={ROUTES.STAFF_CHECKIN} className="hover:text-ink transition-colors">Cổng Check-in QR (Nhân viên)</Link></li>
+                  <li className="flex items-center gap-2"><ClipboardList className="w-4 h-4 text-ink-muted shrink-0" /> <Link to={ROUTES.STAFF_ORDERS} className="hover:text-ink transition-colors">Quản lý đơn tại quầy</Link></li>
+                  <li className="flex items-center gap-2"><MessageCircle className="w-4 h-4 text-ink-muted shrink-0" /> <Link to={ROUTES.STAFF_MESSAGES} className="hover:text-ink transition-colors">Chat hỗ trợ &amp; Chăm sóc khách hàng</Link></li>
+                </>
+              )}
+              {canAccessAdminDashboard(user?.role) && (
+                <li className="flex items-center gap-2"><BarChart3 className="w-4 h-4 text-ink-muted shrink-0" /> <Link to={ROUTES.ADMIN_DASHBOARD} className="hover:text-ink transition-colors">Quản trị &amp; Thống kê</Link></li>
+              )}
             </ul>
           </div>
         </div>

@@ -5,6 +5,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import {
   Badge,
   Breadcrumb,
+  Button,
   Card,
   Container,
   EmptyState,
@@ -19,14 +20,22 @@ import {
 import { buttonVariants } from '@common/components/ui/Button';
 import { EVENT_NAMES, ROUTES, routeHelpers } from '@common/constants';
 import { useTrackEvent } from '@common/hooks';
-import { formatServiceDuration, resolveImageUrl } from '@common/utils';
+import {
+  formatServiceDuration,
+  getInternalRoleLabel,
+  isInternalRole,
+  resolveImageUrl,
+} from '@common/utils';
 import { catalogService } from '@services/catalog.service';
+import { useAuthStore } from '@stores/auth.store';
 import { ReviewsSection } from './components/ReviewsSection';
 
 export default function ServiceDetailPage() {
   const { slug = '' } = useParams();
   const [params] = useSearchParams();
   const branchId = params.get('branchId');
+  const user = useAuthStore((s) => s.user);
+  const isInternal = isInternalRole(user?.role);
   const track = useTrackEvent();
 
   const { data: service, isLoading } = useQuery({
@@ -101,13 +110,30 @@ export default function ServiceDetailPage() {
             <RatingStars rating={service.ratingAvg} count={service.reviewCount} />
             <PriceDisplay price={service.price} originalPrice={service.originalPrice} size="lg" />
             <p className="text-sm sm:text-base text-ink-body leading-relaxed">{service.description}</p>
-            <div className="pt-2">
-              <Link
-                to={branchId ? routeHelpers.bookingWithBranch(branchId, service.id) : `${ROUTES.BOOKING}?serviceId=${service.id}`}
-                className={buttonVariants({ variant: 'cta', size: 'lg', className: 'w-full sm:w-auto' })}
-              >
-                <CalendarCheck className="w-4 h-4" /> Chọn chi nhánh &amp; khung giờ trống
-              </Link>
+            <div className="pt-2 space-y-2">
+              {isInternal ? (
+                <>
+                  <Button
+                    variant="secondary"
+                    size="lg"
+                    disabled
+                    title="Tài khoản nội bộ chỉ được xem, không thể đặt lịch"
+                    className="w-full sm:w-auto"
+                  >
+                    <CalendarCheck className="w-4 h-4" /> Chọn chi nhánh &amp; khung giờ trống
+                  </Button>
+                  <p className="text-xs text-ink-muted">
+                    Bạn đang xem bằng tài khoản <strong className="text-ink">{getInternalRoleLabel(user?.role)}</strong> — chức năng đặt lịch đang được vô hiệu hóa.
+                  </p>
+                </>
+              ) : (
+                <Link
+                  to={branchId ? routeHelpers.bookingWithBranch(branchId, service.id) : `${ROUTES.BOOKING}?serviceId=${service.id}`}
+                  className={buttonVariants({ variant: 'cta', size: 'lg', className: 'w-full sm:w-auto' })}
+                >
+                  <CalendarCheck className="w-4 h-4" /> Chọn chi nhánh &amp; khung giờ trống
+                </Link>
+              )}
             </div>
           </div>
         </Card>

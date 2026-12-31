@@ -4,6 +4,7 @@ import { CalendarCheck, Clock, ExternalLink, MapPin, Phone } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom';
 import {
   Breadcrumb,
+  Button,
   Card,
   Container,
   EmptyState,
@@ -16,14 +17,22 @@ import {
 } from '@common/components';
 import { buttonVariants } from '@common/components/ui/Button';
 import { ROUTES, routeHelpers } from '@common/constants';
-import { buildGoogleMapsDirectionsUrl, buildGoogleMapsEmbedUrl, resolveImageUrl } from '@common/utils';
+import {
+  buildGoogleMapsDirectionsUrl,
+  buildGoogleMapsEmbedUrl,
+  isInternalRole,
+  resolveImageUrl,
+} from '@common/utils';
 import { branchService } from '@services/branch.service';
 import { catalogService } from '@services/catalog.service';
+import { useAuthStore } from '@stores/auth.store';
 
 const GOOGLE_MAPS_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '';
 
 export default function BranchDetailPage() {
   const { slug = '' } = useParams();
+  const user = useAuthStore((s) => s.user);
+  const isInternal = isInternalRole(user?.role);
 
   const { data: branch, isLoading } = useQuery({
     queryKey: ['branch', slug],
@@ -86,12 +95,24 @@ export default function BranchDetailPage() {
               <p className="flex items-center gap-2"><Clock className="w-4 h-4 text-ink-muted shrink-0" /> Giờ mở cửa: {branch.openHours}</p>
             </div>
             <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2.5 sm:gap-3 pt-2">
-              <Link
-                to={routeHelpers.bookingWithBranch(branch.id)}
-                className={buttonVariants({ variant: 'cta', size: 'lg', className: 'w-full sm:w-auto' })}
-              >
-                <CalendarCheck className="w-4 h-4" /> Đặt lịch tại chi nhánh này
-              </Link>
+              {isInternal ? (
+                <Button
+                  variant="secondary"
+                  size="lg"
+                  disabled
+                  title="Tài khoản nội bộ chỉ được xem, không thể đặt lịch"
+                  className="w-full sm:w-auto"
+                >
+                  <CalendarCheck className="w-4 h-4" /> Đặt lịch tại chi nhánh này
+                </Button>
+              ) : (
+                <Link
+                  to={routeHelpers.bookingWithBranch(branch.id)}
+                  className={buttonVariants({ variant: 'cta', size: 'lg', className: 'w-full sm:w-auto' })}
+                >
+                  <CalendarCheck className="w-4 h-4" /> Đặt lịch tại chi nhánh này
+                </Link>
+              )}
               <a
                 href={buildGoogleMapsDirectionsUrl(branch.lat, branch.lng)}
                 target="_blank"
