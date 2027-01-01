@@ -59,6 +59,9 @@ export function R2ImageUploader({
       const result = await mediaService.uploadImageToR2(file, folder, (pct) => {
         setProgress(pct);
       });
+      if (result.localPreviewUrl && result.localPreviewUrl !== result.publicUrl) {
+        URL.revokeObjectURL(result.localPreviewUrl);
+      }
       onChange({
         imageUrl: result.publicUrl || result.objectKey,
         imageObjectKey: result.objectKey,

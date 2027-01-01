@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { ChatDot } from '@features/support-chat/ChatNotifications';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -53,7 +53,17 @@ export function AccountLayout({ children }: { children?: ReactNode }) {
   const queryClient = useQueryClient();
   const location = useLocation();
   const navigate = useNavigate();
+  const mobileTabsNavRef = useRef<HTMLElement | null>(null);
   const isInternal = isInternalRole(user?.role);
+
+  useEffect(() => {
+    const nav = mobileTabsNavRef.current;
+    if (!nav) return;
+    const activeEl = nav.querySelector<HTMLElement>('[data-active-tab="true"]');
+    if (activeEl) {
+      activeEl.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+    }
+  }, [location.pathname]);
   const showCheckin = canAccessStaffCheckin(user?.role);
   const showDashboard = canAccessAdminDashboard(user?.role);
 
@@ -152,17 +162,22 @@ export function AccountLayout({ children }: { children?: ReactNode }) {
         </Card>
 
         <nav
+          ref={mobileTabsNavRef}
           aria-label="Điều hướng tài khoản di động"
           className="-mx-4 flex gap-2 overflow-x-auto no-scrollbar px-4 pb-1"
         >
           {visibleTabs.map((item) => {
             const Icon = item.icon;
             const isNotifTab = item.to === ROUTES.ACCOUNT_NOTIFICATIONS;
+            const activeTab = item.end
+              ? normalizedPath === item.to
+              : normalizedPath === item.to || normalizedPath.startsWith(`${item.to}/`);
             return (
               <NavLink
                 key={item.to}
                 to={item.to}
                 end={item.end}
+                data-active-tab={activeTab ? 'true' : undefined}
                 className={({ isActive }) =>
                   cn(
                     'inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold transition-all duration-150 cursor-pointer',

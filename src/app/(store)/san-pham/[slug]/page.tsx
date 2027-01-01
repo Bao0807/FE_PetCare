@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
-import { BRAND_NAME, SITE_URL, routeHelpers } from '@common/constants';
-import { formatCurrency, resolveAbsoluteImageUrl } from '@common/utils';
+import { notFound } from 'next/navigation';
+import { BRAND_NAME, routeHelpers } from '@common/constants';
+import { formatCurrency } from '@common/utils';
 import ProductDetailPage from '@features/catalog/ProductDetailPage';
+import { buildPageMetadata } from '@lib/seo';
 import { getServerProductBySlug, getServerProducts } from '@lib/server-api';
 
 export const revalidate = 300;
@@ -12,7 +14,7 @@ type Props = {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const product = await getServerProductBySlug(slug);
+  const { data: product } = await getServerProductBySlug(slug);
 
   if (!product) {
     return {
@@ -21,36 +23,25 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     };
   }
 
-  const ogImage = resolveAbsoluteImageUrl(product.imageObjectKey || product.imageUrl, SITE_URL);
-  const description = `${product.shortDescription} Giá ${formatCurrency(product.price)} chính hãng ${product.brand} tại ${BRAND_NAME}.`;
-  const canonical = routeHelpers.productDetail(product.slug);
-
-  return {
+  return buildPageMetadata({
     title: product.name,
-    description,
-    alternates: { canonical },
-    openGraph: {
-      type: 'website',
-      url: `${SITE_URL}${canonical}`,
-      title: `${product.name} | ${BRAND_NAME}`,
-      description,
-      images: [{ url: ogImage, alt: product.name }],
-    },
-    twitter: {
-      card: 'summary_large_image',
-      title: `${product.name} | ${BRAND_NAME}`,
-      description,
-      images: [ogImage],
-    },
-  };
+    description: `${product.shortDescription} Giá ${formatCurrency(product.price)} chính hãng ${product.brand} tại ${BRAND_NAME}.`,
+    canonicalPath: routeHelpers.productDetail(product.slug),
+    image: product.imageObjectKey || product.imageUrl,
+    imageAlt: product.name,
+  });
 }
 
 export default async function ProductDetailRoute({ params }: Props) {
   const { slug } = await params;
-  const [product, relatedProducts] = await Promise.all([
+  const [{ data: product, notFound: isNotFound }, relatedProducts] = await Promise.all([
     getServerProductBySlug(slug),
     getServerProducts({ page: 1, pageSize: 16 }),
   ]);
+
+  if (isNotFound) {
+    notFound();
+  }
 
   return (
     <ProductDetailPage

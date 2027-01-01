@@ -107,7 +107,15 @@ export default function BranchDetailPage({
             <RatingStars rating={branch.ratingAvg} count={branch.reviewCount} />
             <div className="space-y-2 text-sm text-ink-body">
               <p className="flex items-start gap-2"><MapPin className="w-4 h-4 text-ink-muted mt-0.5 shrink-0" /> {branch.address}</p>
-              <p className="flex items-center gap-2"><Phone className="w-4 h-4 text-ink-muted shrink-0" /> Hotline chi nhánh: {branch.phone}</p>
+              <p className="flex items-center gap-2">
+                <Phone className="w-4 h-4 text-ink-muted shrink-0" /> Hotline chi nhánh:{' '}
+                <a
+                  href={`tel:${branch.phone.replace(/[^\d+]/g, '')}`}
+                  className="font-semibold text-primary hover:underline"
+                >
+                  {branch.phone}
+                </a>
+              </p>
               <p className="flex items-center gap-2"><Clock className="w-4 h-4 text-ink-muted shrink-0" /> Giờ mở cửa: {branch.openHours}</p>
             </div>
             <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2.5 sm:gap-3 pt-2">

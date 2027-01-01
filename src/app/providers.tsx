@@ -1,10 +1,11 @@
 'use client';
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { toast, Toaster } from 'sonner';
-import { performLogoutCleanup } from '@common/utils';
+import { isInternalRole, performLogoutCleanup } from '@common/utils';
 import { USE_MOCK } from '@lib/apiClient';
+import { UrlSyncBridge } from '@lib/router-compat';
 import { authService } from '@services/auth.service';
 import { useAuthStore } from '@stores/auth.store';
 import { useCartStore } from '@stores/cart.store';
@@ -25,6 +26,7 @@ export function Providers({ children }: { children: ReactNode }) {
 
   const hasHydrated = useAuthStore((s) => s.hasHydrated);
   const userId = useAuthStore((s) => s.user?.id ?? null);
+  const userRole = useAuthStore((s) => s.user?.role);
   const accessToken = useAuthStore((s) => s.accessToken);
   const prevUserIdRef = useRef<string | null>(userId);
 
@@ -55,14 +57,17 @@ export function Providers({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!hasHydrated) return;
     const cartState = useCartStore.getState();
-    if (accessToken && userId) {
+    if (accessToken && userId && !isInternalRole(userRole)) {
       if (cartState.activeUserId !== userId) {
         cartState.loadUserCart(userId);
       }
-    } else if (cartState.activeUserId !== null || cartState.items.length > 0) {
+    } else if (
+      (accessToken && isInternalRole(userRole) && (cartState.activeUserId !== null || cartState.items.length > 0)) ||
+      (!accessToken && cartState.activeUserId !== null)
+    ) {
       cartState.detachUserCart();
     }
-  }, [accessToken, hasHydrated, userId]);
+  }, [accessToken, hasHydrated, userId, userRole]);
 
   useEffect(() => {
     if (!hasHydrated || !accessToken || USE_MOCK) return;
@@ -93,6 +98,9 @@ export function Providers({ children }: { children: ReactNode }) {
 
   return (
     <QueryClientProvider client={queryClient}>
+      <Suspense fallback={null}>
+        <UrlSyncBridge />
+      </Suspense>
       {children}
       <Toaster
         position="bottom-right"

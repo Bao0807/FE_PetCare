@@ -34,7 +34,7 @@ const nextConfig: NextConfig = {
       },
       {
         protocol: 'https',
-        hostname: '**',
+        hostname: 'petcarebackend-x5hh.onrender.com',
       },
     ],
   },

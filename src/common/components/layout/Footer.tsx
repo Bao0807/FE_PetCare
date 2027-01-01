@@ -78,7 +78,10 @@ export function Footer({ flushTop = false }: FooterProps) {
           ) : (
             <form onSubmit={handleSubscribe} className="flex flex-col sm:flex-row w-full max-w-md items-stretch sm:items-center gap-2">
               <input
+                id="footer-newsletter-email"
+                name="newsletterEmail"
                 type="email"
+                autoComplete="email"
                 aria-label="Email nhận Tạp chí Beokie PetCare"
                 placeholder="email@example.com"
                 value={email}

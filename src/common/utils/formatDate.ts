@@ -24,10 +24,18 @@ export function formatDateTimeVi(isoString: string): string {
   }).format(date);
 }
 
+const VN_TIMEZONE = 'Asia/Ho_Chi_Minh';
+
 export function toLocalIsoDate(date: Date): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: VN_TIMEZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(date);
+  const y = parts.find((p) => p.type === 'year')?.value ?? String(date.getUTCFullYear());
+  const m = parts.find((p) => p.type === 'month')?.value ?? String(date.getUTCMonth() + 1).padStart(2, '0');
+  const d = parts.find((p) => p.type === 'day')?.value ?? String(date.getUTCDate()).padStart(2, '0');
   return `${y}-${m}-${d}`;
 }
 
@@ -38,16 +46,18 @@ export function getTodayIsoDate(): string {
 export function getNextDays(count = 7): Array<{ iso: string; dayLabel: string; dateLabel: string }> {
   const days = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
   const result: Array<{ iso: string; dayLabel: string; dateLabel: string }> = [];
-  const base = new Date();
+  const todayIso = getTodayIsoDate();
+  const [baseY, baseM, baseD] = todayIso.split('-').map(Number);
 
   for (let i = 0; i < count; i += 1) {
-    const d = new Date(base);
-    d.setDate(base.getDate() + i);
+    // Anchor at noon UTC+7 so weekday/date math is deterministic across UTC and VN runtimes
+    const d = new Date(Date.UTC(baseY, baseM - 1, baseD + i, 5, 0, 0));
     const iso = toLocalIsoDate(d);
+    const [, mm, dd] = iso.split('-');
     result.push({
       iso,
-      dayLabel: i === 0 ? 'Hôm nay' : days[d.getDay()],
-      dateLabel: `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`,
+      dayLabel: i === 0 ? 'Hôm nay' : days[d.getUTCDay()],
+      dateLabel: `${dd}/${mm}`,
     });
   }
   return result;

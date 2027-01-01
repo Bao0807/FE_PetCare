@@ -95,11 +95,12 @@ export default function AccountPetsPage() {
 
   const openEdit = (pet: PetProfile) => {
     setEditing(pet);
+    const roundedWeight = Number.isFinite(pet.weightKg) ? Number(pet.weightKg.toFixed(2)) : 4;
     reset({
       name: pet.name,
       petType: pet.petType,
       breed: pet.breed ?? '',
-      weightKg: pet.weightKg,
+      weightKg: roundedWeight,
       lastVaccineDate: pet.lastVaccineDate ?? '',
       notes: pet.notes ?? '',
     });

@@ -1,7 +1,8 @@
 'use client';
 
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Copy, MousePointerClick, Share2, ShieldCheck, TrendingUp, Wallet } from 'lucide-react';
+import { Check, Copy, MousePointerClick, Share2, ShieldCheck, TrendingUp, Wallet } from 'lucide-react';
 import { toast } from 'sonner';
 import { Badge, Button, Card, SeoHead, Skeleton } from '@common/components';
 import { ORDER_STATUS_META } from '@common/constants';
@@ -11,6 +12,7 @@ import { useAuthStore } from '@stores/auth.store';
 
 export default function AffiliatePage() {
   const user = useAuthStore((s) => s.user);
+  const [copied, setCopied] = useState(false);
   const { data: summary, isLoading } = useQuery({
     queryKey: ['affiliate-summary', user?.referralCode],
     queryFn: () => affiliateService.getSummary(user?.referralCode),
@@ -19,8 +21,37 @@ export default function AffiliatePage() {
 
   const handleCopy = async () => {
     if (!summary) return;
-    await navigator.clipboard.writeText(summary.referralUrl);
-    toast.success('Đã sao chép liên kết giới thiệu của bạn!');
+    let ok = false;
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(summary.referralUrl);
+        ok = true;
+      }
+    } catch {
+      ok = false;
+    }
+    if (!ok) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = summary.referralUrl;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+      } catch {
+        ok = false;
+      }
+    }
+    if (ok) {
+      setCopied(true);
+      toast.success('Đã sao chép liên kết giới thiệu của bạn!');
+      window.setTimeout(() => setCopied(false), 2500);
+    } else {
+      toast.error('Không thể tự động sao chép — vui lòng bôi đen và copy đường dẫn.');
+    }
   };
 
   return (
@@ -49,13 +80,16 @@ export default function AffiliatePage() {
         ) : (
           <div className="flex flex-col sm:flex-row gap-3">
             <input
+              id="affiliate-referral-url"
+              name="referralUrl"
               readOnly
               value={summary.referralUrl}
               aria-label="Liên kết giới thiệu cộng tác viên"
               className="flex-1 rounded-xl border border-surface-strong bg-surface-subtle px-4 py-2.5 font-mono text-xs sm:text-sm text-ink"
             />
             <Button variant="cta" onClick={handleCopy} className="shrink-0">
-              <Copy className="w-4 h-4" /> Sao chép liên kết
+              {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+              {copied ? 'Đã sao chép' : 'Sao chép liên kết'}
             </Button>
           </div>
         )}
@@ -132,19 +166,27 @@ export default function AffiliatePage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-surface-border">
-                  {summary.recentConversions.map((row) => (
-                    <tr key={row.orderCode}>
-                      <td className="py-2.5 pr-3 font-semibold text-ink">#{row.orderCode}</td>
-                      <td className="py-2.5 pr-3 text-xs text-ink-muted">{formatDateTimeVi(row.createdAt)}</td>
-                      <td className="py-2.5 pr-3">{formatCurrency(row.orderAmount)}</td>
-                      <td className="py-2.5 pr-3 font-bold text-emerald-700">+{formatCurrency(row.commission)}</td>
-                      <td className="py-2.5">
-                        <Badge variant={ORDER_STATUS_META[row.status].variant}>
-                          {ORDER_STATUS_META[row.status].label}
-                        </Badge>
+                  {summary.recentConversions.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="py-8 text-center text-sm text-ink-muted">
+                        Chưa có đơn hàng chuyển đổi nào từ liên kết giới thiệu của bạn. Chia sẻ link ở trên để bắt đầu nhận hoa hồng.
                       </td>
                     </tr>
-                  ))}
+                  ) : (
+                    summary.recentConversions.map((row) => (
+                      <tr key={row.orderCode}>
+                        <td className="py-2.5 pr-3 font-semibold text-ink">#{row.orderCode}</td>
+                        <td className="py-2.5 pr-3 text-xs text-ink-muted">{formatDateTimeVi(row.createdAt)}</td>
+                        <td className="py-2.5 pr-3">{formatCurrency(row.orderAmount)}</td>
+                        <td className="py-2.5 pr-3 font-bold text-emerald-700">+{formatCurrency(row.commission)}</td>
+                        <td className="py-2.5">
+                          <Badge variant={ORDER_STATUS_META[row.status].variant}>
+                            {ORDER_STATUS_META[row.status].label}
+                          </Badge>
+                        </td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>

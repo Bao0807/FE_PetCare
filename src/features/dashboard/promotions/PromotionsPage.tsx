@@ -89,7 +89,7 @@ export default function PromotionsPage() {
               : 'Ngừng bán để ẩn combo trên cửa hàng và giữ lịch sử đơn.'}</p>
           </div>
           <label className="flex items-center gap-2 rounded-lg border border-surface-border px-3 py-2 text-ink-muted">
-            <Search className="size-4" /><input value={search} onChange={e => setSearch(e.target.value)}
+            <Search className="size-4" /><input id="promotions-search" name="promotionsSearch" value={search} onChange={e => setSearch(e.target.value)}
               className="w-60 text-sm outline-none" aria-label="Tìm khuyến mãi" placeholder="Tìm tên, sản phẩm, dịch vụ…" />
           </label>
         </div>
@@ -131,7 +131,12 @@ export default function PromotionsPage() {
                       <td className="whitespace-nowrap px-4 py-4 text-xs leading-5 tabular-nums">{shopDateLabel(row.startsAt)}<br />{shopDateLabel(row.endsAt)}</td>
                       <td className="whitespace-nowrap px-4 py-4 text-xs tabular-nums">{row.sold} / {row.quota}
                         <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-100">
-                          <div className="h-full rounded-full bg-primary" style={{ width: (100 * row.sold / row.quota) + '%' }} />
+                          <div
+                            className="h-full rounded-full bg-primary"
+                            style={{
+                              width: `${Math.min(100, Math.max(0, row.quota > 0 ? (100 * row.sold) / row.quota : 0))}%`,
+                            }}
+                          />
                         </div>
                       </td>
                     </> : <td className="max-w-72 px-4 py-4 text-xs leading-5">{serviceNames.get(row.serviceId)}<br />{product?.name}</td>}

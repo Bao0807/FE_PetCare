@@ -51,7 +51,7 @@ export function ChatOrderCard({ order, viewerRole }: ChatOrderCardProps) {
   return (
     <Link
       to={orderHref}
-      className="group block w-full min-w-[210px] rounded-xl border border-zinc-200 bg-white p-2.5 text-left text-ink shadow-xs transition-colors hover:border-primary/60"
+      className="group block w-full min-w-[210px] rounded-xl border border-zinc-200 bg-white p-2.5 text-left text-ink shadow-sm transition-colors hover:border-primary/60"
     >
       <div className="flex items-center justify-between gap-2 border-b border-zinc-100 pb-1.5">
         <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-primary">

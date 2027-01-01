@@ -1,14 +1,12 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import {
-  BRAND_NAME,
-  SITE_URL,
   STATIC_JOURNAL_ARTICLES,
   getJournalArticleBySlug,
   routeHelpers,
 } from '@common/constants';
-import { resolveAbsoluteImageUrl } from '@common/utils';
 import JournalDetailPage from '@features/journal/JournalDetailPage';
+import { buildPageMetadata } from '@lib/seo';
 
 type Props = {
   params: Promise<{ slug: string }>;
@@ -29,31 +27,18 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     };
   }
 
-  const ogImage = resolveAbsoluteImageUrl(article.coverImage, SITE_URL);
-  const canonical = routeHelpers.journalDetail(article.slug);
-
-  return {
+  return buildPageMetadata({
     title: article.title,
     description: article.metaDescription,
+    canonicalPath: routeHelpers.journalDetail(article.slug),
+    image: article.coverImage,
+    imageAlt: article.coverAlt,
+    type: 'article',
     keywords: article.keywords,
-    alternates: { canonical },
-    openGraph: {
-      type: 'article',
-      url: `${SITE_URL}${canonical}`,
-      title: `${article.title} | ${BRAND_NAME}`,
-      description: article.metaDescription,
-      publishedTime: article.publishedAt,
-      modifiedTime: article.updatedAt || article.publishedAt,
-      authors: [article.authorName],
-      images: [{ url: ogImage, alt: article.coverAlt }],
-    },
-    twitter: {
-      card: 'summary_large_image',
-      title: `${article.title} | ${BRAND_NAME}`,
-      description: article.metaDescription,
-      images: [ogImage],
-    },
-  };
+    publishedTime: article.publishedAt,
+    modifiedTime: article.updatedAt || article.publishedAt,
+    authors: [article.authorName],
+  });
 }
 
 export default async function JournalDetailRoute({ params }: Props) {

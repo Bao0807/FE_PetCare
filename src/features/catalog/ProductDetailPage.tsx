@@ -224,10 +224,16 @@ export default function ProductDetailPage({
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="neutral">{product.brand}</Badge>
               <Badge variant="neutral">SKU: {product.sku}</Badge>
-              {product.stock <= 0 ? (
-                <Badge variant="danger">Tạm hết hàng</Badge>
-              ) : product.stock <= 5 ? (
-                <Badge variant="warning">Chỉ còn {product.stock} sản phẩm</Badge>
+              {purchasableStock <= 0 ? (
+                <Badge variant="danger">
+                  {product.isFlashSale && product.stock > 0 ? 'Hết suất Flash Sale' : 'Tạm hết hàng'}
+                </Badge>
+              ) : purchasableStock <= 5 ? (
+                <Badge variant="warning">
+                  {product.isFlashSale
+                    ? `Chỉ còn ${purchasableStock} suất Flash Sale`
+                    : `Chỉ còn ${purchasableStock} sản phẩm`}
+                </Badge>
               ) : (
                 <span className="inline-flex items-center gap-1.5 rounded-md border border-surface-border bg-white px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
                   <span className="h-1.5 w-1.5 rounded-full bg-emerald-700" aria-hidden="true" />

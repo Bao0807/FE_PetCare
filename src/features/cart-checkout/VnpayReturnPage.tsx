@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, Download, ShoppingBag, XCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Download, ShoppingBag, XCircle } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { Link, useLocation } from '@lib/router-compat';
 import { toast } from 'sonner';
@@ -11,18 +11,27 @@ import { buttonVariants } from '@common/components/ui/Button';
 import { ROUTES } from '@common/constants';
 import type { OrderRecord } from '@common/types';
 import { formatCurrency, formatDateVi } from '@common/utils';
+import { ApiError } from '@lib/apiClient';
 import { orderService } from '@services/order.service';
 import { useAuthStore } from '@stores/auth.store';
 import { useCartStore } from '@stores/cart.store';
+
+interface VerifyResultState {
+  success: boolean;
+  lateConflict?: boolean;
+  order: OrderRecord | null;
+  message: string;
+}
 
 export default function VnpayReturnPage() {
   const location = useLocation();
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
   const clearCart = useCartStore((s) => s.clearCart);
+  const verifiedSearchRef = useRef<string | null>(null);
 
   const [loading, setLoading] = useState(true);
-  const [result, setResult] = useState<{ success: boolean; order: OrderRecord | null; message: string } | null>(null);
+  const [result, setResult] = useState<VerifyResultState | null>(null);
 
   const handleDownloadQr = (bookingId: string, orderCode: string) => {
     const svg = document.getElementById(`qr-svg-${bookingId}`);
@@ -39,10 +48,26 @@ export default function VnpayReturnPage() {
   };
 
   useEffect(() => {
+    const rawSearch = (typeof window !== 'undefined' ? window.location.search : location.search) || '';
+    if (!rawSearch || rawSearch === '?') {
+      setResult({
+        success: false,
+        order: null,
+        message: 'Thiếu thông tin tham số giao dịch thanh toán. Vui lòng kiểm tra lại trong đơn hàng của bạn.',
+      });
+      setLoading(false);
+      return;
+    }
+
+    if (verifiedSearchRef.current === rawSearch) {
+      return;
+    }
+    verifiedSearchRef.current = rawSearch;
+
     let active = true;
+    setLoading(true);
     void (async () => {
       try {
-        const rawSearch = typeof window !== 'undefined' ? window.location.search : location.search;
         const res = await orderService.verifyVnpayReturn(rawSearch);
         if (!active) return;
         setResult(res);
@@ -70,6 +95,24 @@ export default function VnpayReturnPage() {
         }
       } catch (err) {
         if (!active) return;
+        if (err instanceof ApiError && err.status === 409 && err.details && typeof err.details === 'object') {
+          const details = err.details as {
+            lateConflict?: boolean;
+            order?: OrderRecord | null;
+            message?: string;
+          };
+          if (details.lateConflict) {
+            setResult({
+              success: false,
+              lateConflict: true,
+              order: details.order ?? null,
+              message:
+                details.message ||
+                'Đơn hàng đã hết thời gian giữ chỗ trước khi thanh toán hoàn tất. Hệ thống đã ghi nhận yêu cầu hoàn tiền tự động.',
+            });
+            return;
+          }
+        }
         setResult({
           success: false,
           order: null,
@@ -223,14 +266,50 @@ export default function VnpayReturnPage() {
               )}
             </div>
           </Card>
+        ) : result?.lateConflict ? (
+          <Card className="mx-auto max-w-lg space-y-4 text-center">
+            <AlertTriangle className="mx-auto h-14 w-14 text-amber-600" />
+            {result.order && <Badge variant="warning">Đơn hàng #{result.order.orderCode} · Chờ hoàn tiền</Badge>}
+            <h1 className="font-serif text-2xl sm:text-3xl font-semibold text-ink">
+              Đơn hàng đã hết thời gian giữ chỗ
+            </h1>
+            <p className="text-sm text-ink-muted leading-relaxed">{result.message}</p>
+            <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900 text-left">
+              Nếu tài khoản của bạn đã bị trừ tiền từ VNPay, giao dịch đã được ghi nhận ở trạng thái{' '}
+              <strong>Chờ hoàn tiền</strong>. Đội ngũ Beokie PetCare sẽ đối soát và hoàn tiền trong 1–3 ngày làm việc hoặc hỗ trợ ngay qua mục Tin nhắn hỗ trợ.
+            </p>
+            <div className="flex flex-wrap justify-center gap-3 pt-1">
+              {user && (
+                <Link to={ROUTES.ACCOUNT_ORDERS} className={buttonVariants({ variant: 'cta', size: 'md' })}>
+                  Xem đơn hàng của tôi
+                </Link>
+              )}
+              <Link to={ROUTES.ACCOUNT_MESSAGES} className={buttonVariants({ variant: 'secondary', size: 'md' })}>
+                Liên hệ hỗ trợ
+              </Link>
+              <Link to={ROUTES.HOME} className={buttonVariants({ variant: 'ghost', size: 'md' })}>
+                Về trang chủ
+              </Link>
+            </div>
+          </Card>
         ) : (
           <Card className="mx-auto max-w-lg space-y-4 text-center">
             <XCircle className="mx-auto h-14 w-14 text-red-600" />
             <h1 className="font-serif text-3xl font-semibold text-ink">Thanh toán chưa hoàn tất</h1>
             <p className="text-sm text-ink-muted">{result?.message ?? 'Vui lòng thử thanh toán lại.'}</p>
-            <Link to={ROUTES.CART} className={buttonVariants({ variant: 'cta', size: 'md' })}>
-              Quay lại giỏ hàng
-            </Link>
+            <div className="flex flex-wrap justify-center gap-3 pt-1">
+              <Link to={ROUTES.CART} className={buttonVariants({ variant: 'cta', size: 'md' })}>
+                Quay lại giỏ hàng
+              </Link>
+              {user && (
+                <Link to={ROUTES.ACCOUNT_ORDERS} className={buttonVariants({ variant: 'secondary', size: 'md' })}>
+                  Đơn hàng của tôi
+                </Link>
+              )}
+              <Link to={ROUTES.HOME} className={buttonVariants({ variant: 'ghost', size: 'md' })}>
+                Về trang chủ
+              </Link>
+            </div>
           </Card>
         )}
       </Container>

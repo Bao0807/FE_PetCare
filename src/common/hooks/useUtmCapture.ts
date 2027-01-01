@@ -1,16 +1,16 @@
 'use client';
 
 import { useEffect } from 'react';
-import { usePathname } from 'next/navigation';
 import { EVENT_NAMES } from '@common/constants';
+import { useLocation } from '@lib/router-compat';
 import { captureAttributionFromUrl, trackEvent } from '@lib/tracker';
 
 export function useUtmCapture() {
-  const pathname = usePathname() || '/';
+  const { pathname, search } = useLocation();
 
   useEffect(() => {
-    const search = typeof window !== 'undefined' ? window.location.search : '';
-    const { attribution, hasNewRef } = captureAttributionFromUrl(search, pathname);
+    const rawSearch = search || (typeof window !== 'undefined' ? window.location.search : '');
+    const { attribution, hasNewRef } = captureAttributionFromUrl(rawSearch, pathname);
 
     if (hasNewRef && attribution.refCode) {
       trackEvent({
@@ -23,7 +23,7 @@ export function useUtmCapture() {
 
     trackEvent({
       eventName: EVENT_NAMES.PAGE_VIEW,
-      metadata: { search: search || undefined },
+      metadata: { search: rawSearch || undefined },
     });
-  }, [pathname]);
+  }, [pathname, search]);
 }

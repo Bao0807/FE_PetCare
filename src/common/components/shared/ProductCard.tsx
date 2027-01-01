@@ -136,13 +136,19 @@ export function ProductCard({ product, isCrossSell = false }: ProductCardProps) 
           size="sm"
           fullWidth
           onClick={handleAdd}
-          disabled={product.stock <= 0 || isInternal}
+          disabled={purchasableStock <= 0 || isInternal}
           title={isInternal ? 'Tài khoản nội bộ chỉ được xem, không thể đặt mua' : undefined}
           className="min-h-11 hover:bg-primary hover:text-white hover:border-primary px-1.5 sm:px-4"
         >
           <ShoppingCart className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" aria-hidden="true" />
           <span className="truncate">
-            {isInternal ? 'Chỉ xem' : product.stock > 0 ? 'Thêm vào giỏ' : 'Tạm hết hàng'}
+            {isInternal
+              ? 'Chỉ xem'
+              : purchasableStock > 0
+                ? 'Thêm vào giỏ'
+                : product.isFlashSale && product.stock > 0
+                  ? 'Hết suất Flash Sale'
+                  : 'Tạm hết hàng'}
           </span>
         </Button>
       </div>

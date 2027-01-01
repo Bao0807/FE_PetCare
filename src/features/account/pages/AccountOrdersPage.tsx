@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   CalendarCheck,
@@ -86,6 +86,13 @@ export default function AccountOrdersPage() {
   const [invoiceOrder, setInvoiceOrder] = useState<OrderRecord | null>(null);
   const [cancelTarget, setCancelTarget] = useState<OrderRecord | null>(null);
   const [reviewTarget, setReviewTarget] = useState<ReviewModalTarget | null>(null);
+
+  useEffect(() => {
+    const q = searchParams.get('q');
+    if (q !== null) {
+      setSearch(q);
+    }
+  }, [searchParams]);
 
   const { data: orders = [], isLoading } = useQuery({
     queryKey: ['my-orders', user?.id],
@@ -325,14 +332,14 @@ export default function AccountOrdersPage() {
                 className={cn(
                   'inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all duration-150 cursor-pointer active:scale-[0.98]',
                   active
-                    ? 'border-primary bg-primary text-white shadow-xs'
+                    ? 'border-primary bg-primary text-white shadow-sm'
                     : 'border-surface-border bg-white text-ink-body hover:border-primary/60 hover:text-primary'
                 )}
               >
                 <span>{tab.label}</span>
                 <span
                   className={cn(
-                    'rounded-full px-1.5 py-0.2 text-[10px]',
+                    'rounded-full px-1.5 py-0.5 text-[10px]',
                     active ? 'bg-white/20 text-white' : 'bg-surface-subtle text-ink-muted'
                   )}
                 >
@@ -580,7 +587,7 @@ export default function AccountOrdersPage() {
                           const serviceSlug = bk.serviceSlug || fallback?.slug || null;
                           const serviceImageSrc = resolveImageUrl(
                             bk.serviceImageUrl || fallback?.imageUrl,
-                            '/images/srv-spa-basic.webp'
+                            '/images/srv-grooming-korean.webp'
                           );
                           const detailHref = serviceSlug
                             ? routeHelpers.serviceDetail(serviceSlug)
@@ -719,7 +726,11 @@ export default function AccountOrdersPage() {
                           <span className="inline-flex items-center gap-1 font-medium text-emerald-700">
                             <Tag className="size-3" aria-hidden="true" />
                             Giảm {formatCurrency(order.discountAmount)}
-                            {order.voucherCode ? ` (${order.voucherCode})` : ''}
+                            {order.voucherCode
+                              ? order.productItems.length > 0 && order.bookings.length > 0
+                                ? ` (gồm mã ${order.voucherCode} & ưu đãi O2O)`
+                                : ` (${order.voucherCode})`
+                              : ''}
                           </span>
                         )}
                         {order.productItems.length > 0 && order.deliveryMethod === 'HOME_DELIVERY' && (
@@ -768,7 +779,7 @@ export default function AccountOrdersPage() {
           <div className="space-y-4 text-xs sm:text-sm">
             <div className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-surface-border bg-surface-subtle p-4">
               <div className="space-y-1">
-                <div className="font-heading text-base font-bold text-ink">PETCARE O2O VIETNAM</div>
+                <div className="font-heading text-base font-bold text-ink">BEOKIE PETCARE O2O</div>
                 <div className="text-xs text-ink-muted">Chứng từ giao dịch điện tử có mã xác thực</div>
                 <div className="font-mono text-xs font-semibold text-ink">
                   Mã xác thực: PC-INV-{invoiceOrder.orderCode}

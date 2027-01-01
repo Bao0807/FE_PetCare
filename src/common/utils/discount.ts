@@ -129,10 +129,12 @@ export function calculateCartTotals(
   };
 }
 
-// Poll for changes and refresh at the earliest deadline instead of inventing a new sale window.
+// Poll for changes and refresh at the earliest active deadline without spinning on expired sales.
 export function saleRefresh(products: Product[] = [], now = Date.now()) {
   return products.reduce((wait, product) => {
-    const end = product.flashSaleEndsAt && Date.parse(product.flashSaleEndsAt);
-    return end ? Math.min(wait, Math.max(1000, end - now + 100)) : wait;
+    if (product.isFlashSale === false) return wait;
+    const end = product.flashSaleEndsAt ? Date.parse(product.flashSaleEndsAt) : NaN;
+    if (!Number.isFinite(end) || end <= now) return wait;
+    return Math.min(wait, Math.max(1000, end - now + 100));
   }, 30_000);
 }

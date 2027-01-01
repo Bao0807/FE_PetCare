@@ -30,7 +30,7 @@ import {
   type OrderStatus,
 } from '@common/constants';
 import type { AdminOrderRecord, AnalyticsOrderSegment } from '@common/types';
-import { formatCurrency, formatDateTimeVi, formatDateVi, matchesVietnameseQuery } from '@common/utils';
+import { formatCurrency, formatDateTimeVi, formatDateVi, getTodayIsoDate, matchesVietnameseQuery } from '@common/utils';
 import { adminService } from '@services/admin.service';
 import { branchService } from '@services/branch.service';
 import { getCategoryLabel, orderMatchesBranch, toVnClockParts } from '../utils/timeAnalytics';
@@ -87,11 +87,19 @@ export default function OrdersPage({ counter = false }: { counter?: boolean }) {
   const queryClient = useQueryClient();
 
   const handleGoBack = () => {
-    if (window.history.length > 1) {
-      navigate(-1);
-    } else {
-      navigate(ROUTES.ACCOUNT);
+    const fallback = staff ? ROUTES.STAFF_CHECKIN : ROUTES.ADMIN_DASHBOARD;
+    if (typeof window !== 'undefined' && document.referrer) {
+      try {
+        const refOrigin = new URL(document.referrer).origin;
+        if (refOrigin === window.location.origin && window.history.length > 1) {
+          navigate(-1);
+          return;
+        }
+      } catch {
+        // Invalid referrer URL — use safe deterministic fallback
+      }
     }
+    navigate(fallback);
   };
 
   const initialStatus = searchParams.get('status') as OrderStatus | null;
@@ -131,6 +139,8 @@ export default function OrdersPage({ counter = false }: { counter?: boolean }) {
     setPaymentFilter(paramPay === 'COD' || paramPay === 'VNPAY' || paramPay === 'PAY_AT_STORE' ? paramPay : 'ALL');
     const paramQ = searchParams.get('q');
     if (paramQ !== null) setSearch(paramQ);
+    const paramOpen = searchParams.get('open');
+    if (paramOpen !== null) setSelectedOrderId(paramOpen || null);
   }, [searchParams]);
 
   const branchesQuery = useQuery({
@@ -275,7 +285,7 @@ export default function OrdersPage({ counter = false }: { counter?: boolean }) {
 
   const handleExportCsv = () => {
     exportCsvFile(
-      `petcare-orders-${new Date().toISOString().slice(0, 10)}.csv`,
+      `beokie-orders-${getTodayIsoDate()}.csv`,
       [
         'Mã đơn',
         'Thời gian tạo',

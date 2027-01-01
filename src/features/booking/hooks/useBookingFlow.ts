@@ -111,30 +111,50 @@ export function useBookingFlow() {
   const urlServiceId = searchParams.get('serviceId') || '';
   const urlBranchId = searchParams.get('branchId') || '';
 
-  const initialDraft = useMemo(() => readBookingDraft(searchKey), [searchKey]);
-  const restoredFromDraftRef = useRef(Boolean(initialDraft));
-  const comboAppliedRef = useRef<string | null>(initialDraft ? '__RESTORED__' : null);
+  const restoredFromDraftRef = useRef(false);
+  const draftLoadedKeyRef = useRef<string | null>(null);
+  const comboAppliedRef = useRef<string | null>(null);
   const petAppliedRef = useRef<string | null>(null);
-  const urlValidatedRef = useRef(false);
-  const petTypeTouchedRef = useRef(Boolean(initialDraft?.petTypeTouchedByUser));
-  const pendingRestoreSlotStartRef = useRef<string | null>(
-    initialDraft?.selectedSlotStartTime ?? null
-  );
+  const lastValidatedKeyRef = useRef<string | null>(null);
+  const petTypeTouchedRef = useRef(false);
+  const pendingRestoreSlotStartRef = useRef<string | null>(null);
 
-  const [branchId, setBranchId] = useState(initialDraft?.branchId || urlBranchId || 'br_q1');
-  const [serviceId, setServiceId] = useState(
-    initialDraft?.serviceId || urlServiceId || 'srv_spa_basic'
-  );
-  const [bookingDate, setBookingDate] = useState(initialDraft?.bookingDate || getTodayIsoDate());
+  const [branchId, setBranchId] = useState(urlBranchId);
+  const [serviceId, setServiceId] = useState(urlServiceId);
+  const [bookingDate, setBookingDate] = useState(() => getTodayIsoDate());
   const [selectedSlot, setSelectedSlot] = useState<TimeSlot | null>(null);
-  const [selectedAddOnIds, setSelectedAddOnIds] = useState<string[]>(
-    initialDraft?.selectedAddOnIds ?? []
-  );
+  const [selectedAddOnIds, setSelectedAddOnIds] = useState<string[]>([]);
   const [selectedPetId, setSelectedPetId] = useState<string | null>(null);
-  const [petName, setPetName] = useState(initialDraft?.petName ?? '');
-  const [petType, setPetType] = useState<'DOG' | 'CAT'>(initialDraft?.petType ?? 'DOG');
-  const [weightKg, setWeightKg] = useState(initialDraft?.weightKg ?? '5');
-  const [notes, setNotes] = useState(initialDraft?.notes ?? '');
+  const [petName, setPetName] = useState('');
+  const [petType, setPetType] = useState<'DOG' | 'CAT'>('DOG');
+  const [weightKg, setWeightKg] = useState('5');
+  const [notes, setNotes] = useState('');
+
+  // Hydrate saved draft and URL deep-link params strictly on client to avoid SSR hydration mismatch
+  useEffect(() => {
+    if (draftLoadedKeyRef.current === searchKey) return;
+    draftLoadedKeyRef.current = searchKey;
+    const draft = readBookingDraft(searchKey);
+    if (draft) {
+      restoredFromDraftRef.current = true;
+      comboAppliedRef.current = '__RESTORED__';
+      petTypeTouchedRef.current = Boolean(draft.petTypeTouchedByUser);
+      pendingRestoreSlotStartRef.current = draft.selectedSlotStartTime;
+      if (draft.branchId) setBranchId(draft.branchId);
+      if (draft.serviceId) setServiceId(draft.serviceId);
+      if (draft.bookingDate) setBookingDate(draft.bookingDate);
+      setSelectedAddOnIds(draft.selectedAddOnIds);
+      setPetName(draft.petName);
+      setPetType(draft.petType);
+      setWeightKg(draft.weightKg);
+      setNotes(draft.notes);
+    } else {
+      restoredFromDraftRef.current = false;
+      if (urlBranchId) setBranchId(urlBranchId);
+      if (urlServiceId) setServiceId(urlServiceId);
+    }
+    lastValidatedKeyRef.current = null;
+  }, [searchKey, urlBranchId, urlServiceId]);
 
   const { data: savedPets = [] } = useQuery({
     queryKey: ['my-pets', user?.id],
@@ -152,10 +172,13 @@ export function useBookingFlow() {
     queryFn: () => catalogService.getServices(),
   });
 
+  const hasResolvedBranch = Boolean(branchId && branches.some((b) => b.id === branchId));
+  const hasResolvedService = Boolean(serviceId && services.some((s) => s.id === serviceId));
+
   const { data: rawSlots = [], isLoading: loadingSlots } = useQuery({
     queryKey: ['time-slots', branchId, serviceId, bookingDate],
     queryFn: () => branchService.getTimeSlots(branchId, serviceId, bookingDate),
-    enabled: Boolean(branchId && serviceId && bookingDate),
+    enabled: Boolean(hasResolvedBranch && hasResolvedService && bookingDate),
   });
 
   const { data: combos = [] } = useQuery({
@@ -242,7 +265,8 @@ export function useBookingFlow() {
     setPetName(pet.name);
     setPetType(pet.petType);
     petTypeTouchedRef.current = true;
-    setWeightKg(String(pet.weightKg));
+    const cleanWeight = Number.isFinite(pet.weightKg) ? Number(pet.weightKg.toFixed(2)) : 5;
+    setWeightKg(String(cleanWeight));
     setNotes(pet.notes ?? '');
   };
 
@@ -265,37 +289,55 @@ export function useBookingFlow() {
   }, [petType, selectedPetId, selectedService]);
 
   useEffect(() => {
-    if (urlValidatedRef.current || branches.length === 0 || services.length === 0) return;
-    urlValidatedRef.current = true;
+    if (branches.length === 0 || services.length === 0) return;
+    const validationKey = `${searchKey}|${branches.length}|${services.length}`;
+    if (lastValidatedKeyRef.current === validationKey) return;
+    lastValidatedKeyRef.current = validationKey;
+
+    const preferredBranchKey = restoredFromDraftRef.current
+      ? branchId || urlBranchId
+      : urlBranchId || branchId;
+    const preferredServiceKey = restoredFromDraftRef.current
+      ? serviceId || urlServiceId
+      : urlServiceId || serviceId;
+
     const targetBranch =
-      branches.find((b) => b.id === branchId || (b as { code?: string }).code === branchId) ??
+      branches.find((b) => b.id === preferredBranchKey || (b as { code?: string }).code === preferredBranchKey) ??
       branches[0];
     const targetService =
-      services.find((s) => s.id === serviceId || (s as { code?: string }).code === serviceId) ??
+      services.find((s) => s.id === preferredServiceKey || (s as { code?: string }).code === preferredServiceKey) ??
       services[0];
 
-    if (targetBranch && branchId !== targetBranch.id) {
-      setBranchId(targetBranch.id);
-    }
-    if (targetService && targetBranch && !targetBranch.servicesAvailable.includes(targetService.id)) {
-      if ((urlServiceId && targetService.id === urlServiceId) || restoredFromDraftRef.current) {
+    let finalBranch = targetBranch;
+    let finalService = targetService;
+
+    if (finalService && finalBranch && !finalBranch.servicesAvailable.includes(finalService.id)) {
+      const requestedExplicitService =
+        Boolean(urlServiceId && (finalService.id === urlServiceId || (finalService as { code?: string }).code === urlServiceId)) ||
+        restoredFromDraftRef.current;
+      if (requestedExplicitService) {
         const compatibleBranch = branches.find((b) =>
-          b.servicesAvailable.includes(targetService.id)
+          b.servicesAvailable.includes(finalService.id)
         );
         if (compatibleBranch) {
-          setBranchId(compatibleBranch.id);
+          finalBranch = compatibleBranch;
           setSelectedSlot(null);
-          return;
+        }
+      } else {
+        const fallbackSrv = services.find((s) => finalBranch.servicesAvailable.includes(s.id));
+        if (fallbackSrv) {
+          finalService = fallbackSrv;
         }
       }
-      const fallbackSrv = services.find((s) => targetBranch.servicesAvailable.includes(s.id));
-      if (fallbackSrv) {
-        setServiceId(fallbackSrv.id);
-      }
-    } else if (targetService && serviceId !== targetService.id) {
-      setServiceId(targetService.id);
     }
-  }, [branchId, branches, serviceId, services, urlServiceId]);
+
+    if (finalBranch && branchId !== finalBranch.id) {
+      setBranchId(finalBranch.id);
+    }
+    if (finalService && serviceId !== finalService.id) {
+      setServiceId(finalService.id);
+    }
+  }, [branchId, branches, searchKey, serviceId, services, urlBranchId, urlServiceId]);
 
   useEffect(() => {
     if (
@@ -425,7 +467,9 @@ export function useBookingFlow() {
 
   const estimatedTotal = useMemo(() => {
     const srvPrice = selectedService?.price ?? 0;
-    const selectedProds = addOnList.filter((p) => selectedAddOnIds.includes(p.id) && p.stock > 0);
+    const selectedProds = addOnList.filter(
+      (p) => selectedAddOnIds.includes(p.id) && getPurchasableStock(p) > 0
+    );
     if (isComboPairActive && activeCombo) {
       const comboProd = selectedProds.find((p) => p.id === activeCombo.productId);
       const comboSavings = comboProd

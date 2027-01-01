@@ -1,11 +1,16 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ApiError } from '@lib/apiClient';
 import { mergeMessages } from './chatMessages';
 import { changeAssignment, getConversation, getMessages, markRead, sendMessage, type ChatMessage, type SendChatMessage } from './supportChatApi';
 
 const POLL_MS = 5_000;
 export const CHAT_QUERY_ROOT = 'support-chat';
+
+function isTerminalChatError(error: unknown): boolean {
+  return error instanceof ApiError && (error.status === 401 || error.status === 403 || error.status === 404);
+}
 
 interface Transcript {
   messages: ChatMessage[];
@@ -24,7 +29,8 @@ export function useChatTranscript(path: string, accountId: string, role: string)
   const conversation = useQuery({
     queryKey: contextKey,
     queryFn: ({ signal }) => getConversation(path, signal),
-    refetchInterval: POLL_MS,
+    refetchInterval: (query) => (isTerminalChatError(query.state.error) ? false : POLL_MS),
+    retry: (count, error) => !isTerminalChatError(error) && count < 1,
     refetchIntervalInBackground: false,
     refetchOnWindowFocus: true,
     staleTime: 0,
@@ -43,7 +49,8 @@ export function useChatTranscript(path: string, accountId: string, role: string)
         fetchedThrough,
       };
     },
-    refetchInterval: POLL_MS,
+    refetchInterval: (query) => (isTerminalChatError(query.state.error) ? false : POLL_MS),
+    retry: (count, error) => !isTerminalChatError(error) && count < 1,
     refetchIntervalInBackground: false,
     refetchOnWindowFocus: true,
     staleTime: 0,

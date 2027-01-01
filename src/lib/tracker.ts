@@ -12,6 +12,7 @@ import type {
   TrackingEventPayload,
 } from '@common/types';
 import { getStoredAuthUser } from '@common/utils';
+import { useAuthStore } from '@stores/auth.store';
 import { API_BASE_URL, USE_MOCK } from './apiClient';
 import { forwardEventToGa4 } from './ga4';
 
@@ -165,6 +166,11 @@ export function flushEvents(): Promise<void> {
 
   const url = `${API_BASE_URL}${API_ENDPOINTS.EVENTS.BATCH}`;
   const payload = JSON.stringify({ events: batch });
+  const token = useAuthStore.getState().accessToken;
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
 
   // Retry transient failures once with the same event IDs. Checkout must not depend on analytics.
   const delivery = (async () => {
@@ -172,7 +178,7 @@ export function flushEvents(): Promise<void> {
       try {
         const response = await fetch(url, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers,
           body: payload,
           keepalive: true,
           signal: AbortSignal.timeout(3000),

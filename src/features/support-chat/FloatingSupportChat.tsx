@@ -23,8 +23,8 @@ export default function FloatingSupportChat() {
     setOpen(false);
   }, [pathname, search]);
   const customer = user?.role === 'CUSTOMER' && Boolean(token);
-  const checkout = pathname === ROUTES.CHECKOUT;
-  const nearCheckout = [ROUTES.BOOKING, ROUTES.CART, ROUTES.CHECKOUT].some(path => path === pathname);
+  const compactBottomLeft = pathname === ROUTES.CHECKOUT || pathname === ROUTES.CART;
+  const nearCheckout = pathname === ROUTES.BOOKING;
 
   if (pathname === ROUTES.ACCOUNT_MESSAGES || pathname === ROUTES.LOGIN || pathname === ROUTES.REGISTER
     || pathname.startsWith('/staff/') || (user && !customer)) return null;
@@ -43,12 +43,12 @@ export default function FloatingSupportChat() {
         <button
           type="button"
           className={cn('fixed right-4 z-40 inline-flex min-h-12 items-center gap-2 rounded-full border border-white/50 bg-primary px-4 py-3 text-sm font-semibold text-white shadow-lg outline-none transition-colors hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 sm:bottom-6 sm:right-6',
-            checkout ? 'max-lg:bottom-[max(0.75rem,env(safe-area-inset-bottom))] max-lg:left-4 max-lg:right-auto max-lg:size-11 max-lg:min-h-11 max-lg:justify-center max-lg:p-0' :
+            compactBottomLeft ? 'max-lg:bottom-[max(0.75rem,env(safe-area-inset-bottom))] max-lg:left-4 max-lg:right-auto max-lg:size-11 max-lg:min-h-11 max-lg:justify-center max-lg:p-0' :
               nearCheckout ? 'bottom-[max(9.75rem,calc(env(safe-area-inset-bottom)+9rem))]' : 'bottom-[max(1rem,env(safe-area-inset-bottom))]')}
         >
           <MessageCircle className="size-5" aria-hidden="true" />
-          <span className={checkout ? 'max-lg:sr-only' : undefined}>Chat hỗ trợ</span>
-          <span className={cn('inline-flex empty:hidden', checkout && 'max-lg:absolute max-lg:right-0 max-lg:top-0')}><ChatDot /></span>
+          <span className={compactBottomLeft ? 'max-lg:sr-only' : undefined}>Chat hỗ trợ</span>
+          <span className={cn('inline-flex empty:hidden', compactBottomLeft && 'max-lg:absolute max-lg:right-0 max-lg:top-0')}><ChatDot /></span>
         </button>
       </Dialog.Trigger>
       <Dialog.Portal>
@@ -59,9 +59,9 @@ export default function FloatingSupportChat() {
               <span className="grid size-9 place-items-center rounded-full bg-primary/10 text-primary">
                 <MessageCircle className="size-5" aria-hidden="true" />
               </span>
-              <Dialog.Title className="font-serif text-lg font-semibold text-ink">Chat hỗ trợ PetCare</Dialog.Title>
+              <Dialog.Title className="font-serif text-lg font-semibold text-ink">Chat hỗ trợ Beokie PetCare</Dialog.Title>
             </div>
-            <Dialog.Description className="sr-only">Gửi tin nhắn cho đội hỗ trợ PetCare.</Dialog.Description>
+            <Dialog.Description className="sr-only">Gửi tin nhắn cho đội hỗ trợ Beokie PetCare.</Dialog.Description>
             <Dialog.Close className="grid size-10 place-items-center rounded-full text-ink-muted hover:bg-surface-subtle focus-visible:outline-primary" aria-label="Đóng khung chat">
               <X className="size-5" aria-hidden="true" />
             </Dialog.Close>

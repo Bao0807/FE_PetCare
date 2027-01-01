@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CreditCard, ShieldCheck, Store } from 'lucide-react';
@@ -56,9 +56,11 @@ export default function CheckoutPage() {
   const queryClient = useQueryClient();
   const track = useTrackEvent();
   const user = useAuthStore((s) => s.user);
-  const { items, deliveryMethod, pickupBranchId, voucherCode, voucherDiscount, clearVoucher } = useCartStore();
+  const { items, deliveryMethod, pickupBranchId, voucherCode, voucherDiscount, applyVoucher, clearVoucher } = useCartStore();
   const [cash, setCash] = useState(false);
   const [isRedirecting, setIsRedirecting] = useState(false);
+  const submittingRef = useRef(false);
+  const trackedCheckoutRef = useRef(false);
 
   const { data: combos = [] } = useQuery({
     queryKey: ['combos'],
@@ -75,6 +77,8 @@ export default function CheckoutPage() {
   const {
     register,
     handleSubmit,
+    getValues,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<CheckoutForm>({
     resolver: zodResolver(schema),
@@ -87,10 +91,21 @@ export default function CheckoutPage() {
   });
 
   useEffect(() => {
+    if (!user) return;
+    const current = getValues();
+    if (!current.customerName && user.fullName) setValue('customerName', user.fullName);
+    if (!current.customerEmail && user.email) setValue('customerEmail', user.email);
+    if (!current.customerPhone && user.phone) setValue('customerPhone', user.phone);
+    if (!current.shippingAddress && user.defaultAddress) setValue('shippingAddress', user.defaultAddress);
+  }, [getValues, setValue, user]);
+
+  useEffect(() => {
     if (items.length === 0) {
       navigate(ROUTES.CART, { replace: true });
       return;
     }
+    if (trackedCheckoutRef.current) return;
+    trackedCheckoutRef.current = true;
     track({
       eventName: EVENT_NAMES.BEGIN_CHECKOUT,
       value: totals.finalTotal,
@@ -99,8 +114,10 @@ export default function CheckoutPage() {
   }, [items.length, navigate, totalQuantity, totals.finalTotal, totals.isCrossSellOrder, track]);
 
   const onSubmit = async (values: CheckoutForm) => {
-    if (items.length === 0 || isRedirecting) return;
+    if (items.length === 0 || isRedirecting || submittingRef.current) return;
+    submittingRef.current = true;
     try {
+      let effectiveExpectedTotal = totals.finalTotal;
       if (voucherCode) {
         const catalog = totals.hasProduct ? await catalogService.getProducts({ page: 1, pageSize: 200 }) : null;
         const flash = catalog?.items.some(p => p.isFlashSale && items.some(i => i.kind === 'PRODUCT' && i.productId === p.id));
@@ -109,6 +126,14 @@ export default function CheckoutPage() {
           clearVoucher();
           toast.error(`Mã ${voucherCode} không còn hợp lệ: ${voucherCheck.message}`);
           return;
+        }
+        const clampedDiscount = Math.min(
+          voucherCheck.discountAmount,
+          Math.max(0, totals.subtotal - totals.crossSellSavings)
+        );
+        if (clampedDiscount !== voucherDiscount) {
+          applyVoucher(voucherCheck.code, clampedDiscount);
+          effectiveExpectedTotal = calculateCartTotals(items, deliveryMethod, clampedDiscount, combos).finalTotal;
         }
       }
 
@@ -119,7 +144,7 @@ export default function CheckoutPage() {
         pickupBranchId: totals.hasProduct && !totals.hasBooking && deliveryMethod === 'PICKUP_AT_BRANCH' ? pickupBranchId : undefined,
         paymentMethod,
         voucherCode: voucherCode ?? undefined,
-        expectedTotal: totals.finalTotal,
+        expectedTotal: effectiveExpectedTotal,
         productItems: items
           .filter((i) => i.kind === 'PRODUCT')
           .map((i) => ({
@@ -160,7 +185,9 @@ export default function CheckoutPage() {
 
       setIsRedirecting(true);
       const paymentUrl = new URL(response.vnpayPaymentUrl, window.location.origin);
-      if (paymentUrl.origin === window.location.origin) {
+      const isInternalReturnPath =
+        paymentMethod !== 'VNPAY' && paymentUrl.pathname === ROUTES.VNPAY_RETURN;
+      if (paymentUrl.origin === window.location.origin || isInternalReturnPath) {
         navigate(paymentUrl.pathname + paymentUrl.search + paymentUrl.hash, { replace: true });
       } else {
         // Give in-flight funnel events time to reach the API before leaving for the gateway.
@@ -177,6 +204,8 @@ export default function CheckoutPage() {
         void queryClient.invalidateQueries({ queryKey: ['combos'] });
         navigate(ROUTES.CART);
       }
+    } finally {
+      submittingRef.current = false;
     }
   };
 

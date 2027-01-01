@@ -22,7 +22,8 @@ export function DashboardGuard({ children }: { children?: ReactNode }) {
   }
 
   if (!user || !accessToken) {
-    return <Navigate to={ROUTES.LOGIN} state={{ from: location }} replace />;
+    const redirect = encodeURIComponent(`${location.pathname}${location.search}`);
+    return <Navigate to={`${ROUTES.LOGIN}?redirect=${redirect}`} replace />;
   }
 
   if (user.role !== 'ADMIN' && user.role !== 'ANALYTICS_VIEWER') {

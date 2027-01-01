@@ -6,6 +6,7 @@ export interface UserProfile {
   email: string;
   phone: string;
   role: UserRole;
+  branchId?: string | null;
   referralCode: string;
   defaultAddress?: string;
   notifyVaccineEmail?: boolean;

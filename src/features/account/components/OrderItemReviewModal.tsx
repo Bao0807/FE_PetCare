@@ -237,7 +237,10 @@ export function OrderItemReviewModal({ target, onClose }: OrderItemReviewModalPr
         continue;
       }
 
-      const localId = crypto.randomUUID();
+      const localId =
+        typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+          ? crypto.randomUUID()
+          : `rev_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
       const previewUrl = URL.createObjectURL(file);
       blobUrlsRef.current.add(previewUrl);
 
@@ -262,7 +265,9 @@ export function OrderItemReviewModal({ target, onClose }: OrderItemReviewModalPr
             prev.map((item) => (item.localId === localId ? { ...item, progress: pct } : item))
           );
         });
-        URL.revokeObjectURL(uploaded.localPreviewUrl);
+        if (uploaded.localPreviewUrl && uploaded.localPreviewUrl !== uploaded.url) {
+          URL.revokeObjectURL(uploaded.localPreviewUrl);
+        }
         setMediaDrafts((prev) =>
           prev.map((item) =>
             item.localId === localId
@@ -304,6 +309,10 @@ export function OrderItemReviewModal({ target, onClose }: OrderItemReviewModalPr
     e.preventDefault();
     if (isUploadingMedia) {
       toast.info('Vui lòng đợi tải xong ảnh/video rồi gửi đánh giá.');
+      return;
+    }
+    if (mediaDrafts.some((m) => m.status === 'error')) {
+      toast.error('Có tệp ảnh/video tải lên bị lỗi. Vui lòng xóa tệp lỗi trước khi gửi đánh giá.');
       return;
     }
     const trimmed = comment.trim();

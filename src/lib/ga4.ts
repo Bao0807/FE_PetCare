@@ -25,10 +25,8 @@ export function forwardEventToGa4(input: {
   try {
     switch (input.eventName) {
       case EVENT_NAMES.PAGE_VIEW:
-        window.gtag('event', 'page_view', {
-          page_path: window.location.pathname,
-          page_location: window.location.href,
-        });
+        // Automatic page_view is already tracked by @next/third-parties/google <GoogleAnalytics />.
+        // Skip forwarding here to prevent double-counting GA4 pageviews.
         break;
       case EVENT_NAMES.PRODUCT_VIEW:
       case EVENT_NAMES.SERVICE_VIEW:

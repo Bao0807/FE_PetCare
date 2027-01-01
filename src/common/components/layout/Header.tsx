@@ -260,6 +260,18 @@ export function Header() {
                             )}
                           </Link>
                           <Link
+                            to={ROUTES.ACCOUNT_MESSAGES}
+                            role="menuitem"
+                            onClick={() => setAccountMenuOpen(false)}
+                            className="flex items-center justify-between gap-2.5 rounded-xl px-3 py-2 text-sm font-medium text-ink-body hover:bg-surface-subtle hover:text-ink transition-colors"
+                          >
+                            <span className="flex items-center gap-2.5">
+                              <MessageCircle className="w-4 h-4 text-ink-muted shrink-0" aria-hidden="true" />
+                              Tin nhắn hỗ trợ
+                            </span>
+                            <ChatDot />
+                          </Link>
+                          <Link
                             to={ROUTES.ACCOUNT_PETS}
                             role="menuitem"
                             onClick={() => setAccountMenuOpen(false)}
@@ -477,12 +489,31 @@ export function Header() {
                   Lịch hẹn &amp; Vé QR
                 </Link>
                 <Link
+                  to={ROUTES.ACCOUNT_MESSAGES}
+                  onClick={() => setMobileOpen(false)}
+                  className="flex items-center justify-between rounded-xl px-4 py-2.5 text-sm font-medium text-ink-body hover:bg-surface-subtle hover:text-ink transition-colors"
+                >
+                  <span className="flex items-center gap-2.5">
+                    <MessageCircle className="w-4 h-4 text-ink-muted shrink-0" aria-hidden="true" />
+                    Tin nhắn hỗ trợ
+                  </span>
+                  <ChatDot />
+                </Link>
+                <Link
                   to={ROUTES.ACCOUNT_PETS}
                   onClick={() => setMobileOpen(false)}
                   className="flex items-center gap-2.5 rounded-xl px-4 py-2.5 text-sm font-medium text-ink-body hover:bg-surface-subtle hover:text-ink transition-colors"
                 >
                   <PawPrint className="w-4 h-4 text-ink-muted shrink-0" aria-hidden="true" />
                   Thú cưng của tôi
+                </Link>
+                <Link
+                  to={ROUTES.AFFILIATE}
+                  onClick={() => setMobileOpen(false)}
+                  className="flex items-center gap-2.5 rounded-xl px-4 py-2.5 text-sm font-medium text-ink-body hover:bg-surface-subtle hover:text-ink transition-colors"
+                >
+                  <Share2 className="w-4 h-4 text-ink-muted shrink-0" aria-hidden="true" />
+                  Hoa hồng Affiliate
                 </Link>
               </div>
             )}

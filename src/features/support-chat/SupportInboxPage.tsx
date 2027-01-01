@@ -39,11 +39,19 @@ function Inbox({ accountId, role }: { accountId: string; role: 'STAFF' | 'ADMIN'
   const { pathname } = useLocation();
   const staffPortal = pathname === ROUTES.STAFF_MESSAGES;
   const handleGoBack = () => {
-    if (window.history.length > 1) {
-      navigate(-1);
-    } else {
-      navigate(ROUTES.ACCOUNT);
+    const fallback = role === 'STAFF' ? ROUTES.STAFF_CHECKIN : ROUTES.ADMIN_DASHBOARD;
+    if (typeof window !== 'undefined' && document.referrer) {
+      try {
+        const refOrigin = new URL(document.referrer).origin;
+        if (refOrigin === window.location.origin && window.history.length > 1) {
+          navigate(-1);
+          return;
+        }
+      } catch {
+        // Invalid referrer — navigate deterministically
+      }
     }
+    navigate(fallback);
   };
   const inbox = useQuery({
     queryKey: [CHAT_QUERY_ROOT, accountId, role, 'inbox', filter, page],
@@ -57,8 +65,8 @@ function Inbox({ accountId, role }: { accountId: string; role: 'STAFF' | 'ADMIN'
   return (
     <div className={cn('space-y-4', staffPortal && 'mx-auto w-full max-w-6xl px-4 py-5 sm:px-6')}>
       <SeoHead
-        title="Chat hỗ trợ & Chăm sóc khách hàng — PetCare"
-        description="Đọc và phản hồi yêu cầu hỗ trợ, chăm sóc khách hàng PetCare."
+        title="Chat hỗ trợ & Chăm sóc khách hàng"
+        description="Đọc và phản hồi yêu cầu hỗ trợ, chăm sóc khách hàng Beokie PetCare."
         noIndex
       />
       {staffPortal ? (
@@ -75,7 +83,15 @@ function Inbox({ accountId, role }: { accountId: string; role: 'STAFF' | 'ADMIN'
           <MessagesSquare className="size-6" aria-hidden="true" />
         </span>
         <div className="space-y-1">
-          <h1 className="font-serif text-2xl font-semibold text-ink sm:text-3xl">Chat hỗ trợ &amp; Chăm sóc khách hàng</h1>
+          {staffPortal ? (
+            <h1 className="font-serif text-2xl font-semibold text-ink sm:text-3xl">
+              Chat hỗ trợ &amp; Chăm sóc khách hàng
+            </h1>
+          ) : (
+            <h2 className="font-serif text-2xl font-semibold text-ink sm:text-3xl">
+              Chat hỗ trợ &amp; Chăm sóc khách hàng
+            </h2>
+          )}
           <p className="text-sm text-ink-muted">Hội thoại khách hàng từ mọi chi nhánh</p>
         </div>
       </header>

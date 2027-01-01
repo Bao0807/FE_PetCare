@@ -116,6 +116,10 @@ export default function CartPage() {
     return map;
   }, [productItems]);
 
+  const catalogTruncated = Boolean(
+    liveCatalog && liveCatalog.total > liveCatalog.items.length
+  );
+
   const catalogIssues = useMemo(() => {
     if (!liveCatalog) return { hasBlockingIssue: false, hasStalePrice: false, messages: [] as string[] };
     let hasBlockingIssue = false;
@@ -125,11 +129,15 @@ export default function CartPage() {
     for (const [productId, totalQty] of cartQtyByProductId.entries()) {
       const live = liveProductMap.get(productId);
       const sample = productItems.find((i) => i.productId === productId)!;
-      const liveMax = live ? getPurchasableStock(live) : 0;
       if (!live) {
-        hasBlockingIssue = true;
-        messages.push(`"${sample.name}" đã ngừng kinh doanh.`);
-      } else if (liveMax <= 0) {
+        if (!catalogTruncated) {
+          hasBlockingIssue = true;
+          messages.push(`"${sample.name}" đã ngừng kinh doanh.`);
+        }
+        continue;
+      }
+      const liveMax = getPurchasableStock(live);
+      if (liveMax <= 0) {
         hasBlockingIssue = true;
         messages.push(`"${live.name}" hiện đã hết hàng hoặc hết suất Flash Sale.`);
       } else if (totalQty > liveMax) {
@@ -172,10 +180,35 @@ export default function CartPage() {
     if (!voucherCode || loadingVouchers) return;
     const rule = availableVouchers.find((v) => v.code === voucherCode);
     if (!rule) {
-      clearVoucher();
-      setCodeInput('');
-      toast.info(`Mã giảm giá ${voucherCode} hiện không còn hiệu lực hoặc đã hết hạn.`);
-      return;
+      // Private/hidden vouchers may not appear in public availableVouchers; revalidate against backend before clearing.
+      let cancelled = false;
+      const timer = window.setTimeout(() => {
+        orderService
+          .validateVoucher(voucherCode, totals.subtotal, hasOtherDiscount)
+          .then((res) => {
+            if (cancelled) return;
+            if (!res.valid) {
+              clearVoucher();
+              setCodeInput('');
+              toast.info(res.message || `Mã giảm giá ${voucherCode} hiện không còn hiệu lực.`);
+              return;
+            }
+            const clamped = Math.min(
+              res.discountAmount,
+              Math.max(0, totals.subtotal - totals.crossSellSavings)
+            );
+            if (clamped !== voucherDiscount) {
+              applyVoucher(res.code, clamped);
+            }
+          })
+          .catch(() => {
+            // Keep voucher intact on transient network failure; CheckoutPage revalidates on submit.
+          });
+      }, 250);
+      return () => {
+        cancelled = true;
+        window.clearTimeout(timer);
+      };
     }
     if (hasOtherDiscount && rule.stackable === false) {
       clearVoucher();
@@ -592,7 +625,7 @@ export default function CartPage() {
         </div>
       </Container>
 
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-surface-border bg-white/95 backdrop-blur-md px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-surface-border bg-white/95 backdrop-blur-md pl-[4.5rem] pr-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden">
         <div className="mx-auto flex max-w-lg flex-col items-stretch gap-2 min-[390px]:flex-row min-[390px]:items-center min-[390px]:justify-between">
           <div className="min-w-0 flex flex-wrap items-center justify-between gap-x-2 min-[390px]:block">
             <div className="text-[11px] font-medium text-ink-muted">Tổng thanh toán</div>

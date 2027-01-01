@@ -202,7 +202,10 @@ export function ChatTranscript({ path, accountId, role }: ChatTranscriptProps) {
         continue;
       }
 
-      const localId = crypto.randomUUID();
+      const localId =
+        typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+          ? crypto.randomUUID()
+          : `chat_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
       const previewUrl = URL.createObjectURL(file);
       previewUrlsRef.current.add(previewUrl);
 
@@ -226,7 +229,9 @@ export function ChatTranscript({ path, accountId, role }: ChatTranscriptProps) {
             prev.map((item) => (item.localId === localId ? { ...item, progress: pct } : item))
           );
         });
-        URL.revokeObjectURL(uploaded.localPreviewUrl);
+        if (uploaded.localPreviewUrl && uploaded.localPreviewUrl !== uploaded.url) {
+          URL.revokeObjectURL(uploaded.localPreviewUrl);
+        }
         setPendingMedia((prev) =>
           prev.map((item) =>
             item.localId === localId
@@ -267,6 +272,10 @@ export function ChatTranscript({ path, accountId, role }: ChatTranscriptProps) {
   function sendCurrentDraft() {
     const body = draft.trim();
     if (!hasDraftContent || isUploadingMedia || send.isPending || denied || !canSend) return;
+    if (pendingMedia.some((m) => m.status === 'error')) {
+      toast.error('Có tệp đính kèm tải lên bị lỗi. Vui lòng xóa tệp lỗi trước khi gửi.');
+      return;
+    }
 
     const attachments: MediaAttachmentPayload[] = readyMedia.map((m) => ({
       objectKey: m.objectKey!,
@@ -288,7 +297,10 @@ export function ChatTranscript({ path, accountId, role }: ChatTranscriptProps) {
       existing?.fingerprint === fingerprint
         ? existing.request
         : {
-          clientMessageId: crypto.randomUUID(),
+          clientMessageId:
+            typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+              ? crypto.randomUUID()
+              : `msg_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`,
           body,
           ...(attachedOrderId ? { attachedOrderId } : {}),
           ...(attachments.length > 0 ? { attachments } : {}),
@@ -472,7 +484,7 @@ export function ChatTranscript({ path, accountId, role }: ChatTranscriptProps) {
 
                   <article
                     className={cn(
-                      'min-w-0 max-w-full space-y-2 rounded-2xl px-3.5 py-2.5 text-sm shadow-xs',
+                      'min-w-0 max-w-full space-y-2 rounded-2xl px-3.5 py-2.5 text-sm shadow-sm',
                       isOwnSide
                         ? isTeammateSupport
                           ? 'rounded-br-sm bg-[#1557B0] text-white'

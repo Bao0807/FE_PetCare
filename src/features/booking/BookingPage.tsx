@@ -41,6 +41,7 @@ import {
   formatServiceDuration,
   getInternalRoleLabel,
   getNextDays,
+  getPurchasableStock,
   isInternalRole,
   isOvernightService,
   parseBranchClosingTime,
@@ -62,7 +63,7 @@ export default function BookingPage() {
     return (
       <>
         <SeoHead
-          title="Đặt lịch dịch vụ — PetCare"
+          title="Đặt lịch dịch vụ"
           description="Chức năng đặt lịch chỉ dành cho tài khoản Khách hàng."
           noIndex
         />
@@ -119,7 +120,7 @@ export default function BookingPage() {
   const estimatedFinishTime =
     flow.selectedSlot && flow.selectedService && !isHotel
       ? flow.selectedSlot.estimatedEndTime ??
-        addMinutesToTime(flow.selectedSlot.startTime, flow.selectedService.durationMinutes)
+      addMinutesToTime(flow.selectedSlot.startTime, flow.selectedService.durationMinutes)
       : null;
   const closingInfo = parseBranchClosingTime(flow.selectedBranch?.openHours);
   const loginRedirect = encodeURIComponent(`${location.pathname}${location.search}`);
@@ -453,7 +454,7 @@ export default function BookingPage() {
                 </div>
                 <div className="space-y-2.5">
                   {flow.crossSellProducts.map((p) => {
-                    const outOfStock = p.stock <= 0;
+                    const outOfStock = getPurchasableStock(p) <= 0;
                     const selected = !outOfStock && flow.selectedAddOnIds.includes(p.id);
                     const comboSavings =
                       flow.isComboPairActive && flow.activeCombo?.productId === p.id && flow.selectedService

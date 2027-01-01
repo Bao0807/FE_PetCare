@@ -12,6 +12,7 @@ import type {
 } from '@common/types';
 import { getStoredAuthUser } from '@common/utils';
 import { apiRequest, USE_MOCK } from '@lib/apiClient';
+import { useAuthStore } from '@stores/auth.store';
 
 const delay = (ms = 200) => new Promise((r) => setTimeout(r, ms));
 
@@ -240,12 +241,22 @@ export const authService = {
     return updated;
   },
 
-  async changePassword(payload: ChangePasswordPayload): Promise<{ message: string }> {
+  async changePassword(payload: ChangePasswordPayload): Promise<{ message: string; accessToken?: string }> {
     if (!USE_MOCK) {
-      return apiRequest<{ message: string }>(API_ENDPOINTS.AUTH.CHANGE_PASSWORD, {
-        method: 'PUT',
-        body: JSON.stringify(payload),
-      });
+      const res = await apiRequest<{ message: string; accessToken?: string }>(
+        API_ENDPOINTS.AUTH.CHANGE_PASSWORD,
+        {
+          method: 'PUT',
+          body: JSON.stringify(payload),
+        }
+      );
+      if (res.accessToken) {
+        const { user, setAuth } = useAuthStore.getState();
+        if (user) {
+          setAuth(user, res.accessToken);
+        }
+      }
+      return res;
     }
     await delay(180);
     if (payload.currentPassword.length < 6) {

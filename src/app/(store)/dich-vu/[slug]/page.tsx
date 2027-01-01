@@ -1,8 +1,10 @@
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
-import { BRAND_NAME, SITE_URL, routeHelpers } from '@common/constants';
-import { formatCurrency, resolveAbsoluteImageUrl } from '@common/utils';
+import { notFound } from 'next/navigation';
+import { BRAND_NAME, routeHelpers } from '@common/constants';
+import { formatCurrency } from '@common/utils';
 import ServiceDetailPage from '@features/catalog/ServiceDetailPage';
+import { buildPageMetadata } from '@lib/seo';
 import { getServerProducts, getServerServiceBySlug } from '@lib/server-api';
 import { PageFallback } from '../../../PageFallback';
 
@@ -14,7 +16,7 @@ type Props = {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const service = await getServerServiceBySlug(slug);
+  const { data: service } = await getServerServiceBySlug(slug);
 
   if (!service) {
     return {
@@ -23,36 +25,25 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     };
   }
 
-  const ogImage = resolveAbsoluteImageUrl(service.imageObjectKey || service.imageUrl, SITE_URL);
-  const description = `${service.shortDescription} Giá ${formatCurrency(service.price)} · Đặt lịch khung giờ thực tế và check-in QR tại ${BRAND_NAME}.`;
-  const canonical = routeHelpers.serviceDetail(service.slug);
-
-  return {
+  return buildPageMetadata({
     title: service.name,
-    description,
-    alternates: { canonical },
-    openGraph: {
-      type: 'website',
-      url: `${SITE_URL}${canonical}`,
-      title: `${service.name} | ${BRAND_NAME}`,
-      description,
-      images: [{ url: ogImage, alt: service.name }],
-    },
-    twitter: {
-      card: 'summary_large_image',
-      title: `${service.name} | ${BRAND_NAME}`,
-      description,
-      images: [ogImage],
-    },
-  };
+    description: `${service.shortDescription} Giá ${formatCurrency(service.price)} · Đặt lịch khung giờ thực tế và check-in QR tại ${BRAND_NAME}.`,
+    canonicalPath: routeHelpers.serviceDetail(service.slug),
+    image: service.imageObjectKey || service.imageUrl,
+    imageAlt: service.name,
+  });
 }
 
 export default async function ServiceDetailRoute({ params }: Props) {
   const { slug } = await params;
-  const [service, relatedProducts] = await Promise.all([
+  const [{ data: service, notFound: isNotFound }, relatedProducts] = await Promise.all([
     getServerServiceBySlug(slug),
     getServerProducts({ page: 1, pageSize: 4 }),
   ]);
+
+  if (isNotFound) {
+    notFound();
+  }
 
   return (
     <Suspense fallback={<PageFallback />}>

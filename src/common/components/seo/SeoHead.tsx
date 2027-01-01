@@ -14,15 +14,17 @@ export interface SeoHeadProps {
 
 /**
  * Compatibility shim for client components migrated from React Router.
- * Primary SEO metadata (<title>, <meta>, canonical, OpenGraph, Twitter) is served
- * server-side via Next.js App Router `metadata` / `generateMetadata`.
+ * Public indexable routes serve authoritative <title>, canonical, OpenGraph, and Twitter
+ * metadata via Next.js App Router `metadata` / `generateMetadata`.
+ * Only private/noIndex client views update document.title dynamically to avoid overwriting SSR titles.
  */
-export function SeoHead({ title }: SeoHeadProps) {
+export function SeoHead({ title, noIndex }: SeoHeadProps) {
   useEffect(() => {
-    if (!title) return;
-    const fullTitle = title.includes(BRAND_NAME) ? title : `${title} | ${BRAND_NAME}`;
+    if (!noIndex || !title) return;
+    const cleaned = title.replace(/\s*[—|-]\s*(Beokie\s+)?PetCare$/i, '').trim();
+    const fullTitle = cleaned.includes(BRAND_NAME) ? cleaned : `${cleaned} | ${BRAND_NAME}`;
     document.title = fullTitle;
-  }, [title]);
+  }, [noIndex, title]);
 
   return null;
 }

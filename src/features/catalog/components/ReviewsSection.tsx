@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { Link, useLocation } from '@lib/router-compat';
 import { toast } from 'sonner';
-import { Card, MediaAttachmentGrid, RatingStars } from '@common/components';
+import { Button, Card, MediaAttachmentGrid, Modal, RatingStars } from '@common/components';
 import { ROUTES } from '@common/constants';
 import type { ReviewItem } from '@common/types';
 import { cn, formatDateVi, isInternalRole } from '@common/utils';
@@ -48,15 +48,17 @@ export function ReviewsSection({
   const queryClient = useQueryClient();
 
   const [activeFilter, setActiveFilter] = useState<ReviewFilter>('ALL');
+  const [confirmDeleteReview, setConfirmDeleteReview] = useState<ReviewItem | null>(null);
   const [scrollState, setScrollState] = useState({ isScrollable: false, canScrollDown: false });
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
-  const { data: apiReviews = [] } = useQuery({
+  const reviewsQuery = useQuery({
     queryKey: ['reviews', targetType, targetId],
     queryFn: () => catalogService.getReviews(targetType, targetId),
     enabled: Boolean(targetId),
     initialData: !USE_MOCK && initialReviews && initialReviews.length > 0 ? initialReviews : undefined,
   });
+  const apiReviews = reviewsQuery.data ?? [];
 
   const adminDeleteMutation = useMutation({
     mutationFn: (reviewId: string) => catalogService.deleteReview(reviewId),
@@ -79,9 +81,9 @@ export function ReviewsSection({
 
   const isProduct = targetType === 'PRODUCT';
   const reviews = useMemo(() => {
-    const source = apiReviews.length > 0 ? apiReviews : (initialReviews ?? []);
+    const source = reviewsQuery.isSuccess ? apiReviews : (initialReviews ?? []);
     return [...source].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
-  }, [apiReviews, initialReviews]);
+  }, [apiReviews, initialReviews, reviewsQuery.isSuccess]);
 
   const { mediaCount, starCounts, distinctStarCount } = useMemo(() => {
     const counts: Record<1 | 2 | 3 | 4 | 5, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
@@ -106,6 +108,15 @@ export function ReviewsSection({
   useEffect(() => {
     setActiveFilter('ALL');
   }, [targetId]);
+
+  useEffect(() => {
+    if (activeFilter === 'ALL') return;
+    if (activeFilter === 'MEDIA' && mediaCount === 0) {
+      setActiveFilter('ALL');
+    } else if (typeof activeFilter === 'number' && starCounts[activeFilter] === 0) {
+      setActiveFilter('ALL');
+    }
+  }, [activeFilter, mediaCount, starCounts]);
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -328,7 +339,7 @@ export function ReviewsSection({
                             <button
                               type="button"
                               disabled={adminDeleteMutation.isPending}
-                              onClick={() => adminDeleteMutation.mutate(rev.id)}
+                              onClick={() => setConfirmDeleteReview(rev)}
                               aria-label={`Xóa đánh giá của ${rev.authorName}`}
                               title="Xóa đánh giá (Admin)"
                               className="inline-flex items-center gap-1 rounded-md border border-surface-border px-1.5 py-0.5 text-[11px] font-medium text-red-600 hover:border-red-300 hover:bg-red-50 transition-colors cursor-pointer disabled:opacity-50"
@@ -411,6 +422,46 @@ export function ReviewsSection({
             </Link>
           ))}
       </div>
+      <Modal
+        open={Boolean(confirmDeleteReview)}
+        onClose={() => !adminDeleteMutation.isPending && setConfirmDeleteReview(null)}
+        title="Xác nhận xóa đánh giá"
+        maxWidthClass="max-w-md"
+      >
+        {confirmDeleteReview && (
+          <div className="space-y-4">
+            <p className="text-sm text-ink-body leading-relaxed">
+              Bạn có chắc muốn xóa đánh giá của{' '}
+              <strong className="text-ink">{confirmDeleteReview.authorName}</strong>? Điểm đánh giá
+              trung bình sẽ được tính lại ngay sau khi xóa.
+            </p>
+            <div className="flex justify-end gap-2 pt-1">
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={adminDeleteMutation.isPending}
+                onClick={() => setConfirmDeleteReview(null)}
+              >
+                Hủy
+              </Button>
+              <Button
+                variant="cta"
+                size="sm"
+                isLoading={adminDeleteMutation.isPending}
+                className="bg-red-600 hover:bg-red-700"
+                onClick={() => {
+                  const id = confirmDeleteReview.id;
+                  adminDeleteMutation.mutate(id, {
+                    onSettled: () => setConfirmDeleteReview(null),
+                  });
+                }}
+              >
+                Xóa đánh giá
+              </Button>
+            </div>
+          </div>
+        )}
+      </Modal>
     </Card>
   );
 }

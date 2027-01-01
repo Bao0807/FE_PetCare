@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ExternalLink, Film, Maximize2, Play, X } from 'lucide-react';
 import type { MediaAttachmentItem } from '@common/types';
 import { cn, isVideoMedia, resolveMediaUrl } from '@common/utils';
@@ -19,6 +19,36 @@ export function MediaAttachmentGrid({
   className,
 }: MediaAttachmentGridProps) {
   const [lightboxItem, setLightboxItem] = useState<MediaAttachmentItem | null>(null);
+  const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    if (!lightboxItem) return;
+    const prevFocused = document.activeElement as HTMLElement | null;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const frame = window.requestAnimationFrame(() => {
+      closeBtnRef.current?.focus();
+    });
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        setLightboxItem(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+
+    return () => {
+      window.cancelAnimationFrame(frame);
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown, true);
+      if (prevFocused && typeof prevFocused.focus === 'function') {
+        prevFocused.focus();
+      }
+    };
+  }, [lightboxItem]);
 
   if (!items || items.length === 0) return null;
 
@@ -148,7 +178,7 @@ export function MediaAttachmentGrid({
           role="dialog"
           aria-modal="true"
           aria-label={lightboxItem.fileName || 'Xem chi tiết tệp đính kèm'}
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
           onClick={() => setLightboxItem(null)}
         >
           <div
@@ -169,6 +199,7 @@ export function MediaAttachmentGrid({
                   <ExternalLink className="size-3.5" aria-hidden="true" /> Mở tab mới
                 </a>
                 <button
+                  ref={closeBtnRef}
                   type="button"
                   onClick={() => setLightboxItem(null)}
                   aria-label="Đóng xem trước"

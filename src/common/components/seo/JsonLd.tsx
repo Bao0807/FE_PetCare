@@ -33,7 +33,7 @@ export function buildOrganizationJsonLd() {
     name: BRAND_NAME,
     alternateName: ['Beokie', BRAND_LEGAL_NAME],
     url: SITE_URL,
-    logo: toAbsoluteUrl('/favicon.svg'),
+    logo: toAbsoluteUrl(DEFAULT_OG_IMAGE),
     image: toAbsoluteUrl(DEFAULT_OG_IMAGE),
     description: BRAND_DESCRIPTION,
     telephone: BRAND_PHONE,
@@ -90,7 +90,7 @@ export function buildServiceJsonLd(service: PetService) {
     ...reviewSchema(service.reviews),
     description: service.shortDescription,
     provider: { '@type': 'VeterinaryCare', name: BRAND_NAME, url: SITE_URL },
-    areaServed: 'Ho Chi Minh City, Vietnam',
+    areaServed: ['Ho Chi Minh City, Vietnam', 'Hanoi, Vietnam'],
     offers: {
       '@type': 'Offer',
       url: `${SITE_URL}/dich-vu/${service.slug}`,
@@ -152,7 +152,7 @@ export function buildArticleJsonLd(article: {
       name: BRAND_NAME,
       logo: {
         '@type': 'ImageObject',
-        url: toAbsoluteUrl('/favicon.svg'),
+        url: toAbsoluteUrl(DEFAULT_OG_IMAGE),
       },
     },
     mainEntityOfPage: {

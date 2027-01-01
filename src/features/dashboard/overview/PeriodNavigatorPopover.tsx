@@ -99,7 +99,7 @@ export function PeriodNavigatorPopover({ filter, onChange }: PeriodNavigatorPopo
 
   return (
     <div className="flex flex-wrap items-center gap-1.5">
-      <div className="inline-flex h-9 items-center rounded-lg border border-surface-border bg-white shadow-xs">
+      <div className="inline-flex h-9 items-center rounded-lg border border-surface-border bg-white shadow-sm">
         <button
           type="button"
           onClick={() => onChange(stepPeriod(filter, -1))}

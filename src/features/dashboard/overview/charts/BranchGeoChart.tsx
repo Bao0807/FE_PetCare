@@ -113,89 +113,46 @@ interface EChartsBranchDatum {
   };
 }
 
-export function BranchGeoChart({
-  data,
+function VietnamGeoCanvas({
+  viewFocus,
+  mappedCount,
+  provinceStats,
+  scatterPoints,
+  reducedMotion,
   selectedBranchId,
-  filter,
-  isAdmin = false,
   onSelectBranch,
-}: BranchGeoChartProps) {
-  const reducedMotion = usePrefersReducedMotion();
-  const [viewFocus, setViewFocus] = useState<MapViewFocus>('vietnam');
-  const chartContainerRef = useRef<HTMLDivElement | null>(null);
-  const chartInstanceRef = useRef<EChartsType | null>(null);
-
+}: {
+  viewFocus: Exclude<MapViewFocus, 'gmaps'>;
+  mappedCount: number;
+  provinceStats: Map<string, { revenue: number; orders: number; sharePct: number }>;
+  scatterPoints: EChartsBranchDatum[];
+  reducedMotion: boolean;
+  selectedBranchId: string;
+  onSelectBranch: (branchId: string) => void;
+}) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const instanceRef = useRef<EChartsType | null>(null);
   const selectedRef = useRef(selectedBranchId);
   selectedRef.current = selectedBranchId;
   const onSelectRef = useRef(onSelectBranch);
   onSelectRef.current = onSelectBranch;
 
-  const mappedBranches = useMemo(() => data.filter(
-    (branch): branch is BranchDistributionItem & { lat: number; lng: number } =>
-      branch.branchId !== UNASSIGNED_BRANCH && branch.lat !== null && branch.lng !== null
-  ), [data]);
-  const maxRevenue = Math.max(...mappedBranches.map((d) => d.revenue), 1);
-  const totalRevenue = data.reduce((total, branch) => total + branch.revenue, 0);
-
-  const provinceStats = useMemo(() => {
-    const map = new Map<string, { revenue: number; orders: number; sharePct: number }>();
-    mappedBranches.forEach((b) => {
-      const provName = resolveProvinceGeoName(b.city);
-      const cur = map.get(provName) ?? { revenue: 0, orders: 0, sharePct: 0 };
-      cur.revenue += b.revenue;
-      cur.orders += b.orders;
-      cur.sharePct = totalRevenue > 0 ? Number((100 * cur.revenue / totalRevenue).toFixed(1)) : 0;
-      map.set(provName, cur);
-    });
-    return map;
-  }, [mappedBranches, totalRevenue]);
-
-  const scatterPoints: EChartsBranchDatum[] = useMemo(() => {
-    return mappedBranches.map((branch) => {
-      const isNorth = branch.city.includes('Hà Nội') || branch.lat > 18;
-      const active = selectedBranchId === branch.branchId;
-      const dimmed = selectedBranchId !== 'ALL' && !active;
-      const ratio = branch.revenue > 0 ? branch.revenue / maxRevenue : 0;
-      const symbolSize = Math.round(16 + Math.sqrt(ratio) * 30);
-
-      const baseColor = active ? '#1A73E8' : isNorth ? '#059669' : '#4F46E5';
-      return {
-        name: branch.shortName,
-        value: [branch.lng, branch.lat, branch.revenue],
-        branchId: branch.branchId,
-        city: branch.city,
-        orders: branch.orders,
-        bookings: branch.bookings,
-        revenue: branch.revenue,
-        productRevenue: branch.productRevenue ?? 0,
-        serviceRevenue: branch.serviceRevenue ?? 0,
-        sharePct: branch.sharePct,
-        avgUtilizationPct: branch.avgUtilizationPct,
-        isNorth,
-        symbolSize,
-        itemStyle: {
-          color: baseColor,
-          borderColor: active ? '#111111' : '#FFFFFF',
-          borderWidth: active ? 2.5 : 1.5,
-          opacity: dimmed ? 0.32 : 0.95,
-          shadowBlur: active ? 12 : 6,
-          shadowColor: active ? 'rgba(26, 115, 232, 0.45)' : 'rgba(17, 17, 17, 0.16)',
-        },
-      };
-    });
-  }, [mappedBranches, maxRevenue, selectedBranchId]);
-
   useEffect(() => {
-    if (viewFocus === 'gmaps' || mappedBranches.length === 0) return;
-    const el = chartContainerRef.current;
-    if (!el) return;
+    const el = containerRef.current;
+    if (!el || mappedCount === 0) return;
 
     ensureVietnamMapRegistered();
 
-    if (!chartInstanceRef.current) {
-      const instance = initECharts(el);
-      chartInstanceRef.current = instance;
+    if (instanceRef.current && (instanceRef.current.isDisposed() || instanceRef.current.getDom() !== el)) {
+      if (!instanceRef.current.isDisposed()) {
+        instanceRef.current.dispose();
+      }
+      instanceRef.current = null;
+    }
 
+    if (!instanceRef.current) {
+      const instance = initECharts(el);
+      instanceRef.current = instance;
       instance.on('click', (params) => {
         const d = params.data as Partial<EChartsBranchDatum> | undefined;
         if (d?.branchId) {
@@ -204,7 +161,7 @@ export function BranchGeoChart({
       });
     }
 
-    const chart = chartInstanceRef.current;
+    const chart = instanceRef.current;
     const camera = CAMERA_PRESETS[viewFocus];
 
     const regionConfigs: NonNullable<GeoComponentOption['regions']> = [...provinceStats.entries()].map(
@@ -236,7 +193,7 @@ export function BranchGeoChart({
     );
 
     const seriesConfig: ScatterSeriesOption = {
-      name: 'Chi nhánh PetCare',
+      name: 'Chi nhánh Beokie PetCare',
       type: 'scatter',
       coordinateSystem: 'geo',
       data: scatterPoints,
@@ -322,28 +279,100 @@ export function BranchGeoChart({
     chart.setOption(option, true);
 
     const observer = new ResizeObserver(() => {
-      chart.resize();
+      if (instanceRef.current && !instanceRef.current.isDisposed()) {
+        instanceRef.current.resize();
+      }
     });
     observer.observe(el);
 
     return () => {
       observer.disconnect();
     };
-  }, [mappedBranches.length, provinceStats, reducedMotion, scatterPoints, viewFocus]);
-
-  useEffect(() => {
-    if (viewFocus === 'gmaps' && chartInstanceRef.current) {
-      chartInstanceRef.current.dispose();
-      chartInstanceRef.current = null;
-    }
-  }, [viewFocus]);
+  }, [mappedCount, provinceStats, reducedMotion, scatterPoints, viewFocus]);
 
   useEffect(() => {
     return () => {
-      chartInstanceRef.current?.dispose();
-      chartInstanceRef.current = null;
+      if (instanceRef.current && !instanceRef.current.isDisposed()) {
+        instanceRef.current.dispose();
+      }
+      instanceRef.current = null;
     };
   }, []);
+
+  return (
+    <div
+      ref={containerRef}
+      role="img"
+      aria-label="Bản đồ phân bố đơn hàng và quy mô doanh thu các chi nhánh Beokie PetCare tại Việt Nam"
+      className="h-64 w-full rounded-xl border border-surface-border bg-slate-50/40"
+    />
+  );
+}
+
+export function BranchGeoChart({
+  data,
+  selectedBranchId,
+  filter,
+  isAdmin = false,
+  onSelectBranch,
+}: BranchGeoChartProps) {
+  const reducedMotion = usePrefersReducedMotion();
+  const [viewFocus, setViewFocus] = useState<MapViewFocus>('vietnam');
+
+  const mappedBranches = useMemo(() => data.filter(
+    (branch): branch is BranchDistributionItem & { lat: number; lng: number } =>
+      branch.branchId !== UNASSIGNED_BRANCH && branch.lat !== null && branch.lng !== null
+  ), [data]);
+  const maxRevenue = Math.max(...mappedBranches.map((d) => d.revenue), 1);
+  const totalRevenue = data.reduce((total, branch) => total + branch.revenue, 0);
+
+  const provinceStats = useMemo(() => {
+    const map = new Map<string, { revenue: number; orders: number; sharePct: number }>();
+    mappedBranches.forEach((b) => {
+      const provName = resolveProvinceGeoName(b.city);
+      const cur = map.get(provName) ?? { revenue: 0, orders: 0, sharePct: 0 };
+      cur.revenue += b.revenue;
+      cur.orders += b.orders;
+      cur.sharePct = totalRevenue > 0 ? Number((100 * cur.revenue / totalRevenue).toFixed(1)) : 0;
+      map.set(provName, cur);
+    });
+    return map;
+  }, [mappedBranches, totalRevenue]);
+
+  const scatterPoints: EChartsBranchDatum[] = useMemo(() => {
+    return mappedBranches.map((branch) => {
+      const isNorth = branch.city.includes('Hà Nội') || branch.lat > 18;
+      const active = selectedBranchId === branch.branchId;
+      const dimmed = selectedBranchId !== 'ALL' && !active;
+      const ratio = branch.revenue > 0 ? branch.revenue / maxRevenue : 0;
+      const symbolSize = Math.round(16 + Math.sqrt(ratio) * 30);
+
+      const baseColor = active ? '#1A73E8' : isNorth ? '#059669' : '#4F46E5';
+      return {
+        name: branch.shortName,
+        value: [branch.lng, branch.lat, branch.revenue],
+        branchId: branch.branchId,
+        city: branch.city,
+        orders: branch.orders,
+        bookings: branch.bookings,
+        revenue: branch.revenue,
+        productRevenue: branch.productRevenue ?? 0,
+        serviceRevenue: branch.serviceRevenue ?? 0,
+        sharePct: branch.sharePct,
+        avgUtilizationPct: branch.avgUtilizationPct,
+        isNorth,
+        symbolSize,
+        itemStyle: {
+          color: baseColor,
+          borderColor: active ? '#111111' : '#FFFFFF',
+          borderWidth: active ? 2.5 : 1.5,
+          opacity: dimmed ? 0.32 : 0.95,
+          shadowBlur: active ? 12 : 6,
+          shadowColor: active ? 'rgba(26, 115, 232, 0.45)' : 'rgba(17, 17, 17, 0.16)',
+        },
+      };
+    });
+  }, [mappedBranches, maxRevenue, selectedBranchId]);
 
   const activeBranch =
     selectedBranchId !== 'ALL'
@@ -454,11 +483,14 @@ export function BranchGeoChart({
               </APIProvider>
             </div>
           ) : (
-            <div
-              ref={chartContainerRef}
-              role="img"
-              aria-label="Bản đồ phân bố đơn hàng và quy mô doanh thu các chi nhánh PetCare tại Việt Nam"
-              className="h-64 w-full rounded-xl border border-surface-border bg-slate-50/40"
+            <VietnamGeoCanvas
+              viewFocus={viewFocus === 'gmaps' ? 'vietnam' : viewFocus}
+              mappedCount={mappedBranches.length}
+              provinceStats={provinceStats}
+              scatterPoints={scatterPoints}
+              reducedMotion={reducedMotion}
+              selectedBranchId={selectedBranchId}
+              onSelectBranch={onSelectBranch}
             />
           )}
 

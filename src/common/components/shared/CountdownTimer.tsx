@@ -2,14 +2,15 @@ import { Clock } from 'lucide-react';
 import { useCountdown } from '@common/hooks';
 
 export function CountdownTimer({ targetIso, label = 'Kết thúc sau' }: { targetIso: string; label?: string }) {
-  const { hours, minutes, seconds, expired } = useCountdown(targetIso);
+  const { hours, minutes, seconds, expired, mounted } = useCountdown(targetIso);
 
   if (expired) {
     return <span className="text-xs font-semibold text-ink-muted">Đã kết thúc</span>;
   }
 
-  const days = Math.floor(Number(hours) / 24);
-  const hour = String(Number(hours) % 24).padStart(2, '0');
+  const numericHours = mounted ? Number(hours) : 0;
+  const days = mounted ? Math.floor(numericHours / 24) : 0;
+  const hour = mounted ? String(numericHours % 24).padStart(2, '0') : '--';
   if (!label) {
     return (
       <time dateTime={targetIso} className="inline-flex items-center gap-1 whitespace-nowrap font-semibold tabular-nums text-red-700">

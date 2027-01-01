@@ -17,6 +17,7 @@ const config: Config = {
           DEFAULT: '#111111',
           body: '#27272A',
           muted: '#52525B',
+          subtle: '#6B7280',
         },
         surface: {
           DEFAULT: '#FFFFFF',

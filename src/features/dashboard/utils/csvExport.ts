@@ -2,7 +2,7 @@
 
 function sanitizeCsvCell(raw: string | number | boolean | null | undefined): string {
   const str = raw === null || raw === undefined ? '' : String(raw);
-  const safe = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
+  const safe = /^[\s]*[=+\-@\t\r\n]/.test(str) ? `'${str}` : str;
   if (/[",\n\r]/.test(safe)) {
     return `"${safe.replace(/"/g, '""')}"`;
   }

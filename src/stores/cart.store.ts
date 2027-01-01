@@ -108,6 +108,7 @@ export const useCartStore = create<CartState>()(
                   ? { ...i, unitPrice: input.unitPrice, quantity: i.quantity + allowedAdd }
                   : i
               ),
+              voucherDiscount: 0,
             });
           }
 
@@ -122,6 +123,7 @@ export const useCartStore = create<CartState>()(
             items: [...state.items, newItem],
             deliveryMethod:
               state.items.length === 0 && !hasBooking ? 'HOME_DELIVERY' : state.deliveryMethod,
+            voucherDiscount: 0,
           });
         }),
 
@@ -143,12 +145,16 @@ export const useCartStore = create<CartState>()(
       updateProductQuantity: (itemId, quantity) =>
         set((state) => {
           if (quantity <= 0) {
-            return withUserSync(state, { items: state.items.filter((i) => i.id !== itemId) });
+            return withUserSync(state, {
+              items: state.items.filter((i) => i.id !== itemId),
+              voucherDiscount: 0,
+            });
           }
           return withUserSync(state, {
             items: state.items.map((i) =>
               i.id === itemId && i.kind === 'PRODUCT' ? { ...i, quantity } : i
             ),
+            voucherDiscount: 0,
           });
         }),
 
@@ -185,21 +191,42 @@ export const useCartStore = create<CartState>()(
 
             const clampedQty = Math.min(item.quantity, remaining);
             allocatedByProduct.set(item.productId, used + clampedQty);
-            nextItems.push({
-              ...item,
-              comboId: combos && !combos.some(c => c.id === item.comboId && c.productId === item.productId) ? undefined : item.comboId,
-              name: live.name,
-              imageUrl: live.imageUrl,
-              unitPrice: live.price,
-              quantity: clampedQty,
-            });
+            const nextComboId =
+              combos && item.comboId && !combos.some((c) => c.id === item.comboId && c.productId === item.productId)
+                ? undefined
+                : item.comboId;
+            const normalizedId = `prod_${item.productId}_${nextComboId ?? 'std'}`;
+            const existingNormalized = nextItems.find(
+              (x): x is ProductCartItem => x.kind === 'PRODUCT' && x.id === normalizedId
+            );
+            if (existingNormalized) {
+              existingNormalized.quantity += clampedQty;
+              existingNormalized.unitPrice = live.price;
+              existingNormalized.name = live.name;
+              existingNormalized.imageUrl = live.imageUrl;
+            } else {
+              nextItems.push({
+                ...item,
+                id: normalizedId,
+                comboId: nextComboId,
+                name: live.name,
+                imageUrl: live.imageUrl,
+                unitPrice: live.price,
+                quantity: clampedQty,
+              });
+            }
           }
 
-          return withUserSync(state, { items: nextItems });
+          return withUserSync(state, { items: nextItems, voucherDiscount: 0 });
         }),
 
       removeItem: (itemId) =>
-        set((state) => withUserSync(state, { items: state.items.filter((i) => i.id !== itemId) })),
+        set((state) =>
+          withUserSync(state, {
+            items: state.items.filter((i) => i.id !== itemId),
+            voucherDiscount: 0,
+          })
+        ),
 
       setDeliveryMethod: (deliveryMethod) => set((state) => withUserSync(state, { deliveryMethod })),
       setPickupBranchId: (pickupBranchId) => set((state) => withUserSync(state, { pickupBranchId })),
@@ -226,9 +253,13 @@ export const useCartStore = create<CartState>()(
           }
 
           const existingForUser = nextMap[userId];
+          const hasGuestItems = !state.activeUserId && state.items.length > 0;
           const resolved: UserCartSnapshot =
-            existingForUser ??
-            (!state.activeUserId && state.items.length > 0 ? toSnapshot(state) : { ...EMPTY_SNAPSHOT });
+            existingForUser && existingForUser.items.length > 0
+              ? existingForUser
+              : hasGuestItems
+                ? toSnapshot(state)
+                : existingForUser ?? { ...EMPTY_SNAPSHOT };
 
           nextMap[userId] = resolved;
           return {

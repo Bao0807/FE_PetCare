@@ -83,12 +83,14 @@ export interface CheckoutResponse {
   orderCode: string;
   totalAmount: number;
   vnpayPaymentUrl: string;
+  expiresAt?: string | null;
 }
 
 export interface OrderRecord {
   orderId: string;
   orderCode: string;
   createdAt: string;
+  expiresAt?: string | null;
   status: OrderStatus;
   revenueRecognized?: boolean;
   paymentStatus?: 'UNPAID' | 'PAID' | 'FAILED' | 'CANCELLED' | 'REFUND_PENDING' | 'REFUNDED';

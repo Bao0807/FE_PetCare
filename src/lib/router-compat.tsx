@@ -5,7 +5,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
-  useState,
+  useSyncExternalStore,
   type AnchorHTMLAttributes,
   type ReactNode,
 } from 'react';
@@ -14,6 +14,7 @@ import {
   useParams as useNextParams,
   usePathname,
   useRouter,
+  useSearchParams as useNextSearchParams,
 } from 'next/navigation';
 
 type To = string | { pathname?: string; search?: string; hash?: string };
@@ -24,6 +25,78 @@ function resolveHref(to: To): string {
   const search = to.search ? (to.search.startsWith('?') ? to.search : `?${to.search}`) : '';
   const hash = to.hash ? (to.hash.startsWith('#') ? to.hash : `#${to.hash}`) : '';
   return `${pathname}${search}${hash}` || '/';
+}
+
+type UrlSnapshot = { search: string; hash: string };
+const SERVER_URL_SNAPSHOT: UrlSnapshot = { search: '', hash: '' };
+let clientUrlSnapshot: UrlSnapshot = SERVER_URL_SNAPSHOT;
+const urlListeners = new Set<() => void>();
+let nativeListenersAttached = false;
+
+function emitUrlChange(nextSearch: string, nextHash?: string) {
+  const search = nextSearch ? (nextSearch.startsWith('?') ? nextSearch : `?${nextSearch}`) : '';
+  const hash =
+    nextHash !== undefined
+      ? nextHash
+        ? nextHash.startsWith('#')
+          ? nextHash
+          : `#${nextHash}`
+        : ''
+      : typeof window !== 'undefined'
+        ? window.location.hash || ''
+        : clientUrlSnapshot.hash;
+  if (clientUrlSnapshot.search === search && clientUrlSnapshot.hash === hash) return;
+  clientUrlSnapshot = { search, hash };
+  urlListeners.forEach((listener) => listener());
+}
+
+function readWindowUrlSnapshot(): UrlSnapshot {
+  if (typeof window === 'undefined') return SERVER_URL_SNAPSHOT;
+  const search = window.location.search || '';
+  const hash = window.location.hash || '';
+  if (clientUrlSnapshot.search !== search || clientUrlSnapshot.hash !== hash) {
+    clientUrlSnapshot = { search, hash };
+  }
+  return clientUrlSnapshot;
+}
+
+function ensureNativeUrlListeners() {
+  if (typeof window === 'undefined' || nativeListenersAttached) return;
+  nativeListenersAttached = true;
+  const onChange = () => {
+    emitUrlChange(window.location.search || '', window.location.hash || '');
+  };
+  window.addEventListener('popstate', onChange);
+  window.addEventListener('hashchange', onChange);
+}
+
+function subscribeUrl(listener: () => void) {
+  ensureNativeUrlListeners();
+  urlListeners.add(listener);
+  return () => {
+    urlListeners.delete(listener);
+  };
+}
+
+function getServerUrlSnapshot(): UrlSnapshot {
+  return SERVER_URL_SNAPSHOT;
+}
+
+/**
+ * Invisible bridge mounted inside <Suspense fallback={null}> in Providers.
+ * Syncs Next.js App Router query-param changes (<Link>, router.push/replace, Back/Forward)
+ * into the external URL store without causing Suspense SSR bailout on page content.
+ */
+export function UrlSyncBridge() {
+  const pathname = usePathname();
+  const nextSearchParams = useNextSearchParams();
+  const qs = nextSearchParams?.toString() ?? '';
+
+  useEffect(() => {
+    emitUrlChange(qs ? `?${qs}` : '', typeof window !== 'undefined' ? window.location.hash || '' : '');
+  }, [pathname, qs]);
+
+  return null;
 }
 
 export interface RouterLinkProps
@@ -80,8 +153,6 @@ export interface NavigateFunction {
   (delta: number): void;
 }
 
-const URL_CHANGE_EVENT = 'beokie:url-change';
-
 export function useNavigate(): NavigateFunction {
   const router = useRouter();
   return useCallback(
@@ -100,9 +171,6 @@ export function useNavigate(): NavigateFunction {
       } else {
         router.push(href);
       }
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(new Event(URL_CHANGE_EVENT));
-      }
     }) as NavigateFunction,
     [router]
   );
@@ -117,31 +185,22 @@ export interface RouterLocation {
 }
 
 /**
- * Hydration-safe location hook backed by next/navigation usePathname().
- * Avoids useSearchParams() Suspense bailout in global chrome like Header/Footer.
+ * Hydration-safe, reactive location hook backed by next/navigation usePathname()
+ * and external URL store synced with UrlSyncBridge.
  */
 export function useLocation(): RouterLocation {
   const pathname = usePathname() || '/';
-  const [search, setSearch] = useState('');
-  const [hash, setHash] = useState('');
-
-  useEffect(() => {
-    const sync = () => {
-      setSearch(window.location.search || '');
-      setHash(window.location.hash || '');
-    };
-    sync();
-    window.addEventListener('popstate', sync);
-    window.addEventListener(URL_CHANGE_EVENT, sync);
-    return () => {
-      window.removeEventListener('popstate', sync);
-      window.removeEventListener(URL_CHANGE_EVENT, sync);
-    };
-  }, [pathname]);
+  const snap = useSyncExternalStore(subscribeUrl, readWindowUrlSnapshot, getServerUrlSnapshot);
 
   return useMemo(
-    () => ({ pathname, search, hash, state: null, key: `${pathname}${search}` }),
-    [pathname, search, hash]
+    () => ({
+      pathname,
+      search: snap.search,
+      hash: snap.hash,
+      state: null,
+      key: `${pathname}${snap.search}`,
+    }),
+    [pathname, snap.search, snap.hash]
   );
 }
 
@@ -189,43 +248,39 @@ function toUrlSearchParams(init: SearchParamsInit): URLSearchParams {
 export function useSearchParams(): [URLSearchParams, SetSearchParamsFn] {
   const pathname = usePathname() || '/';
   const router = useRouter();
-  const [rawSearch, setRawSearch] = useState('');
+  const snap = useSyncExternalStore(subscribeUrl, readWindowUrlSnapshot, getServerUrlSnapshot);
 
-  useEffect(() => {
-    const sync = () => {
-      setRawSearch(window.location.search || '');
-    };
-    sync();
-    window.addEventListener('popstate', sync);
-    window.addEventListener(URL_CHANGE_EVENT, sync);
-    return () => {
-      window.removeEventListener('popstate', sync);
-      window.removeEventListener(URL_CHANGE_EVENT, sync);
-    };
-  }, [pathname]);
-
-  const searchParams = useMemo(() => new URLSearchParams(rawSearch), [rawSearch]);
+  const searchParams = useMemo(() => new URLSearchParams(snap.search), [snap.search]);
 
   const setSearchParams = useCallback<SetSearchParamsFn>(
     (nextInit, opts) => {
-      const currentRaw = typeof window !== 'undefined' ? window.location.search : rawSearch;
+      const currentRaw = typeof window !== 'undefined' ? window.location.search : snap.search;
       const resolved =
         typeof nextInit === 'function'
           ? toUrlSearchParams(nextInit(new URLSearchParams(currentRaw)))
           : toUrlSearchParams(nextInit);
       const qs = resolved.toString();
-      const target = qs ? `${pathname}?${qs}` : pathname;
-      setRawSearch(qs ? `?${qs}` : '');
-      if (opts?.replace === false) {
+      const nextSearch = qs ? `?${qs}` : '';
+      const hash = typeof window !== 'undefined' ? window.location.hash || '' : '';
+      const target = `${pathname}${nextSearch}${hash}`;
+
+      if (typeof window !== 'undefined') {
+        if (opts?.replace === false) {
+          window.history.pushState(window.history.state, '', target);
+        } else {
+          window.history.replaceState(window.history.state, '', target);
+        }
+        emitUrlChange(nextSearch, hash);
+        if (opts?.scroll) {
+          window.scrollTo({ top: 0 });
+        }
+      } else if (opts?.replace === false) {
         router.push(target, { scroll: opts?.scroll ?? false });
       } else {
         router.replace(target, { scroll: opts?.scroll ?? false });
       }
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(new Event(URL_CHANGE_EVENT));
-      }
     },
-    [pathname, rawSearch, router]
+    [pathname, router, snap.search]
   );
 
   return [searchParams, setSearchParams];
