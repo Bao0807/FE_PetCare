@@ -161,7 +161,13 @@ Xem mẫu đầy đủ tại [`.env.example`](./.env.example):
 | `VITE_SITE_URL` | Khuyến nghị | `https://fe-pet-care.vercel.app` | Domain production dùng cho Canonical URL, Open Graph và `sitemap.xml` |
 | `VITE_GOOGLE_MAPS_API_KEY` | Tùy chọn | *(trống)* | Google Maps JS API Key (nên giới hạn HTTP Referrer trên Google Cloud) |
 | `VITE_DASHBOARD_URL` | Tùy chọn | *(trống)* | URL Analytics Dashboard nhúng trong trang `/admin` |
-| `VITE_GA4_MEASUREMENT_ID` | Tùy chọn | *(trống)* | Mã đo lường Google Analytics 4 (`G-XXXXXXXXXX`) |
+| `VITE_GA4_MEASUREMENT_ID` | Tùy chọn | `G-22329BKNBM` trong `.env.production` | Mã đo lường công khai GA4. Để trống khi build nếu muốn tắt. |
+
+GA4 chỉ chạy khi bản production dùng API thật và tên miền khớp `VITE_SITE_URL`. Giữ bật **Lượt xem trang → Thay đổi trang dựa trên sự kiện trong nhật ký trình duyệt** trong tính năng đo lường nâng cao của luồng web. Google tự ghi nhận lượt xem khi React Router chuyển trang. Dashboard PetCare tiếp tục dùng dữ liệu từ API nội bộ.
+
+Thẻ GA4 bỏ qua khu vực quản trị, nhân viên, tài khoản, đăng nhập, đăng ký, kết quả thanh toán và các URL có tham số ngoài danh sách cho phép. Nếu thẻ đã tải, lần chuyển trang đầu tiên từ các URL này cũng được bỏ qua để tránh gửi URL trước đó qua `page_referrer`. Số lượt xem trên GA4 có thể thấp hơn thống kê nội bộ. Các giao dịch và sự kiện lịch sử trong cơ sở dữ liệu vẫn thuộc Dashboard PetCare.
+
+Sau khi triển khai, mở trang chủ rồi chuyển sang danh sách sản phẩm và xem **Báo cáo → Theo thời gian thực** trong GA4. Nếu không có dữ liệu, kiểm tra biến môi trường Production trên Vercel vì giá trị đặt ở đó sẽ ghi đè tệp `.env.production`. Cần build lại sau khi đổi biến.
 
 ---
 
