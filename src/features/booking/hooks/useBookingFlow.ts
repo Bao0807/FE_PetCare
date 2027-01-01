@@ -1,7 +1,9 @@
+'use client';
+
 import { saleRefresh } from '@common/utils/discount';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from '@lib/router-compat';
 import { toast } from 'sonner';
 import { EVENT_NAMES, ROUTES, STORAGE_KEYS } from '@common/constants';
 import { useTrackEvent } from '@common/hooks';

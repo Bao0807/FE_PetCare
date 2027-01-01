@@ -1,5 +1,5 @@
 import { ExternalLink, ShoppingBag } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link } from '@lib/router-compat';
 import { ORDER_STATUS_META, ROUTES, deliveryLabels } from '@common/constants';
 import type { FulfillmentStatus } from '@common/types';
 import { cn, formatCurrency, formatDateTimeVi, resolveImageUrl } from '@common/utils';

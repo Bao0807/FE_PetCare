@@ -1,3 +1,5 @@
+'use client';
+
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { mergeMessages } from './chatMessages';
 import { changeAssignment, getConversation, getMessages, markRead, sendMessage, type ChatMessage, type SendChatMessage } from './supportChatApi';

@@ -1,11 +1,14 @@
+'use client';
+
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { APIProvider, Map as GoogleMap, Marker } from '@vis.gl/react-google-maps';
 import { CalendarCheck, Compass, ExternalLink, MapPin, Phone } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link } from '@lib/router-compat';
 import { Badge, Breadcrumb, Button, Card, Container, RatingStars, SeoHead } from '@common/components';
 import { buttonVariants } from '@common/components/ui/Button';
 import { EVENT_NAMES, ROUTES, routeHelpers } from '@common/constants';
+import type { Branch } from '@common/types';
 import { useGeolocation, useTrackEvent } from '@common/hooks';
 import {
   buildGoogleMapsDirectionsUrl,
@@ -16,9 +19,13 @@ import {
 import { branchService } from '@services/branch.service';
 import { useAuthStore } from '@stores/auth.store';
 
-const GOOGLE_MAPS_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '';
+const GOOGLE_MAPS_KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || '';
 
-export default function StoreLocatorPage() {
+export interface StoreLocatorPageProps {
+  initialBranches?: Branch[];
+}
+
+export default function StoreLocatorPage({ initialBranches }: StoreLocatorPageProps = {}) {
   const user = useAuthStore((s) => s.user);
   const isInternal = isInternalRole(user?.role);
   const { coords, loading: geoLoading, error: geoError, requestLocation } = useGeolocation();
@@ -28,6 +35,7 @@ export default function StoreLocatorPage() {
   const { data: branches = [] } = useQuery({
     queryKey: ['branches'],
     queryFn: () => branchService.getBranches(),
+    initialData: initialBranches,
   });
 
   const sortedBranches = useMemo(() => {

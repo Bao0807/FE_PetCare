@@ -1,8 +1,10 @@
+'use client';
+
 import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, Download, ShoppingBag, XCircle } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation } from '@lib/router-compat';
 import { toast } from 'sonner';
 import { Badge, Button, Card, Container, SeoHead, Skeleton } from '@common/components';
 import { buttonVariants } from '@common/components/ui/Button';
@@ -40,7 +42,8 @@ export default function VnpayReturnPage() {
     let active = true;
     void (async () => {
       try {
-        const res = await orderService.verifyVnpayReturn(location.search);
+        const rawSearch = typeof window !== 'undefined' ? window.location.search : location.search;
+        const res = await orderService.verifyVnpayReturn(rawSearch);
         if (!active) return;
         setResult(res);
         if (res.success && res.order) {

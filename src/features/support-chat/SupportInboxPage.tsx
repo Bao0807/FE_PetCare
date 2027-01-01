@@ -1,7 +1,9 @@
+'use client';
+
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, CircleCheck, Clock3, Headset, Inbox as InboxIcon, MessagesSquare, UserRound, type LucideIcon } from 'lucide-react';
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from '@lib/router-compat';
 import { Button, SeoHead } from '@common/components';
 import { ROUTES } from '@common/constants';
 import { cn, formatDateTimeVi } from '@common/utils';

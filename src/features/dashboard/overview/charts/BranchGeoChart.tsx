@@ -1,3 +1,5 @@
+'use client';
+
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { APIProvider, Map as GoogleMap, Marker } from '@vis.gl/react-google-maps';
 import {
@@ -15,7 +17,7 @@ import {
   type EChartsType,
 } from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
-import { Link } from 'react-router-dom';
+import { Link } from '@lib/router-compat';
 import { ArrowUpRight, MapPin } from 'lucide-react';
 import type { AnalyticsFilter, BranchDistributionItem } from '@common/types';
 import { cn, formatCurrency } from '@common/utils';
@@ -44,7 +46,7 @@ function ensureVietnamMapRegistered() {
   }
 }
 
-const GOOGLE_MAPS_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '';
+const GOOGLE_MAPS_KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || '';
 
 type MapViewFocus = 'vietnam' | 'hcm' | 'hanoi' | 'gmaps';
 

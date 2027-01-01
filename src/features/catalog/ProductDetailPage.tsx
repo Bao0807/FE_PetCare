@@ -1,8 +1,10 @@
+'use client';
+
 import { saleRefresh } from '@common/utils/discount';
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { CalendarCheck, CheckCircle2, ShoppingCart } from 'lucide-react';
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from '@lib/router-compat';
 import { toast } from 'sonner';
 import {
   Badge,
@@ -23,7 +25,7 @@ import {
 import { buttonVariants } from '@common/components/ui/Button';
 import { EVENT_NAMES, ROUTES } from '@common/constants';
 import { useTrackEvent } from '@common/hooks';
-import type { ProductCartItem } from '@common/types';
+import type { PaginatedResult, Product, ProductCartItem } from '@common/types';
 import {
   getInternalRoleLabel,
   getPurchasableStock,
@@ -35,8 +37,19 @@ import { useAuthStore } from '@stores/auth.store';
 import { useCartStore } from '@stores/cart.store';
 import { ProductExtraSections } from './components/ProductExtraSections';
 
-export default function ProductDetailPage() {
-  const { slug = '' } = useParams();
+export interface ProductDetailPageProps {
+  initialSlug?: string;
+  initialProduct?: Product | null;
+  initialRelatedProducts?: PaginatedResult<Product>;
+}
+
+export default function ProductDetailPage({
+  initialSlug,
+  initialProduct,
+  initialRelatedProducts,
+}: ProductDetailPageProps = {}) {
+  const params = useParams();
+  const slug = initialSlug ?? params.slug ?? '';
   const location = useLocation();
   const navigate = useNavigate();
   const [quantity, setQuantity] = useState(1);
@@ -52,16 +65,19 @@ export default function ProductDetailPage() {
 
   const { data: product, isLoading } = useQuery({
     refetchInterval: q => saleRefresh(q.state.data ? [q.state.data] : []),
-    staleTime: 0, refetchOnWindowFocus: true,
+    staleTime: initialProduct ? 15_000 : 0,
+    refetchOnWindowFocus: true,
     queryKey: ['product', slug],
     queryFn: () => catalogService.getProductBySlug(slug),
     enabled: Boolean(slug),
+    initialData: initialProduct ?? undefined,
   });
 
   const { data: relatedData } = useQuery({
     queryKey: ['related-products', product?.petType],
     queryFn: () => catalogService.getProducts({ petType: product?.petType, page: 1, pageSize: 16 }),
     enabled: Boolean(product),
+    initialData: initialRelatedProducts,
   });
 
   useEffect(() => {

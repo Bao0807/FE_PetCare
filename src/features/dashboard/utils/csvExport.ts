@@ -1,3 +1,5 @@
+'use client';
+
 function sanitizeCsvCell(raw: string | number | boolean | null | undefined): string {
   const str = raw === null || raw === undefined ? '' : String(raw);
   const safe = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;

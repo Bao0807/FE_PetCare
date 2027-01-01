@@ -1,3 +1,5 @@
+'use client';
+
 export type CustomizableDashboardTab = 'business' | 'funnel';
 
 export type BusinessWidgetId =

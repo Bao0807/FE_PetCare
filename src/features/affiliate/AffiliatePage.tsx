@@ -1,3 +1,5 @@
+'use client';
+
 import { useQuery } from '@tanstack/react-query';
 import { Copy, MousePointerClick, Share2, ShieldCheck, TrendingUp, Wallet } from 'lucide-react';
 import { toast } from 'sonner';

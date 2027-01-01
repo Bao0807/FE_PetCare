@@ -1,3 +1,5 @@
+'use client';
+
 import { lazy, Suspense, useEffect, useRef, useState, type ComponentProps } from 'react';
 import { ChartSkeleton } from '../../components/ui';
 

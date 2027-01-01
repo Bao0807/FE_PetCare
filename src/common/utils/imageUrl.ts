@@ -1,4 +1,6 @@
-const RAW_R2_PUBLIC_URL = (import.meta.env.VITE_R2_PUBLIC_URL || '').trim().replace(/\/+$/, '');
+const RAW_R2_PUBLIC_URL = (process.env.NEXT_PUBLIC_R2_PUBLIC_URL || '')
+  .trim()
+  .replace(/\/+$/, '');
 const DEFAULT_FALLBACK_IMAGE = '/images/prod-kibble-dog.webp';
 
 export const R2_PUBLIC_URL = RAW_R2_PUBLIC_URL;

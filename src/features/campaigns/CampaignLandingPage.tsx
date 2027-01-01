@@ -1,6 +1,8 @@
+'use client';
+
 import { useQuery } from '@tanstack/react-query';
 import { CalendarCheck, Copy } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link } from '@lib/router-compat';
 import { toast } from 'sonner';
 import {
   Breadcrumb,
@@ -12,12 +14,17 @@ import {
 } from '@common/components';
 import { buttonVariants } from '@common/components/ui/Button';
 import { ROUTES } from '@common/constants';
+import type { ComboPackage } from '@common/types';
 import { isInternalRole, resolveImageUrl } from '@common/utils';
 import { orderService } from '@services/order.service';
 import { catalogService } from '@services/catalog.service';
 import { useAuthStore } from '@stores/auth.store';
 
-export default function CampaignLandingPage() {
+export interface CampaignLandingPageProps {
+  initialCombos?: ComboPackage[];
+}
+
+export default function CampaignLandingPage({ initialCombos }: CampaignLandingPageProps = {}) {
   const user = useAuthStore((s) => s.user);
   const isInternal = isInternalRole(user?.role);
   const { data: vouchers = [] } = useQuery({
@@ -29,8 +36,11 @@ export default function CampaignLandingPage() {
   const codes = vouchers.filter(v => v.active && v.stackable !== false && !v.newCustomerOnly &&
     (v.usageLimit == null || v.usageCount < v.usageLimit));
   const { data: combos = [], isSuccess, isError } = useQuery({
-    queryKey: ['combos'], staleTime: 0, refetchOnWindowFocus: true,
+    queryKey: ['combos'],
+    staleTime: initialCombos ? 15_000 : 0,
+    refetchOnWindowFocus: true,
     queryFn: () => catalogService.getCombos(),
+    initialData: initialCombos,
   });
 
   const handleCopyCode = async (code: string) => {

@@ -1,3 +1,5 @@
+'use client';
+
 import { useState } from 'react';
 import { Crown, User, Users } from 'lucide-react';
 import {

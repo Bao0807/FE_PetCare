@@ -1,6 +1,8 @@
+'use client';
+
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
+import { Link } from '@lib/router-compat';
 import { Button } from '@common/components';
 import { ROUTES, canCancelOrder, paid } from '@common/constants';
 import type { AdminOrderRecord } from '@common/types';

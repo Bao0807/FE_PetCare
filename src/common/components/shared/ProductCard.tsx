@@ -1,6 +1,8 @@
+'use client';
+
 import { CountdownTimer } from './CountdownTimer';
 import { ImageOff, ShoppingCart, Zap } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from '@lib/router-compat';
 import { toast } from 'sonner';
 import { EVENT_NAMES, ROUTES, routeHelpers } from '@common/constants';
 import { useTrackEvent } from '@common/hooks';

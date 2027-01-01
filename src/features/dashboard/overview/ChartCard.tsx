@@ -1,3 +1,5 @@
+'use client';
+
 import { useState, type ReactNode } from 'react';
 import { BarChart2, GripVertical, HelpCircle, Table2 } from 'lucide-react';
 import { cn } from '@common/utils';

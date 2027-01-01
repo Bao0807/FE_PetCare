@@ -1,10 +1,12 @@
+'use client';
+
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { RotateCcw, Scissors, Search } from 'lucide-react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams } from '@lib/router-compat';
 import { Breadcrumb, Button, Card, Container, EmptyState, Input, SeoHead, ServiceCard, Skeleton } from '@common/components';
 import { ROUTES } from '@common/constants';
-import type { PetType, ServiceCategory } from '@common/types';
+import type { Branch, PetService, PetType, ServiceCategory } from '@common/types';
 import { cn, matchesVietnameseQuery } from '@common/utils';
 import { branchService } from '@services/branch.service';
 import { catalogService } from '@services/catalog.service';
@@ -20,7 +22,15 @@ const categories = {
 
 const selectStyle = 'h-11 w-full min-w-0 truncate rounded-xl border border-surface-strong bg-white px-2 text-sm font-medium text-ink focus:border-ink sm:px-3';
 
-export default function ServiceListPage() {
+export interface ServiceListPageProps {
+  initialServices?: PetService[];
+  initialBranches?: Branch[];
+}
+
+export default function ServiceListPage({
+  initialServices,
+  initialBranches,
+}: ServiceListPageProps = {}) {
   const [params, setParams] = useSearchParams();
   const [search, setSearch] = useState(params.get('q') ?? '');
   const [category, setCategory] = useState('ALL');
@@ -30,10 +40,12 @@ export default function ServiceListPage() {
   const { data: services = [], isLoading, isError, refetch } = useQuery({
     queryKey: ['services'],
     queryFn: () => catalogService.getServices(),
+    initialData: initialServices,
   });
   const { data: branches = [], isError: branchError } = useQuery({
     queryKey: ['branches'],
     queryFn: () => branchService.getBranches(),
+    initialData: initialBranches,
   });
 
   useEffect(() => {

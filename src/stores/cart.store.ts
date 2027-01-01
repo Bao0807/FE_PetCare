@@ -1,3 +1,5 @@
+'use client';
+
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { STORAGE_KEYS } from '@common/constants';
@@ -249,6 +251,6 @@ export const useCartStore = create<CartState>()(
           };
         }),
     }),
-    { name: STORAGE_KEYS.CART }
+    { name: STORAGE_KEYS.CART, skipHydration: true }
   )
 );

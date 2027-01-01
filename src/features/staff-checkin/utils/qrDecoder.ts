@@ -1,3 +1,5 @@
+'use client';
+
 import jsQR from 'jsqr';
 
 interface DetectedBarcode {

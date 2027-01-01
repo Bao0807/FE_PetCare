@@ -1,8 +1,10 @@
+'use client';
+
 import { saleRefresh } from '@common/utils/discount';
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { AlertTriangle, CalendarCheck, Check, MapPin, ShoppingBag, ShoppingCart, Tag, Trash2 } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from '@lib/router-compat';
 import { toast } from 'sonner';
 import {
   Badge,
@@ -193,9 +195,9 @@ export default function CartPage() {
     const rawRecomputed = rule.flatDiscount
       ? rule.flatDiscount
       : Math.min(
-          Math.round((totals.subtotal * (rule.discountPercent ?? 0)) / 100),
-          rule.maxDiscount ?? Number.MAX_SAFE_INTEGER
-        );
+        Math.round((totals.subtotal * (rule.discountPercent ?? 0)) / 100),
+        rule.maxDiscount ?? Number.MAX_SAFE_INTEGER
+      );
     const recalculated = Math.min(rawRecomputed, maxAllowed);
     if (recalculated !== voucherDiscount) {
       applyVoucher(rule.code, recalculated);
@@ -406,11 +408,10 @@ export default function CartPage() {
                   <button
                     type="button"
                     onClick={() => setDeliveryMethod('PICKUP_AT_BRANCH')}
-                    className={`flex flex-col items-start rounded-xl border p-3.5 text-left transition-colors cursor-pointer ${
-                      deliveryMethod === 'PICKUP_AT_BRANCH'
-                        ? 'border-ink bg-surface-subtle ring-1 ring-ink'
-                        : 'border-surface-border bg-white hover:border-ink'
-                    }`}
+                    className={`flex flex-col items-start rounded-xl border p-3.5 text-left transition-colors cursor-pointer ${deliveryMethod === 'PICKUP_AT_BRANCH'
+                      ? 'border-ink bg-surface-subtle ring-1 ring-ink'
+                      : 'border-surface-border bg-white hover:border-ink'
+                      }`}
                   >
                     <span className="text-sm font-semibold text-ink">
                       {totals.hasBooking ? 'Nhận tại chi nhánh khi đến Spa' : 'Nhận hàng trực tiếp tại chi nhánh'}
@@ -420,19 +421,18 @@ export default function CartPage() {
                   <button
                     type="button"
                     onClick={() => setDeliveryMethod('HOME_DELIVERY')}
-                    className={`flex flex-col items-start rounded-xl border p-3.5 text-left transition-colors cursor-pointer ${
-                      deliveryMethod === 'HOME_DELIVERY'
-                        ? 'border-ink bg-surface-subtle ring-1 ring-ink'
-                        : 'border-surface-border bg-white hover:border-ink'
-                    }`}
+                    className={`flex flex-col items-start rounded-xl border p-3.5 text-left transition-colors cursor-pointer ${deliveryMethod === 'HOME_DELIVERY'
+                      ? 'border-ink bg-surface-subtle ring-1 ring-ink'
+                      : 'border-surface-border bg-white hover:border-ink'
+                      }`}
                   >
                     <span className="text-sm font-semibold text-ink">Giao hàng tận nơi</span>
                     <span className="mt-0.5 text-xs text-ink-muted">
                       {totals.productSubtotal >= FREE_SHIPPING_THRESHOLD
                         ? `Miễn phí cho đơn sản phẩm từ ${formatCurrency(FREE_SHIPPING_THRESHOLD)}`
                         : `Phí giao hàng: 25.000₫ · Mua thêm ${formatCurrency(
-                            Math.max(0, FREE_SHIPPING_THRESHOLD - totals.productSubtotal)
-                          )} để Freeship`}
+                          Math.max(0, FREE_SHIPPING_THRESHOLD - totals.productSubtotal)
+                        )} để Freeship`}
                     </span>
                   </button>
                 </div>
@@ -499,13 +499,12 @@ export default function CartPage() {
                         type="button"
                         disabled={!eligible && !isApplied}
                         onClick={() => (isApplied ? handleClearVoucher() : handleApplyVoucher(v.code))}
-                        className={`group w-full flex items-center justify-between gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-all duration-150 ${
-                          isApplied
-                            ? 'border-primary bg-white ring-1 ring-primary shadow-sm cursor-pointer'
-                            : eligible
-                              ? 'border-surface-border bg-white hover:border-primary cursor-pointer active:scale-[0.99]'
-                              : 'border-surface-border bg-surface-subtle opacity-60 cursor-not-allowed'
-                        }`}
+                        className={`group w-full flex items-center justify-between gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-all duration-150 ${isApplied
+                          ? 'border-primary bg-white ring-1 ring-primary shadow-sm cursor-pointer'
+                          : eligible
+                            ? 'border-surface-border bg-white hover:border-primary cursor-pointer active:scale-[0.99]'
+                            : 'border-surface-border bg-surface-subtle opacity-60 cursor-not-allowed'
+                          }`}
                       >
                         <div className="min-w-0 space-y-0.5">
                           <div className="flex flex-wrap items-center gap-1.5">
@@ -520,13 +519,12 @@ export default function CartPage() {
                           </div>
                         </div>
                         <span
-                          className={`inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1 text-[11px] font-semibold transition-colors ${
-                            isApplied
-                              ? 'bg-primary text-white'
-                              : eligible
-                                ? 'border border-surface-strong bg-white text-ink group-hover:border-primary group-hover:text-primary'
-                                : 'text-ink-muted'
-                          }`}
+                          className={`inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1 text-[11px] font-semibold transition-colors ${isApplied
+                            ? 'bg-primary text-white'
+                            : eligible
+                              ? 'border border-surface-strong bg-white text-ink group-hover:border-primary group-hover:text-primary'
+                              : 'text-ink-muted'
+                            }`}
                         >
                           {isApplied ? (
                             <>

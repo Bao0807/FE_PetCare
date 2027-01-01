@@ -1,5 +1,7 @@
+'use client';
+
 import { CalendarCheck, Clock } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link } from '@lib/router-compat';
 import { ROUTES, routeHelpers } from '@common/constants';
 import type { PetService } from '@common/types';
 import { formatServiceDuration, isInternalRole, resolveImageUrl } from '@common/utils';

@@ -1,3 +1,5 @@
+'use client';
+
 import { useEffect, useState, type ChangeEvent, type KeyboardEvent } from 'react';
 import { cn } from '@common/utils';
 

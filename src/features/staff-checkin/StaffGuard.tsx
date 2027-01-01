@@ -1,15 +1,18 @@
-import { useState } from 'react';
+'use client';
+
+import { useState, type ReactNode } from 'react';
 import { ArrowLeft, LogIn, QrCode, ShieldAlert } from 'lucide-react';
-import { Link, Outlet, useLocation } from 'react-router-dom';
+import { Link, Outlet, useLocation } from '@lib/router-compat';
 import { toast } from 'sonner';
-import { Button, Card, Container, SeoHead } from '@common/components';
+import { Button, Card, Container, SeoHead, Skeleton } from '@common/components';
 import { buttonVariants } from '@common/components/ui/Button';
 import { ROUTES } from '@common/constants';
 import { USE_MOCK } from '@lib/apiClient';
 import { authService } from '@services/auth.service';
 import { useAuthStore } from '@stores/auth.store';
 
-export function StaffGuard() {
+export function StaffGuard({ children }: { children?: ReactNode }) {
+  const hasHydrated = useAuthStore((s) => s.hasHydrated);
   const user = useAuthStore((s) => s.user);
   const setAuth = useAuthStore((s) => s.setAuth);
   const location = useLocation();
@@ -27,8 +30,16 @@ export function StaffGuard() {
       ? 'quản lý đơn tại quầy'
       : 'xác thực vé QR khách hàng';
 
+  if (!hasHydrated) {
+    return (
+      <Container className="py-12">
+        <Skeleton className="mx-auto h-64 max-w-md" />
+      </Container>
+    );
+  }
+
   if (user?.role === 'STAFF' || user?.role === 'ADMIN') {
-    return <Outlet />;
+    return children ? <>{children}</> : <Outlet />;
   }
 
   const handleQuickDemoStaff = async () => {

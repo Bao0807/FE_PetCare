@@ -1,7 +1,9 @@
+'use client';
+
 import { zodResolver } from '@hookform/resolvers/zod';
 import { PawPrint } from 'lucide-react';
 import { useForm } from 'react-hook-form';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from '@lib/router-compat';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import { Button, Card, Container, Input, SeoHead } from '@common/components';

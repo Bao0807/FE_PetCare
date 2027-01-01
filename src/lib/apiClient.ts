@@ -1,8 +1,8 @@
 import { STORAGE_KEYS } from '@common/constants';
 
-export const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true';
+export const USE_MOCK = process.env.NEXT_PUBLIC_USE_MOCK === 'true';
 export const API_BASE_URL = (
-  import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api'
+  process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8080/api'
 ).replace(/\/$/, '');
 
 export class ApiError extends Error {
@@ -18,6 +18,7 @@ export class ApiError extends Error {
 }
 
 function getStoredToken(): string | null {
+  if (typeof window === 'undefined') return null;
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.AUTH);
     if (!raw) return null;
@@ -34,7 +35,7 @@ export async function apiRequest<T>(
 ): Promise<T> {
   const { timeoutMs = 30000, headers, signal: externalSignal, ...rest } = options;
   const controller = new AbortController();
-  const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
 
   const onExternalAbort = () => controller.abort();
   if (externalSignal) {
@@ -64,12 +65,12 @@ export async function apiRequest<T>(
       endpoint.startsWith('/auth/login') || endpoint.startsWith('/auth/register');
 
     if (response.status === 401 && Boolean(token) && !isAuthCredentialEndpoint) {
-      try {
-        localStorage.removeItem(STORAGE_KEYS.AUTH);
-      } catch {
-        // Ignore storage errors
-      }
       if (typeof window !== 'undefined') {
+        try {
+          localStorage.removeItem(STORAGE_KEYS.AUTH);
+        } catch {
+          // Ignore storage errors
+        }
         window.dispatchEvent(new CustomEvent('petcare:unauthorized'));
       }
     }
@@ -104,7 +105,7 @@ export async function apiRequest<T>(
     }
     throw err;
   } finally {
-    window.clearTimeout(timer);
+    clearTimeout(timer);
     if (externalSignal) {
       externalSignal.removeEventListener('abort', onExternalAbort);
     }

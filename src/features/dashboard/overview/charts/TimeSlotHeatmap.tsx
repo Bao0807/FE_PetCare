@@ -1,3 +1,5 @@
+'use client';
+
 import { CalendarClock } from 'lucide-react';
 import type { TimeSlotHeatmapCell } from '@common/types';
 import { cn, formatCurrency } from '@common/utils';

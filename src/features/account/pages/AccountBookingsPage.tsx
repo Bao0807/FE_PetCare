@@ -1,8 +1,10 @@
+'use client';
+
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { CalendarCheck, Download, MapPin, QrCode, RotateCcw } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
-import { Link } from 'react-router-dom';
+import { Link } from '@lib/router-compat';
 import { toast } from 'sonner';
 import { Badge, Button, Card, EmptyState, Modal, SeoHead, Skeleton } from '@common/components';
 import { BOOKING_STATUS_META, ROUTES, type BookingStatus } from '@common/constants';

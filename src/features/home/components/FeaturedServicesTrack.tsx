@@ -1,8 +1,10 @@
+'use client';
+
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowRight, Clock, Scissors } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link } from '@lib/router-compat';
 import { Badge, Container, Skeleton } from '@common/components';
 import { ROUTES, routeHelpers } from '@common/constants';
 import type { PetService } from '@common/types';
@@ -80,7 +82,7 @@ export function FeaturedServicesTrack({ services, isLoading }: FeaturedServicesT
         className={cn(
           'py-16 sm:py-20',
           enableStickyTrack &&
-            'lg:sticky lg:top-16 lg:flex lg:min-h-[calc(100vh-4rem)] lg:flex-col lg:justify-center lg:overflow-x-clip lg:py-10'
+          'lg:sticky lg:top-16 lg:flex lg:min-h-[calc(100vh-4rem)] lg:flex-col lg:justify-center lg:overflow-x-clip lg:py-10'
         )}
       >
         <Container className="space-y-8">

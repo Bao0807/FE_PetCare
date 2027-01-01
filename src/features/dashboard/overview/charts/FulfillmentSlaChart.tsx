@@ -1,4 +1,6 @@
-import { Link } from 'react-router-dom';
+'use client';
+
+import { Link } from '@lib/router-compat';
 import { ArrowUpRight, CheckCheck } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, Cell, XAxis, YAxis } from 'recharts';
 import type { AnalyticsFilter, FulfillmentMonthPoint } from '@common/types';

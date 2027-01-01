@@ -1,9 +1,11 @@
+'use client';
+
 import { useEffect, useMemo, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CreditCard, ShieldCheck, Store } from 'lucide-react';
 import { useForm } from 'react-hook-form';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@lib/router-compat';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import { Breadcrumb, Button, Card, Container, Input, SeoHead } from '@common/components';

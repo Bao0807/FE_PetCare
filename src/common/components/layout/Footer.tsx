@@ -1,3 +1,5 @@
+'use client';
+
 import { useState, type FormEvent } from 'react';
 import {
   BarChart3,
@@ -10,7 +12,7 @@ import {
   QrCode,
   ShieldCheck,
 } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link } from '@lib/router-compat';
 import { toast } from 'sonner';
 import { ROUTES } from '@common/constants';
 import { canAccessAdminDashboard, canAccessStaffCheckin, cn, isInternalRole } from '@common/utils';
@@ -61,7 +63,7 @@ export function Footer({ flushTop = false }: FooterProps) {
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5 border-b border-surface-border pb-8">
           <div className="space-y-1 max-w-md">
             <h2 className="font-serif text-lg sm:text-xl font-semibold text-ink">
-              Nhận Tạp chí PetCare &amp; Lịch nhắc chăm sóc
+              Nhận Tạp chí Beokie PetCare &amp; Lịch nhắc chăm sóc
             </h2>
             <p className="text-xs sm:text-sm text-ink-muted">
               Mỗi tháng một lá thư từ bác sĩ thú y và ưu đãi gói Spa định kỳ — không gửi tin rác.
@@ -71,13 +73,13 @@ export function Footer({ flushTop = false }: FooterProps) {
           {subscribed ? (
             <div className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-emerald-700">
               <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>Cảm ơn bạn đã đăng ký nhận bản tin PetCare.</span>
+              <span>Cảm ơn bạn đã đăng ký nhận bản tin Beokie PetCare.</span>
             </div>
           ) : (
             <form onSubmit={handleSubscribe} className="flex flex-col sm:flex-row w-full max-w-md items-stretch sm:items-center gap-2">
               <input
                 type="email"
-                aria-label="Email nhận Tạp chí PetCare"
+                aria-label="Email nhận Tạp chí Beokie PetCare"
                 placeholder="email@example.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -101,7 +103,7 @@ export function Footer({ flushTop = false }: FooterProps) {
                 <PawPrint className="w-4 h-4" aria-hidden="true" />
               </span>
               <span className="font-serif text-lg font-semibold tracking-tight text-ink">
-                PetCare O2O
+                Beokie PetCare
               </span>
             </div>
             <p className="text-sm text-ink-muted leading-relaxed">
@@ -123,7 +125,7 @@ export function Footer({ flushTop = false }: FooterProps) {
               )}
               <li><Link to={ROUTES.PRODUCTS} className="hover:text-ink transition-colors">Thức ăn &amp; Phụ kiện thú cưng</Link></li>
               <li><Link to={ROUTES.SERVICES} className="hover:text-ink transition-colors">Dịch vụ Spa &amp; Thú y</Link></li>
-              <li><Link to={ROUTES.JOURNAL} className="hover:text-ink transition-colors">Tạp chí PetCare</Link></li>
+              <li><Link to={ROUTES.JOURNAL} className="hover:text-ink transition-colors">Tạp chí Beokie PetCare</Link></li>
               <li><Link to={ROUTES.CAMPAIGN_COMBO} className="hover:text-ink transition-colors">Gói Combo Tiết kiệm</Link></li>
             </ul>
           </div>
@@ -133,10 +135,10 @@ export function Footer({ flushTop = false }: FooterProps) {
               Hệ thống Chi nhánh
             </h3>
             <ul className="space-y-2 text-sm text-ink-muted">
-              <li><Link to="/chi-nhanh/petcare-quan-1-tp-hcm" className="hover:text-ink transition-colors">PetCare Quận 1 — TP.HCM</Link></li>
-              <li><Link to="/chi-nhanh/petcare-phu-nhuan-tp-hcm" className="hover:text-ink transition-colors">PetCare Phú Nhuận — TP.HCM</Link></li>
-              <li><Link to="/chi-nhanh/petcare-thu-duc-tp-hcm" className="hover:text-ink transition-colors">PetCare TP. Thủ Đức — TP.HCM</Link></li>
-              <li><Link to="/chi-nhanh/petcare-cau-giay-ha-noi" className="hover:text-ink transition-colors">PetCare Cầu Giấy — Hà Nội</Link></li>
+              <li><Link to="/chi-nhanh/petcare-quan-1-tp-hcm" className="hover:text-ink transition-colors">Beokie Quận 1 — TP.HCM</Link></li>
+              <li><Link to="/chi-nhanh/petcare-phu-nhuan-tp-hcm" className="hover:text-ink transition-colors">Beokie Phú Nhuận — TP.HCM</Link></li>
+              <li><Link to="/chi-nhanh/petcare-thu-duc-tp-hcm" className="hover:text-ink transition-colors">Beokie TP. Thủ Đức — TP.HCM</Link></li>
+              <li><Link to="/chi-nhanh/petcare-cau-giay-ha-noi" className="hover:text-ink transition-colors">Beokie Cầu Giấy — Hà Nội</Link></li>
             </ul>
           </div>
 
@@ -169,7 +171,7 @@ export function Footer({ flushTop = false }: FooterProps) {
           </div>
         </div>
         <div className="border-t border-surface-border pt-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left text-xs text-ink-muted">
-          <span>© 2026 PetCare O2O. Bảo lưu mọi quyền.</span>
+          <span>© 2026 Beokie PetCare O2O. Bảo lưu mọi quyền.</span>
           <span>Thanh toán bảo mật VNPay · Hỗ trợ 08:00 - 21:00 mỗi ngày</span>
         </div>
       </Container>

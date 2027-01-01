@@ -1,3 +1,5 @@
+'use client';
+
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -265,12 +267,12 @@ export function OrderItemReviewModal({ target, onClose }: OrderItemReviewModalPr
           prev.map((item) =>
             item.localId === localId
               ? {
-                  ...item,
-                  status: 'ready',
-                  progress: 100,
-                  objectKey: uploaded.objectKey,
-                  url: uploaded.url,
-                }
+                ...item,
+                status: 'ready',
+                progress: 100,
+                objectKey: uploaded.objectKey,
+                url: uploaded.url,
+              }
               : item
           )
         );

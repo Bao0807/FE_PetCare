@@ -1,4 +1,6 @@
-import { Link } from 'react-router-dom';
+'use client';
+
+import { Link } from '@lib/router-compat';
 import { ArrowUpRight, PieChart as PieChartIcon } from 'lucide-react';
 import { Cell, Pie, PieChart } from 'recharts';
 import type { CategoryMixItem } from '@common/types';

@@ -1,3 +1,5 @@
+'use client';
+
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -9,7 +11,7 @@ import {
   Syringe,
   Trash2,
 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@lib/router-compat';
 import { toast } from 'sonner';
 import { Badge, Button, Card, EmptyState, SeoHead, Skeleton } from '@common/components';
 import type { CustomerNotification, NotificationCategory } from '@common/types';

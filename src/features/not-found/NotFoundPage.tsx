@@ -1,5 +1,7 @@
+'use client';
+
 import { CalendarCheck, Home, ShoppingBag } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link } from '@lib/router-compat';
 import { Card, Container, SeoHead } from '@common/components';
 import { ROUTES } from '@common/constants';
 import { isInternalRole } from '@common/utils';

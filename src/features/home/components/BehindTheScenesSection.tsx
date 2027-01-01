@@ -1,8 +1,10 @@
+'use client';
+
 import { useLayoutEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowRight } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link } from '@lib/router-compat';
 import { Container } from '@common/components';
 import { ROUTES } from '@common/constants';
 

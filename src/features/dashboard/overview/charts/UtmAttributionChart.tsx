@@ -1,5 +1,7 @@
+'use client';
+
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from '@lib/router-compat';
 import { ArrowUpRight, Share2 } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, Cell, XAxis, YAxis } from 'recharts';
 import type { AnalyticsFilter, UtmAttributionItem } from '@common/types';

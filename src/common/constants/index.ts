@@ -1,3 +1,4 @@
+export * from './brand';
 export * from './routes';
 export * from './apiEndpoints';
 export * from './eventNames';

@@ -1,8 +1,10 @@
+'use client';
+
 import { useLayoutEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowRight, CalendarCheck } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link } from '@lib/router-compat';
 import { Container } from '@common/components';
 import { buttonVariants } from '@common/components/ui/Button';
 import { ROUTES } from '@common/constants';
@@ -44,11 +46,11 @@ export function FinalEditorialCta() {
   }, []);
 
   return (
-    <section ref={sectionRef} aria-label="Đặt lịch trải nghiệm PetCare" className="relative w-full overflow-hidden bg-ink py-24 sm:py-32">
+    <section ref={sectionRef} aria-label="Đặt lịch trải nghiệm Beokie PetCare" className="relative w-full overflow-hidden bg-ink py-24 sm:py-32">
       <img
         data-final-cta-bg
         src="/images/banner-combo-hero.webp"
-        alt="Chăm sóc thú cưng tại PetCare"
+        alt="Chăm sóc thú cưng tại Beokie PetCare"
         width={1344}
         height={756}
         loading="lazy"

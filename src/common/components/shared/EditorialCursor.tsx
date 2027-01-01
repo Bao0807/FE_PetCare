@@ -1,6 +1,8 @@
+'use client';
+
 import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
-import { useLocation } from 'react-router-dom';
+import { useLocation } from '@lib/router-compat';
 
 /**
  * Subtle desktop-only editorial floating label that appears when hovering

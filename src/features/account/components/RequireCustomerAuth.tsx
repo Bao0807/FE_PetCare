@@ -1,7 +1,9 @@
+'use client';
+
 import type { ReactNode } from 'react';
 import { BarChart3, QrCode, ShieldAlert, User } from 'lucide-react';
-import { Link, Navigate, useLocation } from 'react-router-dom';
-import { Card, Container, SeoHead } from '@common/components';
+import { Link, Navigate, useLocation } from '@lib/router-compat';
+import { Card, Container, SeoHead, Skeleton } from '@common/components';
 import { buttonVariants } from '@common/components/ui/Button';
 import { ROUTES } from '@common/constants';
 import {
@@ -18,8 +20,18 @@ interface RequireCustomerAuthProps {
 
 export function RequireCustomerAuth({ children }: RequireCustomerAuthProps) {
   const location = useLocation();
+  const hasHydrated = useAuthStore((s) => s.hasHydrated);
   const accessToken = useAuthStore((s) => s.accessToken);
   const user = useAuthStore((s) => s.user);
+
+  if (!hasHydrated) {
+    return (
+      <Container className="py-10 space-y-4">
+        <Skeleton className="h-10 w-56" />
+        <Skeleton className="h-64 w-full" />
+      </Container>
+    );
+  }
 
   if (!accessToken || !user) {
     const redirect = encodeURIComponent(`${location.pathname}${location.search}`);

@@ -1,7 +1,7 @@
 import type { Config } from 'tailwindcss';
 
 const config: Config = {
-  content: ['./index.html', './src/**/*.{ts,tsx}'],
+  content: ['./src/**/*.{ts,tsx}'],
   theme: {
     extend: {
       colors: {
@@ -26,9 +26,9 @@ const config: Config = {
         },
       },
       fontFamily: {
-        heading: ['"Be Vietnam Pro"', 'system-ui', 'sans-serif'],
-        sans: ['"Be Vietnam Pro"', 'system-ui', 'sans-serif'],
-        serif: ['"Source Serif 4"', '"Times New Roman"', 'serif'],
+        heading: ['var(--font-be-vietnam-pro)', '"Be Vietnam Pro"', 'system-ui', 'sans-serif'],
+        sans: ['var(--font-be-vietnam-pro)', '"Be Vietnam Pro"', 'system-ui', 'sans-serif'],
+        serif: ['var(--font-source-serif-4)', '"Source Serif 4"', '"Times New Roman"', 'serif'],
       },
     },
   },

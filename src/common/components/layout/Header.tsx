@@ -1,3 +1,5 @@
+'use client';
+
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ChatDot } from '@features/support-chat/ChatNotifications';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -19,7 +21,7 @@ import {
   User,
   X,
 } from 'lucide-react';
-import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from '@lib/router-compat';
 import { toast } from 'sonner';
 import { ROUTES } from '@common/constants';
 import {
@@ -41,6 +43,7 @@ const navLinks = [
   { to: ROUTES.SERVICES, label: 'Dịch vụ' },
   { to: ROUTES.BRANCHES, label: 'Chi nhánh' },
   { to: ROUTES.CAMPAIGN_COMBO, label: 'Combo' },
+  { to: ROUTES.JOURNAL, label: 'Tạp chí' },
 ];
 
 export function Header() {
@@ -133,7 +136,7 @@ export function Header() {
               <PawPrint className="w-4 h-4" aria-hidden="true" />
             </span>
             <span className="font-serif text-lg sm:text-xl font-semibold tracking-tight text-ink">
-              PetCare
+              Beokie PetCare
             </span>
           </Link>
 

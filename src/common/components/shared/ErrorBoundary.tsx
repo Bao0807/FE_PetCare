@@ -1,8 +1,16 @@
+'use client';
+
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { AlertTriangle, Home, RefreshCw } from 'lucide-react';
-import { isRouteErrorResponse, useRouteError } from 'react-router-dom';
+import { BRAND_NAME } from '@common/constants';
 
-function ErrorFallbackCard({ message }: { message?: string }) {
+function ErrorFallbackCard({
+  message,
+  onReset,
+}: {
+  message?: string;
+  onReset?: () => void;
+}) {
   return (
     <div className="min-h-screen bg-surface-subtle flex items-center justify-center p-4">
       <div className="w-full max-w-md rounded-2xl border border-surface-border bg-white p-6 sm:p-8 text-center space-y-5">
@@ -14,7 +22,7 @@ function ErrorFallbackCard({ message }: { message?: string }) {
             Đã xảy ra lỗi hiển thị
           </h1>
           <p className="text-sm text-ink-muted leading-relaxed">
-            Xin lỗi vì sự bất tiện này. Bạn có thể tải lại trang hoặc quay về Trang chủ PetCare.
+            Xin lỗi vì sự bất tiện này. Bạn có thể tải lại trang hoặc quay về Trang chủ {BRAND_NAME}.
           </p>
           {message && (
             <p className="rounded-xl border border-surface-border bg-surface-subtle px-3 py-2 font-mono text-xs text-ink-muted break-words">
@@ -25,7 +33,7 @@ function ErrorFallbackCard({ message }: { message?: string }) {
         <div className="flex flex-wrap justify-center gap-2.5">
           <button
             type="button"
-            onClick={() => window.location.reload()}
+            onClick={() => (onReset ? onReset() : window.location.reload())}
             className="inline-flex min-h-10 items-center justify-center gap-2 rounded-full bg-ink px-5 py-2 font-heading text-sm font-semibold text-white hover:bg-zinc-800 transition-colors cursor-pointer"
           >
             <RefreshCw className="w-4 h-4" /> Tải lại trang
@@ -42,15 +50,16 @@ function ErrorFallbackCard({ message }: { message?: string }) {
   );
 }
 
-export function RouteErrorFallback() {
-  const error = useRouteError();
-  let message = 'Đã xảy ra sự cố không mong muốn khi điều hướng trang.';
-  if (isRouteErrorResponse(error)) {
-    message = `${error.status} ${error.statusText}`.trim();
-  } else if (error instanceof Error) {
-    message = error.message;
-  }
-  return <ErrorFallbackCard message={message} />;
+export function RouteErrorFallback({
+  error,
+  reset,
+}: {
+  error?: Error & { digest?: string };
+  reset?: () => void;
+}) {
+  const message =
+    error?.message || 'Đã xảy ra sự cố không mong muốn khi điều hướng trang.';
+  return <ErrorFallbackCard message={message} onReset={reset} />;
 }
 
 interface ErrorBoundaryProps {
@@ -76,7 +85,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   }
 
   componentDidCatch(error: Error, info: ErrorInfo): void {
-    console.error('[PetCare ErrorBoundary]', error, info.componentStack);
+    console.error('[Beokie PetCare ErrorBoundary]', error, info.componentStack);
   }
 
   render() {

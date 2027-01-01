@@ -1,6 +1,8 @@
+'use client';
+
 import { ChatDot, ChatNotifications } from '@features/support-chat/ChatNotifications';
-import { useState } from 'react';
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { useState, type ReactNode } from 'react';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from '@lib/router-compat';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   BarChart3,
@@ -165,7 +167,7 @@ function SidebarContent({
           onClick={onNavigate}
           className="flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded"
         >
-          <span className="font-serif text-lg font-bold tracking-tight text-ink">PetCare</span>
+          <span className="font-serif text-lg font-bold tracking-tight text-ink">Beokie</span>
           <span className="rounded bg-surface-subtle px-1.5 py-0.5 font-heading text-[10px] font-semibold uppercase tracking-wider text-ink-muted border border-surface-border">
             Admin
           </span>
@@ -249,7 +251,7 @@ function SidebarContent({
   );
 }
 
-export function DashboardLayout() {
+export function DashboardLayout({ children }: { children?: ReactNode }) {
   const user = useAuthStore((s) => s.user);
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -330,7 +332,7 @@ export function DashboardLayout() {
             className="flex-1 px-4 py-6 sm:px-6 lg:px-8 focus:outline-none"
           >
             <div className="mx-auto w-full max-w-[1440px]">
-              <Outlet />
+              {children ?? <Outlet />}
             </div>
           </main>
         </div>

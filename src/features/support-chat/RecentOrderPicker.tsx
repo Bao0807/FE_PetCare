@@ -1,3 +1,5 @@
+'use client';
+
 import { useQuery } from '@tanstack/react-query';
 import { Check, Clock, LoaderCircle, ShoppingBag, X } from 'lucide-react';
 import { ORDER_STATUS_META } from '@common/constants';

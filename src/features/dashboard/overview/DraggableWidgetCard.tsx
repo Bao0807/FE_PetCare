@@ -1,3 +1,5 @@
+'use client';
+
 import { useMemo, useRef, type DragEvent, type ReactNode } from 'react';
 import { ArrowDown, ArrowUp, GripVertical, Maximize2, Minimize2 } from 'lucide-react';
 import { cn } from '@common/utils';
@@ -108,10 +110,10 @@ export function DraggableWidgetCard({
           'relative flex h-full flex-col rounded-xl transition-all duration-150',
           span === 2 && 'xl:col-span-2',
           isCustomizing &&
-            'cursor-grab active:cursor-grabbing border border-dashed border-primary/45 bg-white shadow-sm',
+          'cursor-grab active:cursor-grabbing border border-dashed border-primary/45 bg-white shadow-sm',
           isDragging && 'opacity-45 scale-[0.99]',
           isDropTarget &&
-            'ring-2 ring-primary ring-offset-2 ring-offset-surface-subtle border-solid border-primary bg-primary/[0.02]'
+          'ring-2 ring-primary ring-offset-2 ring-offset-surface-subtle border-solid border-primary bg-primary/[0.02]'
         )}
       >
         {isCustomizing && (

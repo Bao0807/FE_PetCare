@@ -1,6 +1,8 @@
+'use client';
+
 import { useCallback, useState, type FormEvent } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
+import { Link } from '@lib/router-compat';
 import {
   Camera,
   CheckCircle2,

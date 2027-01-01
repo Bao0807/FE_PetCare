@@ -1,3 +1,5 @@
+'use client';
+
 import { useMemo } from 'react';
 import {
   AlertTriangle,
@@ -15,7 +17,7 @@ import {
   Scissors,
   ShieldAlert,
 } from 'lucide-react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation } from '@lib/router-compat';
 import {
   Badge,
   Breadcrumb,

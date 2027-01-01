@@ -1,6 +1,8 @@
+'use client';
+
 import { useEffect, useMemo, useState } from 'react';
 import { UNASSIGNED_BRANCH, UNASSIGNED_BRANCH_LABEL } from '../utils/drilldown';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from '@lib/router-compat';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft,
@@ -63,7 +65,7 @@ function ProgressBadge({ order }: { order: AdminOrderRecord }) {
   const tone = order.refundStatus === 'PENDING' || order.fulfillmentStatus === 'DELIVERY_FAILED'
     || order.bookings.some(b => b.status === 'NO_SHOW') ? 'rose'
     : order.status === 'COMPLETED' ? 'emerald' : order.status === 'CANCELLED' ? 'slate'
-    : order.status === 'FAILED' ? 'rose' : order.status === 'PENDING_PAYMENT' ? 'amber' : 'sky';
+      : order.status === 'FAILED' ? 'rose' : order.status === 'PENDING_PAYMENT' ? 'amber' : 'sky';
   return <StatusBadge tone={tone} withDot>{orderLabel(order)}</StatusBadge>;
 }
 

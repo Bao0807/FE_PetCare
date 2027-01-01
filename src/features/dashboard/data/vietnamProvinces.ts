@@ -1,3 +1,5 @@
+'use client';
+
 import type { registerMap } from 'echarts/core';
 
 export type VietnamGeoJson = Parameters<typeof registerMap>[1];

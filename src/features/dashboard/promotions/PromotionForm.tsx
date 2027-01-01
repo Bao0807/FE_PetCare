@@ -1,3 +1,5 @@
+'use client';
+
 import { useState, type FormEvent } from 'react';
 import { Button } from '@common/components';
 import type { PetService, Product } from '@common/types';

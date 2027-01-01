@@ -5,6 +5,7 @@ export const ROUTES = {
   SERVICES: '/dich-vu',
   SERVICE_DETAIL: '/dich-vu/:slug',
   JOURNAL: '/tap-chi',
+  JOURNAL_DETAIL: '/tap-chi/:slug',
   BOOKING: '/dat-lich',
   BRANCHES: '/chi-nhanh',
   BRANCH_DETAIL: '/chi-nhanh/:slug',
@@ -40,6 +41,7 @@ export const routeHelpers = {
   productDetail: (slug: string) => `/san-pham/${slug}`,
   serviceDetail: (slug: string) => `/dich-vu/${slug}`,
   branchDetail: (slug: string) => `/chi-nhanh/${slug}`,
+  journalDetail: (slug: string) => `/tap-chi/${slug}`,
   bookingWithBranch: (branchId: string, serviceId?: string) => {
     const params = new URLSearchParams({ branchId });
     if (serviceId) params.set('serviceId', serviceId);

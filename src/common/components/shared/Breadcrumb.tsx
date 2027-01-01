@@ -1,5 +1,5 @@
 import { ChevronRight, Home } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link } from '@lib/router-compat';
 import { ROUTES } from '@common/constants';
 import { JsonLd, buildBreadcrumbJsonLd } from '../seo/JsonLd';
 

@@ -1,12 +1,25 @@
+'use client';
+
 import type { ReactNode } from 'react';
-import { Navigate, Outlet, useLocation } from 'react-router-dom';
+import { Container, Skeleton } from '@common/components';
+import { Navigate, Outlet, useLocation } from '@lib/router-compat';
 import { ROUTES } from '@common/constants';
 import { useAuthStore } from '@stores/auth.store';
 
 export function DashboardGuard({ children }: { children?: ReactNode }) {
   const location = useLocation();
+  const hasHydrated = useAuthStore((s) => s.hasHydrated);
   const user = useAuthStore((s) => s.user);
   const accessToken = useAuthStore((s) => s.accessToken);
+
+  if (!hasHydrated) {
+    return (
+      <Container className="py-12 space-y-4">
+        <Skeleton className="h-10 w-64" />
+        <Skeleton className="h-80 w-full" />
+      </Container>
+    );
+  }
 
   if (!user || !accessToken) {
     return <Navigate to={ROUTES.LOGIN} state={{ from: location }} replace />;

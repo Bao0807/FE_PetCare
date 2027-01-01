@@ -1,6 +1,8 @@
+'use client';
+
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams } from '@lib/router-compat';
 import { Edit2, Flame, Gift, Plus, Search } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@common/components';

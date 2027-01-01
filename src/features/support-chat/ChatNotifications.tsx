@@ -1,6 +1,8 @@
+'use client';
+
 import { useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from '@lib/router-compat';
 import { toast } from 'sonner';
 import { ROUTES } from '@common/constants';
 import { useAuthStore } from '@stores/auth.store';

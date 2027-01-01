@@ -1,3 +1,5 @@
+'use client';
+
 import { ChatTranscript } from './ChatTranscript';
 import { CUSTOMER_CHAT } from './supportChatApi';
 import { SeoHead } from '@common/components';

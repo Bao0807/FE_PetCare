@@ -1,8 +1,10 @@
+'use client';
+
 import { useLayoutEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowDown, ArrowRight } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link } from '@lib/router-compat';
 import { Container } from '@common/components';
 import { ROUTES } from '@common/constants';
 import { scrollToSection } from '@common/hooks';
@@ -67,14 +69,14 @@ export function EditorialHero() {
   return (
     <section
       ref={sectionRef}
-      aria-label="Giới thiệu PetCare O2O"
+      aria-label="Giới thiệu Beokie PetCare O2O"
       className="relative flex min-h-[calc(100svh-4rem)] w-full items-end overflow-hidden bg-ink sm:items-center"
     >
       {/* Parallax Full-Bleed Editorial Visual */}
       <div data-hero-bg className="pointer-events-none absolute -inset-y-12 inset-x-0 will-change-transform">
         <img
           src="/images/banner-spa-hero.webp"
-          alt="Trải nghiệm chăm sóc Spa và thú y dịu nhẹ tại PetCare"
+          alt="Trải nghiệm chăm sóc Spa và thú y dịu nhẹ tại Beokie PetCare"
           width={1344}
           height={756}
           loading="eager"
@@ -99,7 +101,7 @@ export function EditorialHero() {
             className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-white/80"
           >
             <span className="h-1.5 w-1.5 rounded-full bg-white/90" aria-hidden="true" />
-            <span>PetCare O2O · TP.HCM &amp; Hà Nội</span>
+            <span>Beokie PetCare O2O · TP.HCM &amp; Hà Nội</span>
           </div>
 
           <h1

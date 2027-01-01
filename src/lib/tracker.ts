@@ -13,6 +13,7 @@ import type {
 } from '@common/types';
 import { getStoredAuthUser } from '@common/utils';
 import { API_BASE_URL, USE_MOCK } from './apiClient';
+import { forwardEventToGa4 } from './ga4';
 
 interface TrackInput {
   eventName: EventName;
@@ -189,18 +190,22 @@ export function flushEvents(): Promise<void> {
 }
 
 export function trackEvent(input: TrackInput): void {
+  if (typeof window === 'undefined') return;
+
   if (input.eventName === EVENT_NAMES.PURCHASE && input.orderId) {
     if (isOrderAlreadyTracked(input.orderId)) return;
     markOrderTracked(input.orderId);
   }
 
-  const sig = `${input.eventName}:${input.entityId ?? ''}:${typeof window !== 'undefined' ? window.location.pathname : ''}`;
+  const sig = `${input.eventName}:${input.entityId ?? ''}:${window.location.pathname}`;
   const now = Date.now();
   const lastAt = recentSignatureTimestamps.get(sig) ?? 0;
   if (input.eventName !== EVENT_NAMES.PURCHASE && now - lastAt < 1500) {
     return;
   }
   recentSignatureTimestamps.set(sig, now);
+
+  forwardEventToGa4(input);
 
   const attribution = getAttribution();
   const event: TrackingEventPayload = {

@@ -1,7 +1,9 @@
+'use client';
+
 import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { CalendarCheck, Clock } from 'lucide-react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from '@lib/router-compat';
 import {
   Badge,
   Breadcrumb,
@@ -19,6 +21,7 @@ import {
 } from '@common/components';
 import { buttonVariants } from '@common/components/ui/Button';
 import { EVENT_NAMES, ROUTES, routeHelpers } from '@common/constants';
+import type { PaginatedResult, PetService, Product } from '@common/types';
 import { useTrackEvent } from '@common/hooks';
 import {
   formatServiceDuration,
@@ -30,8 +33,19 @@ import { catalogService } from '@services/catalog.service';
 import { useAuthStore } from '@stores/auth.store';
 import { ReviewsSection } from './components/ReviewsSection';
 
-export default function ServiceDetailPage() {
-  const { slug = '' } = useParams();
+export interface ServiceDetailPageProps {
+  initialSlug?: string;
+  initialService?: PetService | null;
+  initialRelatedProducts?: PaginatedResult<Product>;
+}
+
+export default function ServiceDetailPage({
+  initialSlug,
+  initialService,
+  initialRelatedProducts,
+}: ServiceDetailPageProps = {}) {
+  const routeParams = useParams();
+  const slug = initialSlug ?? routeParams.slug ?? '';
   const [params] = useSearchParams();
   const branchId = params.get('branchId');
   const user = useAuthStore((s) => s.user);
@@ -42,11 +56,13 @@ export default function ServiceDetailPage() {
     queryKey: ['service', slug],
     queryFn: () => catalogService.getServiceBySlug(slug),
     enabled: Boolean(slug),
+    initialData: initialService ?? undefined,
   });
 
   const { data: relatedProducts } = useQuery({
     queryKey: ['service-cross-sell'],
     queryFn: () => catalogService.getProducts({ page: 1, pageSize: 4 }),
+    initialData: initialRelatedProducts,
   });
 
   useEffect(() => {

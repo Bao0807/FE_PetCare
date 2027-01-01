@@ -1,8 +1,10 @@
+'use client';
+
 import { saleRefresh } from '@common/utils/discount';
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Search, ShoppingBag } from 'lucide-react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams } from '@lib/router-compat';
 import {
   Breadcrumb,
   Button,
@@ -16,7 +18,7 @@ import {
 } from '@common/components';
 import { ROUTES } from '@common/constants';
 import { useDebounce } from '@common/hooks';
-import type { CatalogQuery, PetType, ProductCategory } from '@common/types';
+import type { CatalogQuery, PaginatedResult, PetType, Product, ProductCategory } from '@common/types';
 import { catalogService } from '@services/catalog.service';
 
 const CATEGORIES: Array<{ value: ProductCategory | 'ALL'; label: string }> = [
@@ -28,7 +30,11 @@ const CATEGORIES: Array<{ value: ProductCategory | 'ALL'; label: string }> = [
   { value: 'TOY', label: 'Đồ chơi' },
 ];
 
-export default function ProductListPage() {
+export interface ProductListPageProps {
+  initialProducts?: PaginatedResult<Product>;
+}
+
+export default function ProductListPage({ initialProducts }: ProductListPageProps = {}) {
   const [searchParams, setSearchParams] = useSearchParams();
   const initialQuery = searchParams.get('q') ?? '';
   const [search, setSearch] = useState(initialQuery);
@@ -46,10 +52,13 @@ export default function ProductListPage() {
   }, [searchParams]);
 
   const debouncedSearch = useDebounce(search, 250);
+  const isDefaultFilter =
+    !debouncedSearch && category === 'ALL' && petType === 'ALL' && sortBy === 'featured' && page === 1;
 
   const { data, isLoading } = useQuery({
     refetchInterval: q => saleRefresh(q.state.data?.items),
-    staleTime: 0, refetchOnWindowFocus: true,
+    staleTime: isDefaultFilter && initialProducts ? 15_000 : 0,
+    refetchOnWindowFocus: true,
     queryKey: ['products', { debouncedSearch, category, petType, sortBy, page }],
     queryFn: () =>
       catalogService.getProducts({
@@ -60,6 +69,7 @@ export default function ProductListPage() {
         page,
         pageSize: 12,
       }),
+    initialData: isDefaultFilter ? initialProducts : undefined,
   });
 
   const handlePageChange = (nextPage: number) => {

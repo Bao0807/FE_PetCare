@@ -1,3 +1,5 @@
+'use client';
+
 import { Clock } from 'lucide-react';
 import { Skeleton } from '@common/components';
 import type { TimeSlot } from '@common/types';

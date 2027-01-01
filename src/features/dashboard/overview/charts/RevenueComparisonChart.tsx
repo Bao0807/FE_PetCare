@@ -1,3 +1,5 @@
+'use client';
+
 import { useId, useState } from 'react';
 import { CreditCard, GitCompareArrows, ShoppingBag } from 'lucide-react';
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from 'recharts';

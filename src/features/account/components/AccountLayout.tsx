@@ -1,3 +1,6 @@
+'use client';
+
+import type { ReactNode } from 'react';
 import { ChatDot } from '@features/support-chat/ChatNotifications';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -14,9 +17,9 @@ import {
   ShoppingBag,
   User,
 } from 'lucide-react';
-import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from '@lib/router-compat';
 import { toast } from 'sonner';
-import { Badge, Breadcrumb, Card, Container } from '@common/components';
+import { Badge, Breadcrumb, Card, Container, Skeleton } from '@common/components';
 import { ROUTES } from '@common/constants';
 import {
   canAccessAdminDashboard,
@@ -44,7 +47,8 @@ function getInitials(name: string): string {
   return `${parts[0][0] ?? ''}${parts[parts.length - 1][0] ?? ''}`.toUpperCase();
 }
 
-export function AccountLayout() {
+export function AccountLayout({ children }: { children?: ReactNode }) {
+  const hasHydrated = useAuthStore((s) => s.hasHydrated);
   const user = useAuthStore((s) => s.user);
   const queryClient = useQueryClient();
   const location = useLocation();
@@ -66,6 +70,15 @@ export function AccountLayout() {
     toast.info('Đã đăng xuất tài khoản.');
     navigate(ROUTES.HOME);
   };
+
+  if (!hasHydrated) {
+    return (
+      <Container className="py-10 space-y-4">
+        <Skeleton className="h-10 w-56" />
+        <Skeleton className="h-72 w-full" />
+      </Container>
+    );
+  }
 
   if (!user) {
     const redirectParam = encodeURIComponent(`${location.pathname}${location.search}`);
@@ -312,7 +325,7 @@ export function AccountLayout() {
 
         {/* Right Active Tab Content */}
         <section className="lg:col-span-9 min-w-0">
-          <Outlet />
+          {children ?? <Outlet />}
         </section>
       </div>
     </Container>

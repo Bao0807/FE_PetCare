@@ -1,8 +1,10 @@
+'use client';
+
 import { useLayoutEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowRight } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link } from '@lib/router-compat';
 import { Container } from '@common/components';
 import { ROUTES } from '@common/constants';
 
@@ -152,9 +154,8 @@ export function StoryChapters() {
               to={chapter.ctaTo}
               data-chapter-frame
               data-cursor-label={chapter.cursorLabel}
-              className={`group relative block aspect-[4/3] overflow-hidden rounded-2xl border border-surface-border bg-surface-subtle lg:col-span-7 cursor-pointer ${
-                chapter.reverse ? 'lg:order-2' : ''
-              }`}
+              className={`group relative block aspect-[4/3] overflow-hidden rounded-2xl border border-surface-border bg-surface-subtle lg:col-span-7 cursor-pointer ${chapter.reverse ? 'lg:order-2' : ''
+                }`}
             >
               <img
                 data-chapter-img

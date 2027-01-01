@@ -1,3 +1,5 @@
+'use client';
+
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Camera, CameraOff, RefreshCw, ScanLine, SwitchCamera } from 'lucide-react';
 import { Button } from '@common/components';

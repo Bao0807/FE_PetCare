@@ -1,4 +1,6 @@
-import { Link } from 'react-router-dom';
+'use client';
+
+import { Link } from '@lib/router-compat';
 import { ArrowUpRight, Download, Layers, MapPin, RotateCcw, Share2, Tag, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@common/components';

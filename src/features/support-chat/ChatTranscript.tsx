@@ -1,3 +1,5 @@
+'use client';
+
 import {
   Film,
   Headset,
@@ -229,12 +231,12 @@ export function ChatTranscript({ path, accountId, role }: ChatTranscriptProps) {
           prev.map((item) =>
             item.localId === localId
               ? {
-                  ...item,
-                  status: 'ready',
-                  progress: 100,
-                  objectKey: uploaded.objectKey,
-                  url: uploaded.url,
-                }
+                ...item,
+                status: 'ready',
+                progress: 100,
+                objectKey: uploaded.objectKey,
+                url: uploaded.url,
+              }
               : item
           )
         );
@@ -286,11 +288,11 @@ export function ChatTranscript({ path, accountId, role }: ChatTranscriptProps) {
       existing?.fingerprint === fingerprint
         ? existing.request
         : {
-            clientMessageId: crypto.randomUUID(),
-            body,
-            ...(attachedOrderId ? { attachedOrderId } : {}),
-            ...(attachments.length > 0 ? { attachments } : {}),
-          };
+          clientMessageId: crypto.randomUUID(),
+          body,
+          ...(attachedOrderId ? { attachedOrderId } : {}),
+          ...(attachments.length > 0 ? { attachments } : {}),
+        };
 
     attemptedSend.current = { fingerprint, request };
     send.mutate(request, {

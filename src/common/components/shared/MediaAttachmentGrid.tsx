@@ -1,17 +1,21 @@
+'use client';
+
 import { useState } from 'react';
-import { ExternalLink, Film, Maximize2, X } from 'lucide-react';
+import { ExternalLink, Film, Maximize2, Play, X } from 'lucide-react';
 import type { MediaAttachmentItem } from '@common/types';
 import { cn, isVideoMedia, resolveMediaUrl } from '@common/utils';
 
 interface MediaAttachmentGridProps {
   items?: MediaAttachmentItem[] | null;
   variant?: 'chat' | 'review';
+  compact?: boolean;
   className?: string;
 }
 
 export function MediaAttachmentGrid({
   items,
   variant = 'review',
+  compact = false,
   className,
 }: MediaAttachmentGridProps) {
   const [lightboxItem, setLightboxItem] = useState<MediaAttachmentItem | null>(null);
@@ -19,6 +23,7 @@ export function MediaAttachmentGrid({
   if (!items || items.length === 0) return null;
 
   const isChat = variant === 'chat';
+  const isCompactReview = !isChat && compact;
   const gridCols = isChat
     ? items.length === 1
       ? 'grid-cols-1'
@@ -31,13 +36,46 @@ export function MediaAttachmentGrid({
 
   return (
     <>
-      <div className={cn('grid gap-2', gridCols, className)}>
+      <div
+        className={cn(
+          isCompactReview ? 'flex flex-wrap items-center gap-2' : cn('grid gap-2', gridCols),
+          className
+        )}
+      >
         {items.map((item, idx) => {
           const mediaUrl = resolveMediaUrl(item.url || item.objectKey);
           const video = isVideoMedia(item);
           const key = item.objectKey || item.url || String(idx);
 
           if (video) {
+            if (isCompactReview) {
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setLightboxItem(item)}
+                  className="group relative block h-16 w-24 sm:h-[4.5rem] sm:w-28 overflow-hidden rounded-xl border border-black/15 bg-zinc-950 text-left focus-visible:outline-primary cursor-pointer shrink-0"
+                  aria-label={`Xem video ${item.fileName || idx + 1}`}
+                >
+                  <video
+                    src={mediaUrl}
+                    muted
+                    playsInline
+                    preload="metadata"
+                    className="h-full w-full object-cover opacity-80 transition-opacity group-hover:opacity-95"
+                  />
+                  <span className="absolute inset-0 grid place-items-center bg-black/20">
+                    <span className="grid size-7 place-items-center rounded-full bg-black/65 text-white shadow-sm transition-transform group-hover:scale-105">
+                      <Play className="size-3.5 fill-white translate-x-0.5" aria-hidden="true" />
+                    </span>
+                  </span>
+                  <span className="absolute bottom-1 left-1 inline-flex items-center gap-0.5 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-medium text-white">
+                    <Film className="size-2.5" aria-hidden="true" /> Video
+                  </span>
+                </button>
+              );
+            }
+
             return (
               <div
                 key={key}
@@ -81,11 +119,13 @@ export function MediaAttachmentGrid({
               onClick={() => setLightboxItem(item)}
               className={cn(
                 'group relative block overflow-hidden rounded-xl border border-black/10 bg-zinc-100 text-left focus-visible:outline-primary cursor-pointer',
-                isChat
-                  ? items.length === 1
-                    ? 'max-h-60'
+                isCompactReview
+                  ? 'size-16 sm:size-[4.5rem] shrink-0'
+                  : isChat
+                    ? items.length === 1
+                      ? 'max-h-60'
+                      : 'aspect-square'
                     : 'aspect-square'
-                  : 'aspect-square'
               )}
               aria-label={`Xem ảnh ${item.fileName || idx + 1}`}
             >

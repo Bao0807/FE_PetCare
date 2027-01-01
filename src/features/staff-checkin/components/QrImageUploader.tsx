@@ -1,3 +1,5 @@
+'use client';
+
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
 import { ImageUp, Loader2, RefreshCw, X } from 'lucide-react';
 import { Button } from '@common/components';

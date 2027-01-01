@@ -1,8 +1,10 @@
+'use client';
+
 import { useLayoutEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowUpRight, CalendarCheck, type LucideIcon, QrCode, Stethoscope } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link } from '@lib/router-compat';
 import { Container } from '@common/components';
 import { ROUTES } from '@common/constants';
 import { isInternalRole } from '@common/utils';
@@ -111,14 +113,14 @@ export function BrandManifesto() {
     <section
       id="brand-manifesto"
       ref={sectionRef}
-      aria-label="Tuyên ngôn PetCare"
+      aria-label="Tuyên ngôn Beokie PetCare"
       className="w-full border-b border-surface-border bg-white py-24 sm:py-32 lg:py-40"
     >
       <Container>
         <div className="mx-auto max-w-5xl space-y-12 sm:space-y-14">
           <h2 className="inline-flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.18em] text-ink-muted">
             <span className="h-px w-8 bg-ink/40" aria-hidden="true" />
-            <span>Triết lý PetCare</span>
+            <span>Triết lý Beokie PetCare</span>
           </h2>
 
           <p

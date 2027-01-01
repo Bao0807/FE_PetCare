@@ -1,21 +1,22 @@
-import { ArrowRight, BookOpen, Clock, ExternalLink } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { ArrowRight, BookOpen, Clock } from 'lucide-react';
 import { Container } from '@common/components';
-import { ROUTES, STATIC_JOURNAL_ARTICLES } from '@common/constants';
+import { BRAND_NAME, ROUTES, STATIC_JOURNAL_ARTICLES, routeHelpers } from '@common/constants';
+import { Link } from '@lib/router-compat';
 
 export function JournalPreviewSection() {
-  const [leadArticle, ...sideArticles] = STATIC_JOURNAL_ARTICLES;
+  const [leadArticle, ...rest] = STATIC_JOURNAL_ARTICLES;
+  const sideArticles = rest.slice(0, 2);
 
   return (
     <section
-      aria-label="Tạp chí PetCare"
+      aria-label={`Tạp chí ${BRAND_NAME}`}
       className="w-full border-y border-surface-border bg-surface-subtle py-20 sm:py-24"
     >
       <Container className="space-y-10">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="space-y-2">
             <div className="text-xs font-semibold uppercase tracking-[0.16em] text-ink-muted">
-              Tạp chí PetCare · The Journal
+              Tạp chí {BRAND_NAME} · The Journal
             </div>
             <h2 className="inline-flex items-center gap-2.5 font-serif text-[clamp(1.75rem,3vw,2.6rem)] font-semibold tracking-tight text-ink">
               <BookOpen className="w-5 h-5 sm:w-6 sm:h-6 text-ink shrink-0" strokeWidth={1.75} aria-hidden="true" />
@@ -36,10 +37,8 @@ export function JournalPreviewSection() {
           {/* Lead Feature Article (7 columns) */}
           {leadArticle && (
             <article className="group flex flex-col overflow-hidden rounded-2xl border border-surface-border bg-white lg:col-span-7">
-              <a
-                href={leadArticle.externalUrl}
-                target="_blank"
-                rel="noopener noreferrer"
+              <Link
+                to={routeHelpers.journalDetail(leadArticle.slug)}
                 data-cursor-label="Đọc bài"
                 className="relative aspect-[16/10] overflow-hidden bg-surface-subtle cursor-pointer"
               >
@@ -51,7 +50,7 @@ export function JournalPreviewSection() {
                   loading="lazy"
                   className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
                 />
-              </a>
+              </Link>
               <div className="flex flex-1 flex-col justify-between gap-4 p-6 sm:p-8">
                 <div className="space-y-3">
                   <div className="flex flex-wrap items-center gap-2.5 text-xs font-semibold uppercase tracking-widest text-ink-muted">
@@ -64,28 +63,24 @@ export function JournalPreviewSection() {
                     <span className="normal-case tracking-normal font-medium">{leadArticle.sourceName}</span>
                   </div>
                   <h3 className="font-serif text-xl sm:text-3xl font-semibold leading-[1.2] tracking-tight text-ink">
-                    <a
-                      href={leadArticle.externalUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
+                    <Link
+                      to={routeHelpers.journalDetail(leadArticle.slug)}
                       className="hover:text-primary transition-colors cursor-pointer"
                     >
                       {leadArticle.title}
-                    </a>
+                    </Link>
                   </h3>
                   <p className="text-sm text-ink-muted leading-relaxed">{leadArticle.excerpt}</p>
                 </div>
 
                 <div className="pt-2">
-                  <a
-                    href={leadArticle.externalUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                  <Link
+                    to={routeHelpers.journalDetail(leadArticle.slug)}
                     className="editorial-link text-sm font-semibold text-ink hover:text-primary transition-colors cursor-pointer"
                   >
                     <span>Đọc cẩm nang chi tiết</span>
-                    <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
-                  </a>
+                    <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                  </Link>
                 </div>
               </div>
             </article>
@@ -99,10 +94,8 @@ export function JournalPreviewSection() {
                 className="group flex flex-1 flex-col justify-between rounded-2xl border border-surface-border bg-white p-5 sm:p-6 transition-colors duration-200 hover:border-zinc-400"
               >
                 <div className="flex flex-col sm:flex-row gap-4 items-start">
-                  <a
-                    href={article.externalUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                  <Link
+                    to={routeHelpers.journalDetail(article.slug)}
                     data-cursor-label="Đọc bài"
                     className="relative h-40 sm:h-28 w-full sm:w-32 shrink-0 overflow-hidden rounded-xl bg-surface-subtle cursor-pointer"
                   >
@@ -114,20 +107,18 @@ export function JournalPreviewSection() {
                       loading="lazy"
                       className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
                     />
-                  </a>
+                  </Link>
                   <div className="min-w-0 space-y-2">
                     <div className="text-[11px] font-semibold uppercase tracking-widest text-ink-muted">
-                      {article.category} · {article.sourceName}
+                      {article.category} · {article.readTimeMinutes} phút đọc
                     </div>
                     <h3 className="font-serif text-lg sm:text-xl font-semibold leading-snug text-ink">
-                      <a
-                        href={article.externalUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
+                      <Link
+                        to={routeHelpers.journalDetail(article.slug)}
                         className="hover:text-primary transition-colors cursor-pointer"
                       >
                         {article.title}
-                      </a>
+                      </Link>
                     </h3>
                     <p className="text-xs sm:text-sm text-ink-muted line-clamp-2 leading-relaxed">
                       {article.excerpt}
@@ -136,15 +127,13 @@ export function JournalPreviewSection() {
                 </div>
 
                 <div className="pt-4 mt-4 border-t border-surface-border">
-                  <a
-                    href={article.externalUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                  <Link
+                    to={routeHelpers.journalDetail(article.slug)}
                     className="editorial-link text-xs sm:text-sm font-semibold text-ink hover:text-primary transition-colors cursor-pointer"
                   >
                     <span>Đọc bài viết</span>
-                    <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
-                  </a>
+                    <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                  </Link>
                 </div>
               </article>
             ))}

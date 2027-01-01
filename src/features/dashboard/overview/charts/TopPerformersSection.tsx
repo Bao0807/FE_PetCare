@@ -1,5 +1,7 @@
+'use client';
+
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from '@lib/router-compat';
 import { ArrowUpRight, Package, Sparkles, TrendingDown } from 'lucide-react';
 import { ROUTES } from '@common/constants';
 import type { TopPerformerItem } from '@common/types';

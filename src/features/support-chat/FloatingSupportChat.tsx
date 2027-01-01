@@ -1,8 +1,10 @@
+'use client';
+
 import { ChatDot } from '@features/support-chat/ChatNotifications';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { MessageCircle, X } from 'lucide-react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from '@lib/router-compat';
 import { ROUTES } from '@common/constants';
 import { cn } from '@common/utils';
 import { useAuthStore } from '@stores/auth.store';
@@ -42,7 +44,7 @@ export default function FloatingSupportChat() {
           type="button"
           className={cn('fixed right-4 z-40 inline-flex min-h-12 items-center gap-2 rounded-full border border-white/50 bg-primary px-4 py-3 text-sm font-semibold text-white shadow-lg outline-none transition-colors hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 sm:bottom-6 sm:right-6',
             checkout ? 'max-lg:bottom-[max(0.75rem,env(safe-area-inset-bottom))] max-lg:left-4 max-lg:right-auto max-lg:size-11 max-lg:min-h-11 max-lg:justify-center max-lg:p-0' :
-            nearCheckout ? 'bottom-[max(9.75rem,calc(env(safe-area-inset-bottom)+9rem))]' : 'bottom-[max(1rem,env(safe-area-inset-bottom))]')}
+              nearCheckout ? 'bottom-[max(9.75rem,calc(env(safe-area-inset-bottom)+9rem))]' : 'bottom-[max(1rem,env(safe-area-inset-bottom))]')}
         >
           <MessageCircle className="size-5" aria-hidden="true" />
           <span className={checkout ? 'max-lg:sr-only' : undefined}>Chat hỗ trợ</span>

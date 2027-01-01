@@ -1,3 +1,5 @@
+'use client';
+
 import { useRef, useState, type ChangeEvent, type DragEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Check, ImagePlus, Link2, Loader2, Trash2 } from 'lucide-react';

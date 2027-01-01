@@ -1,7 +1,9 @@
+'use client';
+
 import { useQuery } from '@tanstack/react-query';
 import { APIProvider, Map as GoogleMap, Marker } from '@vis.gl/react-google-maps';
 import { CalendarCheck, Clock, ExternalLink, MapPin, Phone } from 'lucide-react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams } from '@lib/router-compat';
 import {
   Breadcrumb,
   Button,
@@ -17,6 +19,7 @@ import {
 } from '@common/components';
 import { buttonVariants } from '@common/components/ui/Button';
 import { ROUTES, routeHelpers } from '@common/constants';
+import type { Branch, PetService } from '@common/types';
 import {
   buildGoogleMapsDirectionsUrl,
   buildGoogleMapsEmbedUrl,
@@ -27,10 +30,21 @@ import { branchService } from '@services/branch.service';
 import { catalogService } from '@services/catalog.service';
 import { useAuthStore } from '@stores/auth.store';
 
-const GOOGLE_MAPS_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '';
+const GOOGLE_MAPS_KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || '';
 
-export default function BranchDetailPage() {
-  const { slug = '' } = useParams();
+export interface BranchDetailPageProps {
+  initialSlug?: string;
+  initialBranch?: Branch | null;
+  initialServices?: PetService[];
+}
+
+export default function BranchDetailPage({
+  initialSlug,
+  initialBranch,
+  initialServices,
+}: BranchDetailPageProps = {}) {
+  const routeParams = useParams();
+  const slug = initialSlug ?? routeParams.slug ?? '';
   const user = useAuthStore((s) => s.user);
   const isInternal = isInternalRole(user?.role);
 
@@ -38,11 +52,13 @@ export default function BranchDetailPage() {
     queryKey: ['branch', slug],
     queryFn: () => branchService.getBranchBySlug(slug),
     enabled: Boolean(slug),
+    initialData: initialBranch ?? undefined,
   });
 
   const { data: services = [] } = useQuery({
     queryKey: ['services'],
     queryFn: () => catalogService.getServices(),
+    initialData: initialServices,
   });
 
   if (isLoading) return <Container className="py-10"><Skeleton className="h-80" /></Container>;

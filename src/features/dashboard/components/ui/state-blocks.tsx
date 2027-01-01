@@ -1,3 +1,5 @@
+'use client';
+
 import { type ReactNode } from 'react';
 import { AlertCircle, Inbox, RefreshCw } from 'lucide-react';
 import { Button } from '@common/components';

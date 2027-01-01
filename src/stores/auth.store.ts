@@ -1,3 +1,5 @@
+'use client';
+
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { STORAGE_KEYS } from '@common/constants';
@@ -8,6 +10,8 @@ import { useCartStore } from './cart.store';
 interface AuthState {
   user: UserProfile | null;
   accessToken: string | null;
+  hasHydrated: boolean;
+  setHasHydrated: (hydrated: boolean) => void;
   setAuth: (user: UserProfile, accessToken: string) => void;
   updateUser: (partial: Partial<UserProfile>) => void;
   logout: () => void;
@@ -18,6 +22,8 @@ export const useAuthStore = create<AuthState>()(
     (set) => ({
       user: null,
       accessToken: null,
+      hasHydrated: false,
+      setHasHydrated: (hydrated) => set({ hasHydrated: hydrated }),
       setAuth: (user, accessToken) => {
         set({ user, accessToken });
         if (isInternalRole(user.role)) {
@@ -35,6 +41,16 @@ export const useAuthStore = create<AuthState>()(
         set({ user: null, accessToken: null });
       },
     }),
-    { name: STORAGE_KEYS.AUTH }
+    {
+      name: STORAGE_KEYS.AUTH,
+      skipHydration: true,
+      partialize: (state) => ({
+        user: state.user,
+        accessToken: state.accessToken,
+      }),
+      onRehydrateStorage: () => (state) => {
+        state?.setHasHydrated(true);
+      },
+    }
   )
 );
