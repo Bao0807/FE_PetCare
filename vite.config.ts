@@ -1,8 +1,9 @@
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'node:path';
+import { resolveSiteOrigin } from './scripts/site-origin.mjs';
 
-export default defineConfig({
+const config = {
   plugins: [react()],
   resolve: {
     alias: {
@@ -30,4 +31,14 @@ export default defineConfig({
     port: 5173,
     open: false,
   },
+};
+
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, __dirname, 'VITE_');
+  const siteOrigin = resolveSiteOrigin(env.VITE_SITE_URL, env.VITE_API_BASE_URL, process.env.VERCEL_PROJECT_PRODUCTION_URL);
+
+  return {
+    ...config,
+    define: { 'import.meta.env.VITE_SITE_URL': JSON.stringify(siteOrigin) },
+  };
 });

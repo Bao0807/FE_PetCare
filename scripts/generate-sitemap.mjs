@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import { loadEnv } from 'vite';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { resolveSiteOrigin } from './site-origin.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
@@ -9,7 +10,7 @@ const distDir = path.join(rootDir, 'dist');
 
 const env = loadEnv('production', rootDir, 'VITE_');
 
-const siteUrl = (env.VITE_SITE_URL || 'https://fe-pet-care.vercel.app').replace(/\/$/, '');
+const siteUrl = resolveSiteOrigin(env.VITE_SITE_URL, env.VITE_API_BASE_URL, process.env.VERCEL_PROJECT_PRODUCTION_URL);
 const apiBaseUrl = (env.VITE_API_BASE_URL || '').replace(/\/$/, '');
 const useMock = env.VITE_USE_MOCK === 'true';
 const today = new Date().toISOString().split('T')[0];
