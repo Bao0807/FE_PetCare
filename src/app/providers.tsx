@@ -24,6 +24,15 @@ export function Providers({ children }: { children: ReactNode }) {
       })
   );
 
+  const [compact, setCompact] = useState(false);
+  useEffect(() => {
+    const media = window.matchMedia('(max-width: 1023px)');
+    const update = () => setCompact(media.matches);
+    update();
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
+
   const hasHydrated = useAuthStore((s) => s.hasHydrated);
   const userId = useAuthStore((s) => s.user?.id ?? null);
   const userRole = useAuthStore((s) => s.user?.role);
@@ -103,7 +112,7 @@ export function Providers({ children }: { children: ReactNode }) {
       </Suspense>
       {children}
       <Toaster
-        position="bottom-right"
+        position={compact ? 'top-center' : 'bottom-right'}
         toastOptions={{
           classNames: {
             toast:

@@ -10,7 +10,6 @@ import {
   CalendarClock,
   CheckCircle2,
   Clock,
-  Download,
   Eye,
   FileText,
   Mail,
@@ -55,6 +54,7 @@ import {
   type DashboardColumnDef,
   type QuickFilterCardItem,
 } from '../components/ui';
+import { ExportMenu } from '../components/ExportMenu';
 import { exportCsvFile } from '../utils/csvExport';
 
 import { ExceptionActions, OrderConfirmation, OrderHistory, VisitActions, needsConfirmation, type Command } from './OrderActions';
@@ -62,10 +62,11 @@ import { apiRequest } from '@lib/apiClient';
 import { useAuthStore } from '@stores/auth.store';
 
 function ProgressBadge({ order }: { order: AdminOrderRecord }) {
-  const tone = order.refundStatus === 'PENDING' || order.fulfillmentStatus === 'DELIVERY_FAILED'
-    || order.bookings.some(b => b.status === 'NO_SHOW') ? 'rose'
-    : order.status === 'COMPLETED' ? 'emerald' : order.status === 'CANCELLED' ? 'slate'
-      : order.status === 'FAILED' ? 'rose' : order.status === 'PENDING_PAYMENT' ? 'amber' : 'sky';
+  const tone = order.refundStatus === 'PENDING' ? 'amber'
+    : order.refundStatus === 'REFUNDED' ? 'emerald'
+      : order.fulfillmentStatus === 'DELIVERY_FAILED' || order.bookings.some(b => b.status === 'NO_SHOW') ? 'rose'
+        : order.status === 'COMPLETED' ? 'emerald' : order.status === 'CANCELLED' ? 'slate'
+          : order.status === 'FAILED' ? 'rose' : order.status === 'PENDING_PAYMENT' ? 'amber' : 'sky';
   return <StatusBadge tone={tone} withDot>{orderLabel(order)}</StatusBadge>;
 }
 
@@ -527,16 +528,15 @@ export default function OrdersPage({ counter = false }: { counter?: boolean }) {
           </Select>}
         </div>
 
-        {!staff && <Button
-          variant="secondary"
-          size="sm"
-          onClick={handleExportCsv}
+        {!staff && <ExportMenu
           disabled={orders.length === 0}
-          className="h-9 min-h-9 shrink-0 rounded-lg px-3.5 text-xs"
-        >
-          <Download className="h-3.5 w-3.5" aria-hidden="true" />
-          Xuất CSV ({orders.length})
-        </Button>}
+          count={orders.length}
+          onCsv={handleExportCsv}
+          onExcel={async () => {
+            const { exportOrders } = await import('../utils/excelExport');
+            await exportOrders(orders, getTodayIsoDate());
+          }}
+        />}
       </div>
 
       {hasDrilldownParams && (
@@ -825,6 +825,18 @@ export default function OrdersPage({ counter = false }: { counter?: boolean }) {
                   </div>
                 </section>
                 <OrderHistory key={selectedOrder.orderId} order={selectedOrder} />
+                {selectedOrder.paymentMethod === 'VNPAY' && selectedOrder.refundStatus && (
+                  <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-3.5 py-2.5 text-xs text-amber-900">
+                    <strong className="block font-semibold">
+                      {selectedOrder.refundStatus === 'PENDING' ? 'Chờ xác nhận hoàn tiền (VNPay Sandbox)' : 'Đã xác nhận hoàn tiền (VNPay Sandbox)'}
+                    </strong>
+                    <span>
+                      {selectedOrder.refundStatus === 'PENDING'
+                        ? 'Chỉ chủ đơn hàng mới có thao tác Xác nhận đã nhận tiền hoàn (mô phỏng) trên trang Đơn hàng của tôi. Quản trị và nhân viên chỉ xem trạng thái đối soát.'
+                        : 'Chủ đơn hàng đã xác nhận hoàn tiền mô phỏng cho giao dịch này.'}
+                    </span>
+                  </div>
+                )}
                 {!staff && <ExceptionActions order={selectedOrder} pending={update.isPending} run={run} />}
                 {confirmation && (
                   <OrderConfirmation order={selectedOrder} command={confirmation} pending={update.isPending}

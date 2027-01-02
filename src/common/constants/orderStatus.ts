@@ -72,9 +72,9 @@ export const paymentNames = {
 export const deliveryLabels: Record<FulfillmentStatus, string> = {
   PENDING: 'Chờ xác nhận',
   PREPARING: 'Đang chuẩn bị hàng',
-  SHIPPING: 'Đang giao hàng',
+  SHIPPING: 'Đang giao',
   READY: 'Sẵn sàng nhận hàng',
-  DELIVERED: 'Đã giao hàng',
+  DELIVERED: 'Giao thành công',
   DELIVERY_FAILED: 'Giao thất bại',
   CANCELLED: 'Đã hủy',
 };
@@ -85,7 +85,9 @@ export function paid(order: OrderRecord) {
 }
 
 export function paymentLabel(order: OrderRecord) {
-  if (order.refundStatus) return order.refundStatus === 'PENDING' ? 'Chờ hoàn tiền' : 'Đã hoàn tiền';
+  if (order.refundStatus) return order.refundStatus === 'PENDING' ? 'Chờ xác nhận hoàn tiền' : 'Đã hoàn tiền';
+  if (order.paymentStatus === 'REFUND_PENDING') return 'Chờ xác nhận hoàn tiền';
+  if (order.paymentStatus === 'REFUNDED') return 'Đã hoàn tiền';
   if (paid(order)) return 'Đã thanh toán';
   if (order.status === 'CANCELLED') return 'Đã hủy thanh toán';
   return order.status === 'FAILED' ? 'Thanh toán thất bại' : 'Chưa thanh toán';
@@ -109,23 +111,75 @@ export function orderLabel(order: OrderRecord) {
   return current.status === 'CONFIRMED' ? 'Chờ khách đến' : BOOKING_STATUS_META[current.status].label;
 }
 
+export function getRemainingHoldSeconds(
+  order: Pick<OrderRecord, 'status' | 'expiresAt' | 'remainingHoldSeconds'>,
+  nowMs = Date.now(),
+  syncedAtMs?: number
+): number {
+  if (order.status !== 'PENDING_PAYMENT') return 0;
+  if (typeof order.remainingHoldSeconds === 'number') {
+    const elapsed = syncedAtMs ? Math.max(0, Math.floor((nowMs - syncedAtMs) / 1000)) : 0;
+    return Math.max(0, order.remainingHoldSeconds - elapsed);
+  }
+  if (!order.expiresAt) return 0;
+  const endMs = Date.parse(order.expiresAt);
+  if (Number.isNaN(endMs)) return 0;
+  return Math.max(0, Math.ceil((endMs - nowMs) / 1000));
+}
+
+export function canContinueVnpayPayment(
+  order: Pick<OrderRecord, 'status' | 'paymentMethod' | 'expiresAt' | 'remainingHoldSeconds'>,
+  nowMs = Date.now(),
+  syncedAtMs?: number
+): boolean {
+  return (
+    order.status === 'PENDING_PAYMENT' &&
+    (order.paymentMethod ?? 'VNPAY') === 'VNPAY' &&
+    getRemainingHoldSeconds(order, nowMs, syncedAtMs) > 0
+  );
+}
+
+export function isExpiredPendingOrder(
+  order: Pick<OrderRecord, 'status' | 'cancelReason' | 'expiresAt' | 'remainingHoldSeconds'>,
+  nowMs = Date.now(),
+  syncedAtMs?: number
+): boolean {
+  if (order.status === 'CANCELLED' && order.cancelReason === 'EXPIRED_5M_UNPAID') return true;
+  if (order.status !== 'PENDING_PAYMENT') return false;
+  if (typeof order.remainingHoldSeconds !== 'number' && !order.expiresAt) return false;
+  return getRemainingHoldSeconds(order, nowMs, syncedAtMs) <= 0;
+}
+
+export function canConfirmSimulatedRefund(
+  order: Pick<OrderRecord, 'status' | 'paymentMethod' | 'refundStatus' | 'paymentStatus'>
+): boolean {
+  return (
+    ['CANCELLED', 'FAILED'].includes(order.status) &&
+    (order.paymentMethod ?? 'VNPAY') === 'VNPAY' &&
+    (order.refundStatus === 'PENDING' || order.paymentStatus === 'REFUND_PENDING')
+  );
+}
+
 export function canCancelOrder(order: OrderRecord) {
-  return ['PENDING_PAYMENT', 'PROCESSING'].includes(order.status) && !paid(order)
-    && !['SHIPPING', 'DELIVERED', 'DELIVERY_FAILED'].includes(order.fulfillmentStatus ?? '')
-    && order.bookings.every(b => ['CONFIRMED', 'PENDING_PAYMENT', 'NO_SHOW', 'CANCELLED'].includes(b.status));
+  if (!['PENDING_PAYMENT', 'PAID', 'PROCESSING'].includes(order.status)) return false;
+  if (['SHIPPING', 'DELIVERED', 'DELIVERY_FAILED'].includes(order.fulfillmentStatus ?? '')) return false;
+  if (!order.bookings.every(b => ['CONFIRMED', 'PENDING_PAYMENT', 'NO_SHOW', 'CANCELLED'].includes(b.status))) {
+    return false;
+  }
+  const method = order.paymentMethod ?? 'VNPAY';
+  return method === 'VNPAY' || !paid(order);
 }
 
 export function productAction(order: OrderRecord) {
   if (!['PAID', 'PROCESSING'].includes(order.status)) return null;
   switch (order.fulfillmentStatus) {
-    case 'DELIVERY_FAILED': return { action: 'RETRY', label: 'Giao lại' };
     case 'PENDING': return { action: 'PROCESSING', label: 'Xác nhận đơn' };
     case 'PREPARING': return order.deliveryMethod === 'HOME_DELIVERY'
       ? { action: 'SHIPPING', label: 'Bắt đầu giao hàng' }
       : { action: 'READY', label: 'Báo sẵn sàng nhận' };
     case 'SHIPPING': return order.paymentMethod === 'COD' && !paid(order)
       ? { action: 'DELIVER_AND_COLLECT', label: 'Xác nhận đã giao và thu tiền' }
-      : { action: 'DELIVERED', label: 'Xác nhận đã giao' };
+      : { action: 'DELIVERED', label: 'Giao thành công' };
     case 'READY': return { action: 'DELIVERED', label: 'Xác nhận khách đã lấy' };
     default: return null;
   }

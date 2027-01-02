@@ -68,3 +68,15 @@ test('strips generic duplicate middle text when message echoes title', () => {
   assert.equal(unknown.description, '');
   assert.equal(unknown.showOrderTag, true);
 });
+
+test('formats admin/vnpay cancel-refund notifications consistently without 1-3 day promise', () => {
+  const refundPending = formatNotificationDisplay(
+    makeNotif({
+      title: 'Đã hủy đơn · Chờ xác nhận hoàn tiền',
+      message: 'Đơn #PC736648 · Đã hủy đơn · Chờ xác nhận hoàn tiền',
+    })
+  );
+  assert.equal(refundPending.title, 'Đơn #PC736648 đã hủy · Chờ xác nhận hoàn tiền');
+  assert.equal(refundPending.tone, 'warning');
+  assert.doesNotMatch(refundPending.description, /1–3 ngày|1-3 ngày/);
+});

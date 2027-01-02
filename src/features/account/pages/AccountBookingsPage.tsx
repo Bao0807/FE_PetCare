@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { CalendarCheck, CalendarClock, ChevronRight, Download, Eye, MapPin, PawPrint, QrCode, RotateCcw, ShoppingBag } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { Link } from '@lib/router-compat';
-import { toast } from 'sonner';
+import { downloadBookingTicket } from '@common/utils/bookingTicket';
 import { Badge, Button, Modal, SeoHead, Skeleton } from '@common/components';
 import { BOOKING_STATUS_META, ROUTES, type BookingStatus } from '@common/constants';
 import { cn, formatDateVi } from '@common/utils';
@@ -80,20 +80,6 @@ export default function AccountBookingsPage() {
     () => allBookings.filter((b) => matchesBookingFilter(b, filter)),
     [allBookings, filter]
   );
-
-  const handleDownloadQr = (bk: FlattenedBooking) => {
-    const svg = document.getElementById(`account-qr-${bk.bookingId}`);
-    if (!svg) return;
-    const serialized = new XMLSerializer().serializeToString(svg);
-    const blob = new Blob([serialized], { type: 'image/svg+xml;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `beokie-qr-${bk.orderCode}.svg`;
-    link.click();
-    URL.revokeObjectURL(url);
-    toast.success('Đã tải xuống vé QR check-in!');
-  };
 
   const rebookUrl = (bk: FlattenedBooking) => {
     const q = new URLSearchParams();
@@ -318,7 +304,7 @@ export default function AccountBookingsPage() {
                     size={192}
                   />
                 </div>
-                <Button variant="secondary" size="sm" onClick={() => handleDownloadQr(selectedBooking)}>
+                <Button variant="secondary" size="sm" onClick={() => downloadBookingTicket(`account-qr-${selectedBooking.bookingId}`, selectedBooking, selectedBooking.orderCode)}>
                   <Download className="w-4 h-4" aria-hidden="true" /> Lưu ảnh vé QR
                 </Button>
               </div>

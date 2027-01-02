@@ -1,6 +1,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { orderActions, orderLabel, paymentLabel, productAction, matchesOrderStatus } from '../src/common/constants/orderStatus.ts';
+import {
+  canCancelOrder,
+  canConfirmSimulatedRefund,
+  canContinueVnpayPayment,
+  deliveryLabels,
+  orderActions,
+  orderLabel,
+  paymentLabel,
+  productAction,
+  matchesOrderStatus,
+} from '../src/common/constants/orderStatus.ts';
 import { reviewSchema, serializeSchema } from '../src/common/components/seo/reviewSchema.ts';
 
 test('cash collection becomes available at check-in, independently of service progress', () => {
@@ -17,16 +27,46 @@ test('cash collection becomes available at check-in, independently of service pr
   assert.equal(orderLabel({ ...paid, bookings: [{ status: 'READY_FOR_PICKUP' }] }), 'Chờ khách đến đón');
 });
 
-test('delivery combines COD confirmation, pickup needs its own cash collection', () => {
-  const shipping = { status: 'PROCESSING', paymentMethod: 'COD', fulfillmentStatus: 'SHIPPING', bookings: [] };
+test('delivery completes in 3 steps without failure/return, COD combines collect & handover', () => {
+  const preparing = { status: 'PROCESSING', paymentMethod: 'COD', deliveryMethod: 'HOME_DELIVERY', fulfillmentStatus: 'PREPARING', bookings: [] };
+  assert.equal(canCancelOrder(preparing), true);
+  assert.equal(productAction(preparing).action, 'SHIPPING');
+
+  const shipping = { ...preparing, fulfillmentStatus: 'SHIPPING' };
   assert.equal(productAction(shipping).action, 'DELIVER_AND_COLLECT');
+  assert.equal(canCancelOrder(shipping), false);
   assert.deepEqual(orderActions(shipping), []);
-  assert.equal(productAction({ ...shipping, paymentMethod: 'VNPAY', revenueRecognized: true }).action, 'DELIVERED');
-  const counter = { ...shipping, fulfillmentStatus: 'READY', paymentMethod: 'PAY_AT_STORE' };
-  assert.deepEqual(orderActions(counter), ['PAID', 'CANCELLED']);
-  assert.deepEqual(orderActions({ ...counter, revenueRecognized: true }), []);
-  assert.equal(productAction({ ...counter, status: 'CANCELLED' }), null);
-  assert.equal(orderLabel({ ...counter, refundStatus: 'PENDING' }), 'Chờ hoàn tiền');
+
+  const vnpayShipping = { ...shipping, paymentMethod: 'VNPAY', revenueRecognized: true };
+  assert.equal(productAction(vnpayShipping).action, 'DELIVERED');
+  assert.equal(productAction(vnpayShipping).label, 'Giao thành công');
+  assert.equal(deliveryLabels.DELIVERED, 'Giao thành công');
+  assert.equal(productAction({ ...shipping, fulfillmentStatus: 'DELIVERY_FAILED' }), null);
+
+  const counterReady = { status: 'PROCESSING', deliveryMethod: 'PICKUP_AT_BRANCH', fulfillmentStatus: 'READY', paymentMethod: 'PAY_AT_STORE', bookings: [] };
+  assert.deepEqual(orderActions(counterReady), ['PAID', 'CANCELLED']);
+  assert.deepEqual(orderActions({ ...counterReady, revenueRecognized: true }), []);
+  assert.equal(productAction({ ...counterReady, status: 'CANCELLED' }), null);
+  assert.equal(orderLabel({ ...counterReady, refundStatus: 'PENDING' }), 'Chờ xác nhận hoàn tiền');
+});
+
+test('VNPAY prepaid follows same handover/checkin limit and supports continue/refund helpers', () => {
+  const prepaidPreparing = { status: 'PAID', paymentMethod: 'VNPAY', deliveryMethod: 'HOME_DELIVERY', fulfillmentStatus: 'PREPARING', revenueRecognized: true, bookings: [{ status: 'CONFIRMED' }] };
+  assert.equal(canCancelOrder(prepaidPreparing), true);
+  assert.equal(canCancelOrder({ ...prepaidPreparing, fulfillmentStatus: 'SHIPPING' }), false);
+  assert.equal(canCancelOrder({ ...prepaidPreparing, bookings: [{ status: 'CHECKED_IN' }] }), false);
+
+  const pickupVnpayReady = { status: 'PAID', paymentMethod: 'VNPAY', deliveryMethod: 'PICKUP_AT_BRANCH', fulfillmentStatus: 'READY', revenueRecognized: true, bookings: [] };
+  assert.equal(canCancelOrder(pickupVnpayReady), true);
+  assert.equal(canCancelOrder({ ...pickupVnpayReady, fulfillmentStatus: 'DELIVERED' }), false);
+
+  const pendingHold = { status: 'PENDING_PAYMENT', paymentMethod: 'VNPAY', remainingHoldSeconds: 120 };
+  assert.equal(canContinueVnpayPayment(pendingHold, 1000, 1000), true);
+  assert.equal(canContinueVnpayPayment(pendingHold, 125_000, 1000), false);
+
+  const awaitingRefund = { status: 'CANCELLED', paymentMethod: 'VNPAY', refundStatus: 'PENDING' };
+  assert.equal(canConfirmSimulatedRefund(awaitingRefund), true);
+  assert.equal(canConfirmSimulatedRefund({ ...awaitingRefund, refundStatus: 'REFUNDED' }), false);
 });
 
 test('an outstanding service or product remains visible after the other half of a combo is delivered', () => {

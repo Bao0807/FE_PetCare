@@ -20,10 +20,14 @@ export function exportCsvFile(
   ];
   const csvContent = `\uFEFF${lines.join('\r\n')}`;
   const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  downloadFile(filename.endsWith('.csv') ? filename : `${filename}.csv`, blob);
+}
+
+export function downloadFile(filename: string, blob: Blob) {
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
   anchor.href = url;
-  anchor.download = filename.endsWith('.csv') ? filename : `${filename}.csv`;
+  anchor.download = filename;
   document.body.appendChild(anchor);
   anchor.click();
   document.body.removeChild(anchor);

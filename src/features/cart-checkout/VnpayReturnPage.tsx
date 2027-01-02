@@ -5,7 +5,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, CheckCircle2, Download, ShoppingBag, XCircle } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { Link, useLocation } from '@lib/router-compat';
-import { toast } from 'sonner';
+import { downloadBookingTicket } from '@common/utils/bookingTicket';
 import { Badge, Button, Card, Container, SeoHead, Skeleton } from '@common/components';
 import { buttonVariants } from '@common/components/ui/Button';
 import { ROUTES } from '@common/constants';
@@ -33,20 +33,6 @@ export default function VnpayReturnPage() {
   const [loading, setLoading] = useState(true);
   const [result, setResult] = useState<VerifyResultState | null>(null);
 
-  const handleDownloadQr = (bookingId: string, orderCode: string) => {
-    const svg = document.getElementById(`qr-svg-${bookingId}`);
-    if (!svg) return;
-    const serialized = new XMLSerializer().serializeToString(svg);
-    const blob = new Blob([serialized], { type: 'image/svg+xml;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `petcare-qr-${orderCode}.svg`;
-    link.click();
-    URL.revokeObjectURL(url);
-    toast.success('Đã tải xuống vé QR check-in!');
-  };
-
   useEffect(() => {
     if (!hydrated) return;
     const rawSearch = window.location.search;
@@ -72,8 +58,8 @@ export default function VnpayReturnPage() {
         const res = await request;
         if (!active) return;
         setResult(res);
-        if (res.success && res.order) {
-          clearPurchasedCart(res.order.orderId);
+        if (res.order) {
+          if (res.success) clearPurchasedCart(res.order.orderId);
           void queryClient.invalidateQueries({ queryKey: ['my-orders'] });
           void queryClient.invalidateQueries({ queryKey: ['my-notifications'] });
           void queryClient.invalidateQueries({ queryKey: ['time-slots'] });
@@ -91,13 +77,15 @@ export default function VnpayReturnPage() {
             message?: string;
           };
           if (details.lateConflict) {
+            void queryClient.invalidateQueries({ queryKey: ['my-orders'] });
+            void queryClient.invalidateQueries({ queryKey: ['my-notifications'] });
             setResult({
               success: false,
               lateConflict: true,
               order: details.order ?? null,
               message:
                 details.message ||
-                'Đơn hàng đã hết thời gian giữ chỗ trước khi thanh toán hoàn tất. Hệ thống đã ghi nhận yêu cầu hoàn tiền tự động.',
+                'Đơn hàng đã hết thời gian giữ chỗ hoặc bị hủy trước khi thanh toán hoàn tất. Giao dịch đã được ghi nhận để đối soát (Chờ xác nhận hoàn tiền).',
             });
             return;
           }
@@ -155,7 +143,7 @@ export default function VnpayReturnPage() {
                 <Button
                   variant="secondary"
                   size="sm"
-                  onClick={() => handleDownloadQr(bk.bookingId, result.order!.orderCode)}
+                  onClick={() => downloadBookingTicket(`qr-svg-${bk.bookingId}`, bk, result.order!.orderCode)}
                 >
                   <Download className="w-3.5 h-3.5" /> Lưu ảnh QR
                 </Button>
@@ -255,27 +243,27 @@ export default function VnpayReturnPage() {
               )}
             </div>
           </Card>
-        ) : result?.lateConflict ? (
+        ) : result?.lateConflict || result?.order?.refundStatus ? (
           <Card className="mx-auto max-w-lg space-y-4 text-center">
-            <AlertTriangle className="mx-auto h-14 w-14 text-amber-600" />
-            {result.order && <Badge variant="warning">Đơn hàng #{result.order.orderCode} · Chờ hoàn tiền</Badge>}
+            {result.order?.refundStatus === 'REFUNDED'
+              ? <CheckCircle2 className="mx-auto h-14 w-14 text-emerald-700" />
+              : <AlertTriangle className="mx-auto h-14 w-14 text-amber-600" />}
+            {result.order && <Badge variant="neutral">Đơn hàng #{result.order.orderCode}</Badge>}
             <h1 className="font-serif text-2xl sm:text-3xl font-semibold text-ink">
-              Đơn hàng đã hết thời gian giữ chỗ
+              {result.order?.refundStatus === 'REFUNDED'
+                ? 'Đã hoàn tiền (mô phỏng VNPay Sandbox)'
+                : 'Chờ xác nhận hoàn tiền (VNPay Sandbox)'}
             </h1>
             <p className="text-sm text-ink-muted leading-relaxed">{result.message}</p>
-            <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900 text-left">
-              Nếu tài khoản của bạn đã bị trừ tiền từ VNPay, giao dịch đã được ghi nhận ở trạng thái{' '}
-              <strong>Chờ hoàn tiền</strong>. Đội ngũ Beokie PetCare sẽ đối soát và hoàn tiền trong 1–3 ngày làm việc hoặc hỗ trợ ngay qua mục Tin nhắn hỗ trợ.
-            </p>
             <div className="flex flex-wrap justify-center gap-3 pt-1">
+              <Link to={ROUTES.ACCOUNT_MESSAGES} className={buttonVariants({ variant: 'cta', size: 'md' })}>
+                Liên hệ hỗ trợ
+              </Link>
               {user && (
-                <Link to={ROUTES.ACCOUNT_ORDERS} className={buttonVariants({ variant: 'cta', size: 'md' })}>
+                <Link to={ROUTES.ACCOUNT_ORDERS} className={buttonVariants({ variant: 'secondary', size: 'md' })}>
                   Xem đơn hàng của tôi
                 </Link>
               )}
-              <Link to={ROUTES.ACCOUNT_MESSAGES} className={buttonVariants({ variant: 'secondary', size: 'md' })}>
-                Liên hệ hỗ trợ
-              </Link>
               <Link to={ROUTES.HOME} className={buttonVariants({ variant: 'ghost', size: 'md' })}>
                 Về trang chủ
               </Link>

@@ -98,6 +98,8 @@ export interface OrderRecord {
   paymentStatus?: 'UNPAID' | 'PAID' | 'FAILED' | 'CANCELLED' | 'REFUND_PENDING' | 'REFUNDED';
   fulfillmentStatus?: FulfillmentStatus | null;
   refundStatus?: 'PENDING' | 'REFUNDED' | null;
+  cancelReason?: string | null;
+  remainingHoldSeconds?: number | null;
   subtotal: number;
   discountAmount: number;
   shippingFee: number;
@@ -111,6 +113,7 @@ export interface OrderRecord {
   invoicePdfUrl?: string;
   productItems: Array<{
     productId: string;
+    comboId?: string | null;
     slug?: string | null;
     name: string;
     imageUrl?: string | null;
@@ -132,6 +135,9 @@ export interface OrderRecord {
     petName: string;
     status: BookingStatus;
     qrToken: string;
+    petType?: PetBookingInfo['petType'] | null;
+    petWeightKg?: number | null;
+    petNotes?: string | null;
   }>;
 }
 

@@ -112,10 +112,16 @@ const ORDER_STATUS_TEMPLATES: Record<string, StatusTemplate> = {
     tone: 'danger',
   },
   'Đã hủy đơn · Chờ hoàn tiền': {
-    title: (prefix) => `${prefix} đã hủy · Chờ hoàn tiền`,
+    title: (prefix) => `${prefix} đã hủy · Chờ xác nhận hoàn tiền`,
     description: () =>
-      'Đơn hàng đã hủy thành công và đang trong quá trình đối soát hoàn tiền.',
-    tone: 'danger',
+      'Đơn hàng đã hủy và hoàn trả tồn kho / khung giờ. Giao dịch chuyển sang Chờ xác nhận hoàn tiền.',
+    tone: 'warning',
+  },
+  'Đã hủy đơn · Chờ xác nhận hoàn tiền': {
+    title: (prefix) => `${prefix} đã hủy · Chờ xác nhận hoàn tiền`,
+    description: () =>
+      'Đơn hàng đã hủy và hoàn trả tồn kho / khung giờ. Bạn có thể xác nhận hoàn tiền mô phỏng trên trang Đơn hàng của tôi.',
+    tone: 'warning',
   },
   'Đã xác nhận hoàn đủ tiền': {
     title: (prefix) => `${prefix} đã hoàn tiền thành công`,

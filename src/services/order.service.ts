@@ -247,6 +247,7 @@ export const orderService = {
       const product = allProducts.find((p) => p.id === item.productId)!;
       return {
         productId: item.productId,
+        comboId: item.comboId,
         name: product.name,
         quantity: item.quantity,
         unitPrice: product.price,
@@ -498,32 +499,120 @@ export const orderService = {
     ) {
       throw new Error('Bạn không có quyền hủy đơn hàng này.');
     }
-    if (target.status !== 'PENDING_PAYMENT' && target.status !== 'PROCESSING') {
-      throw new Error('Chỉ có thể hủy đơn đang chờ thanh toán hoặc đang chuẩn bị.');
+    if (!['PENDING_PAYMENT', 'PAID', 'PROCESSING'].includes(target.status)) {
+      throw new Error('Đơn hàng hiện tại không thể tự hủy.');
     }
-    if (target.bookings.some((bk) => bk.status === 'IN_SERVICE' || bk.status === 'COMPLETED')) {
-      throw new Error('Không thể hủy đơn vì lịch hẹn dịch vụ đang được thực hiện hoặc đã hoàn thành.');
+    if (['SHIPPING', 'DELIVERED', 'DELIVERY_FAILED'].includes(target.fulfillmentStatus ?? '')) {
+      throw new Error('Đơn đã chuyển sang giao hàng hoặc đã bàn giao, không thể hủy.');
+    }
+    if (
+      target.bookings.some(
+        (bk) => !['PENDING_PAYMENT', 'CONFIRMED', 'NO_SHOW', 'CANCELLED'].includes(bk.status)
+      )
+    ) {
+      throw new Error('Đơn có lịch hẹn đã check-in hoặc đang thực hiện dịch vụ, không thể hủy toàn đơn.');
+    }
+    const method = target.paymentMethod ?? 'VNPAY';
+    const isPaid = target.paymentStatus === 'PAID' || target.revenueRecognized || target.status === 'PAID';
+    if (method !== 'VNPAY' && isPaid) {
+      throw new Error('Đơn đã thu tiền mặt, không thể tự hủy.');
     }
 
-    if (target.status === 'PROCESSING') {
-      restoreProductStock(target.productItems);
-    }
+    restoreProductStock(target.productItems);
 
+    const paidVnpay = method === 'VNPAY' && isPaid;
     const updated: AdminOrderRecord = {
       ...target,
       status: 'CANCELLED',
+      fulfillmentStatus: target.productItems.length > 0 ? 'CANCELLED' : target.fulfillmentStatus,
+      refundStatus: paidVnpay ? 'PENDING' : target.refundStatus,
+      paymentStatus: paidVnpay ? 'REFUND_PENDING' : 'CANCELLED',
+      revenueRecognized: false,
       bookings: target.bookings.map((bk) => ({ ...bk, status: 'CANCELLED' })),
     };
     mockAdminStore.saveOrderMutation(updated);
     notificationService.pushNotification({
       userId: updated.customerId,
-      category: updated.bookings.length > 0 ? 'BOOKING' : 'ORDER',
+      category: 'ORDER',
       tone: 'warning',
-      title: `Đơn hàng #${updated.orderCode} đã được hủy`,
-      message:
-        updated.bookings.length > 0
-          ? 'Đơn hàng đã hủy thành công và khung giờ lịch hẹn đã được hoàn trả về chi nhánh.'
-          : 'Đơn hàng đã được hủy theo yêu cầu của bạn.',
+      title: paidVnpay
+        ? `Đã hủy đơn #${updated.orderCode} · Chờ xác nhận hoàn tiền`
+        : `Đã hủy đơn #${updated.orderCode}`,
+      message: paidVnpay
+        ? 'Đơn hàng đã hủy, hoàn trả tồn kho / khung giờ và chuyển sang Chờ xác nhận hoàn tiền.'
+        : 'Đơn hàng đã được hủy theo yêu cầu và hoàn trả khung giờ / tồn kho.',
+      actionPath: ROUTES.ACCOUNT_ORDERS,
+      orderCode: updated.orderCode,
+    });
+    return updated;
+  },
+
+  async continuePayment(orderId: string): Promise<CheckoutResponse> {
+    if (!USE_MOCK) {
+      return apiRequest<CheckoutResponse>(API_ENDPOINTS.ORDERS.CONTINUE_PAYMENT(orderId), {
+        method: 'POST',
+      });
+    }
+    await delay(140);
+    const currentUser = getStoredAuthUser();
+    const target = mockAdminStore.getAllOrders().find((o) => o.orderId === orderId);
+    if (!target) throw new Error('Không tìm thấy đơn hàng.');
+    if (currentUser && target.customerId && target.customerId !== currentUser.id) {
+      throw new Error('Bạn không có quyền thanh toán cho đơn hàng này.');
+    }
+    if ((target.paymentMethod ?? 'VNPAY') !== 'VNPAY' || target.status !== 'PENDING_PAYMENT') {
+      throw new Error('Đơn hàng không còn ở trạng thái Chờ thanh toán.');
+    }
+    if (target.expiresAt && Date.parse(target.expiresAt) <= Date.now()) {
+      throw new Error('Đơn hàng đã hết thời gian giữ chỗ 5 phút. Vui lòng dùng Đặt lại để tạo đơn mới.');
+    }
+    return {
+      orderId: target.orderId,
+      orderCode: target.orderCode,
+      totalAmount: target.totalAmount,
+      expiresAt: target.expiresAt,
+      vnpayPaymentUrl: `${ROUTES.VNPAY_RETURN}?vnp_ResponseCode=00&vnp_TxnRef=${target.orderCode}&orderId=${target.orderId}&method=VNPAY&mock=1`,
+    };
+  },
+
+  async confirmRefundSimulated(orderId: string): Promise<OrderRecord> {
+    if (!USE_MOCK) {
+      return apiRequest<OrderRecord>(API_ENDPOINTS.ORDERS.CONFIRM_REFUND(orderId), {
+        method: 'PATCH',
+      });
+    }
+    await delay(150);
+    const currentUser = getStoredAuthUser();
+    const target = mockAdminStore.getAllOrders().find((o) => o.orderId === orderId);
+    if (!target) throw new Error('Không tìm thấy đơn hàng.');
+    if (
+      currentUser?.role !== 'CUSTOMER' || target.paymentMethod !== 'VNPAY' ||
+      ((target.customerId && target.customerId !== currentUser.id) ||
+        (!target.customerId &&
+          target.customerEmail.toLowerCase() !== currentUser.email.toLowerCase()))
+    ) {
+      throw new Error('Chỉ chủ đơn hàng mới được xác nhận đã nhận tiền hoàn (mô phỏng).');
+    }
+    if (target.refundStatus === 'REFUNDED') {
+      throw new Error('Đơn hàng này đã được xác nhận hoàn tiền trước đó.');
+    }
+    if (!['CANCELLED', 'FAILED'].includes(target.status) || target.refundStatus !== 'PENDING') {
+      throw new Error('Đơn hàng chưa ở trạng thái Chờ xác nhận hoàn tiền.');
+    }
+
+    const updated: AdminOrderRecord = {
+      ...target,
+      refundStatus: 'REFUNDED',
+      paymentStatus: 'REFUNDED',
+      revenueRecognized: false,
+    };
+    mockAdminStore.saveOrderMutation(updated);
+    notificationService.pushNotification({
+      userId: updated.customerId,
+      category: 'ORDER',
+      tone: 'success',
+      title: `Đã xác nhận hoàn tiền đơn #${updated.orderCode}`,
+      message: 'Trạng thái thanh toán của đơn hàng đã chuyển sang Đã hoàn tiền (mô phỏng Sandbox).',
       actionPath: ROUTES.ACCOUNT_ORDERS,
       orderCode: updated.orderCode,
     });

@@ -2,7 +2,8 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { Check, Clock, LoaderCircle, ShoppingBag, X } from 'lucide-react';
-import { ORDER_STATUS_META } from '@common/constants';
+import { ORDER_STATUS_META, deliveryLabels } from '@common/constants';
+import type { FulfillmentStatus } from '@common/types';
 import { cn, formatCurrency, formatDateTimeVi, resolveImageUrl } from '@common/utils';
 import { getRecentCustomerOrders, type ChatAttachedOrder } from './supportChatApi';
 
@@ -89,6 +90,16 @@ export function RecentOrderPicker({
                 label: order.status,
                 variant: 'neutral' as const,
               };
+              const displayStatusLabel =
+                order.refundStatus === 'REFUNDED' || order.paymentStatus === 'REFUNDED'
+                  ? 'Đã hoàn tiền'
+                  : order.refundStatus === 'PENDING' || order.paymentStatus === 'REFUND_PENDING'
+                    ? 'Chờ xác nhận hoàn tiền'
+                    : (order.status === 'PROCESSING' || order.status === 'PAID') &&
+                        order.fulfillmentStatus &&
+                        order.fulfillmentStatus !== 'PENDING'
+                      ? (deliveryLabels[order.fulfillmentStatus as FulfillmentStatus] ?? statusMeta.label)
+                      : statusMeta.label;
               return (
                 <li key={order.orderId}>
                   <button
@@ -127,7 +138,7 @@ export function RecentOrderPicker({
                       </div>
                       <p className="truncate text-xs text-ink-body">{order.summaryText}</p>
                       <div className="mt-0.5 flex items-center justify-between gap-2 text-[11px] text-ink-muted">
-                        <span className="truncate">{statusMeta.label}</span>
+                        <span className="truncate">{displayStatusLabel}</span>
                         <span className="shrink-0">{formatDateTimeVi(order.createdAt)}</span>
                       </div>
                     </div>

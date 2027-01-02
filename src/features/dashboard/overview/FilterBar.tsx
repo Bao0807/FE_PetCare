@@ -1,7 +1,7 @@
 'use client';
 
 import { Link } from '@lib/router-compat';
-import { ArrowUpRight, Download, Layers, MapPin, RotateCcw, Share2, Tag, X } from 'lucide-react';
+import { ArrowUpRight, Layers, MapPin, RotateCcw, Share2, Tag, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@common/components';
 import type {
@@ -24,6 +24,7 @@ import {
   TabsList,
   TabsTrigger,
 } from '../components/ui';
+import { ExportMenu } from '../components/ExportMenu';
 import { exportCsvFile } from '../utils/csvExport';
 import { buildOrdersDrilldownUrl, UNASSIGNED_BRANCH, UNASSIGNED_BRANCH_LABEL } from '../utils/drilldown';
 import { CATEGORY_LABELS, getCategoryLabel } from '../utils/timeAnalytics';
@@ -306,16 +307,20 @@ export function FilterBar({
               Đặt lại
             </Button>
           )}
-          <Button
-            variant="secondary"
-            size="sm"
+          <ExportMenu
             disabled={!overview}
-            onClick={handleExportFullReport}
-            className="h-9 min-h-9 rounded-lg px-3.5 text-xs"
-          >
-            <Download className="h-3.5 w-3.5" aria-hidden="true" />
-            Xuất CSV
-          </Button>
+            onCsv={handleExportFullReport}
+            onExcel={async () => {
+              if (!overview) return;
+              const { exportOverview } = await import('../utils/excelExport');
+              const dimensions = [
+                selectedCategoryLabel, filter.branchId === 'ALL' ? 'Tất cả chi nhánh' : selectedBranchName,
+                selectedUtmLabel, selectedSegmentLabel,
+              ].join('   •   ');
+              await exportOverview(overview, formatPeriodLabel(filter), dimensions,
+                `beokie-doanh-thu-${filter.startDate}-${filter.endDate}`);
+            }}
+          />
         </div>
       </div>
 

@@ -22,8 +22,12 @@ function resolveOrderStatusLabel(order: ChatAttachedOrder): {
   label: string;
   tone: keyof typeof BADGE_TONE;
 } {
-  if (order.refundStatus === 'REFUNDED') return { label: 'Đã hoàn tiền', tone: 'neutral' };
-  if (order.refundStatus === 'PENDING') return { label: 'Chờ hoàn tiền', tone: 'warning' };
+  if (order.refundStatus === 'REFUNDED' || order.paymentStatus === 'REFUNDED') {
+    return { label: 'Đã hoàn tiền', tone: 'neutral' };
+  }
+  if (order.refundStatus === 'PENDING' || order.paymentStatus === 'REFUND_PENDING') {
+    return { label: 'Chờ xác nhận hoàn tiền', tone: 'warning' };
+  }
   const meta = ORDER_STATUS_META[order.status] ?? { label: order.status, variant: 'neutral' as const };
   if ((order.status === 'PROCESSING' || order.status === 'PAID') && order.fulfillmentStatus) {
     const fLabel = deliveryLabels[order.fulfillmentStatus as FulfillmentStatus];

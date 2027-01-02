@@ -40,6 +40,8 @@ export const API_ENDPOINTS = {
     CHECKOUT: '/orders/checkout',
     MY_ORDERS: '/orders/me',
     CANCEL: (orderId: string) => `/orders/${orderId}/cancel`,
+    CONTINUE_PAYMENT: (orderId: string) => `/orders/${orderId}/continue-payment`,
+    CONFIRM_REFUND: (orderId: string) => `/orders/${orderId}/confirm-refund`,
     INVOICE_PDF: (orderId: string) => `/orders/${orderId}/invoice.pdf`,
   },
   PAYMENTS: {

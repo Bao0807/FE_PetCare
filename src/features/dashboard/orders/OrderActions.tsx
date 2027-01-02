@@ -46,40 +46,22 @@ export function VisitActions({ booking, pending, run, collected }: Controls & { 
 }
 
 export function ExceptionActions({ order, run, pending }: Controls & { order: AdminOrderRecord }) {
-  if (order.refundStatus === 'PENDING') {
-    return <Button size="sm" variant="secondary" disabled={pending} onClick={() => run('REFUNDED')}>Xác nhận đã hoàn tiền</Button>;
-  }
-  if (order.refundStatus || ['CANCELLED', 'FAILED'].includes(order.status)) return null;
-  const canReverse = order.bookings.every(b => ['CONFIRMED', 'NO_SHOW', 'PENDING_PAYMENT', 'CANCELLED'].includes(b.status));
-  const state = order.fulfillmentStatus;
-  if (state === 'SHIPPING') {
-    return <Button size="sm" variant="ghost" disabled={pending} onClick={() => run('DELIVERY_FAILED')}>Báo giao thất bại</Button>;
-  }
-  if (!canReverse) return null;
-  if (state === 'DELIVERY_FAILED' || state === 'DELIVERED') {
-    return <Button size="sm" variant="ghost" disabled={pending} onClick={() => run('RETURN_RECEIVED')}>Nhận lại toàn bộ hàng</Button>;
-  }
-  if (canCancelOrder(order) || paid(order)) {
-    return (
-      <Button size="sm" variant="ghost" className="text-red-700" disabled={pending}
-        onClick={() => run(paid(order) ? 'CANCEL_REFUND' : 'CANCELLED')}>
-        {paid(order) ? 'Hủy đơn và lập yêu cầu hoàn tiền' : 'Hủy đơn'}
-      </Button>
-    );
-  }
-  return null;
+  if (order.refundStatus || !canCancelOrder(order)) return null;
+  return (
+    <Button size="sm" variant="ghost" className="text-red-700" disabled={pending}
+      onClick={() => run(paid(order) ? 'CANCEL_REFUND' : 'CANCELLED')}>
+      {paid(order) ? 'Hủy đơn và chuyển chờ hoàn tiền' : 'Hủy đơn'}
+    </Button>
+  );
 }
 
 const prompts: Record<string, { title: string; button: string; field?: string }> = {
   PAID: { title: 'Xác nhận thu đủ tiền tại quầy', button: 'Đã nhận đủ tiền' },
   DELIVER_AND_COLLECT: { title: 'Khách đã nhận hàng và trả đủ tiền COD?', button: 'Xác nhận đã thu tiền' },
-  DELIVERED: { title: 'Khách đã nhận đủ hàng?', button: 'Đã giao hàng' },
+  DELIVERED: { title: 'Khách đã nhận đủ hàng?', button: 'Giao thành công' },
   COMPLETED: { title: 'Đã bàn giao thú cưng cho khách?', button: 'Xác nhận bàn giao' },
   CANCELLED: { title: 'Hủy toàn bộ đơn', button: 'Hủy đơn', field: 'Lý do hủy' },
-  CANCEL_REFUND: { title: 'Hủy đơn và chuyển sang chờ hoàn tiền', button: 'Hủy và lập yêu cầu', field: 'Lý do hủy' },
-  RETURN_RECEIVED: { title: 'Đã nhận đủ hàng để nhập lại kho?', button: 'Nhập lại kho và hủy đơn', field: 'Lý do hoàn hàng' },
-  REFUNDED: { title: 'Xác nhận khoản đã hoàn cho khách', button: 'Ghi nhận đã hoàn tiền', field: 'Mã giao dịch hoặc số phiếu hoàn tiền' },
-  DELIVERY_FAILED: { title: 'Giao hàng thất bại', button: 'Ghi nhận', field: 'Lý do giao thất bại' },
+  CANCEL_REFUND: { title: 'Hủy đơn và chuyển sang chờ xác nhận hoàn tiền', button: 'Hủy và chuyển chờ hoàn tiền', field: 'Lý do hủy' },
   RESCHEDULE: { title: 'Đổi lịch tại chi nhánh', button: 'Lưu lịch mới' },
   NO_SHOW: { title: 'Khách vắng hẹn và chưa check-in?', button: 'Ghi nhận vắng' },
 };
@@ -110,7 +92,7 @@ export function OrderConfirmation({ command, order, pending, close, submit }: Co
   });
   const options = slots.data?.filter(s => s.available && !(visit?.bookingDate === date && visit.startTime === s.startTime)) ?? [];
   const dateBound = (days: number) => toVnClockParts(new Date(Date.now() + days * 86400000).toISOString()).dateStr;
-  const danger = ['CANCELLED', 'CANCEL_REFUND', 'RETURN_RECEIVED'].includes(command.action);
+  const danger = ['CANCELLED', 'CANCEL_REFUND'].includes(command.action);
   return (
     <Dialog open onOpenChange={open => { if (!open && !pending) close(); }}>
       <DialogContent className="max-w-md overflow-y-auto">
