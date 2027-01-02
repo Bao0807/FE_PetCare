@@ -185,7 +185,7 @@ export default function ProductListPage({ initialProducts }: ProductListPageProp
           <div className="grid grid-cols-1 min-[350px]:grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-4">
             {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => <Skeleton key={i} className="h-80" />)}
           </div>
-          ) : isError && !data ? (
+        ) : isError && !data ? (
             <EmptyState title="Chưa tải được sản phẩm" description="Vui lòng kiểm tra kết nối và thử lại."
               action={<Button variant="secondary" onClick={() => void refetch()}>Thử lại</Button>} />
         ) : !data?.items.length ? (

@@ -1,3 +1,5 @@
+import { isStorePage, publicPageUrl } from './analyticsPrivacy';
+export { isStorePage } from './analyticsPrivacy';
 import { EVENT_NAMES, type EventName } from '@common/constants';
 
 declare global {
@@ -10,35 +12,31 @@ export const GA4_MEASUREMENT_ID = (
   process.env.NEXT_PUBLIC_GA4_MEASUREMENT_ID || ''
 ).trim();
 
-export function isStorePage(path: string) {
-  return path === '/' || /^\/(san-pham|dich-vu|tap-chi|chi-nhanh|dat-lich|gio-hang|thanh-toan|chien-dich)(?:\/|$)/.test(path);
-}
-
 function initTag() {
   const id = GA4_MEASUREMENT_ID;
   if (process.env.NODE_ENV !== 'production' || !id || !isStorePage(location.pathname) ||
     location.hostname !== new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://fe-pet-care.vercel.app').hostname) return false;
-  Reflect.set(window, 'ga-disable-' + id, false);
   const w = window as Window & { dataLayer?: unknown[] };
-  const page = new URL(location.pathname, location.origin);
-  const params = new URLSearchParams(location.search);
-  for (const key of ['utm_source','utm_medium','utm_campaign','utm_content']) {
-    const value = params.get(key);
-    if (value && /^[\p{L}\p{N} _.-]{1,120}$/u.test(value)) page.searchParams.set(key, value);
-  }
-  const fields = { page_location: page.href, page_referrer: document.referrer ? new URL(document.referrer).origin : '', page_title: document.title };
+  const fields = { page_location: publicPageUrl(new URL(location.href)), page_referrer: document.referrer ? new URL(document.referrer).origin : '', page_title: document.title };
   if (!w.gtag) {
+    // A previously loaded tag may also emit automatic events during SPA navigation.
+    Object.defineProperty(window, 'ga-disable-' + id, {
+      configurable: true,
+      get: () => !isStorePage(location.pathname),
+    });
     const queue = w.dataLayer ??= [];
     w.gtag = function () { queue.push(arguments); };
     w.gtag('js', new Date());
-    w.gtag('config', id, { ...fields, send_page_view: false });
+    w.gtag('set', fields);
+    w.gtag('config', id, { send_page_view: false });
     const script = document.createElement('script');
     script.async = true;
     script.referrerPolicy = 'no-referrer';
     script.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(id);
     document.head.appendChild(script);
+  } else {
+    w.gtag('set', fields);
   }
-  w.gtag('set', fields);
   return true;
 }
 

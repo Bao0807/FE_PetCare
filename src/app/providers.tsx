@@ -1,8 +1,6 @@
 'use client';
 
 import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
-import { usePathname } from 'next/navigation';
-import { GA4_MEASUREMENT_ID, isStorePage } from '@lib/ga4';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { toast, Toaster } from 'sonner';
 import { isInternalRole, performLogoutCleanup } from '@common/utils';
@@ -26,10 +24,6 @@ export function Providers({ children }: { children: ReactNode }) {
       })
   );
 
-  const path = usePathname();
-  useEffect(() => {
-    Reflect.set(window, 'ga-disable-' + GA4_MEASUREMENT_ID, !isStorePage(path));
-  }, [path]);
   const hasHydrated = useAuthStore((s) => s.hasHydrated);
   const userId = useAuthStore((s) => s.user?.id ?? null);
   const userRole = useAuthStore((s) => s.user?.role);

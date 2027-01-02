@@ -9,7 +9,6 @@ import catalogSnapshot from '../../scripts/catalog-slugs.json';
 
 export const revalidate = 600;
 
-
 function isPublicSlug(slug: string): boolean {
   return Boolean(slug) && !slug.startsWith('petcare-sv3-');
 }

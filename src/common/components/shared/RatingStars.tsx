@@ -11,7 +11,7 @@ export function RatingStars({ rating, count, className }: RatingStarsProps) {
   const fullCount = Math.round(rating);
   return (
     <div className={cn('inline-flex items-center gap-1.5 text-xs sm:text-sm', className)}>
-      <div className="flex items-center gap-0.5 text-amber-500" aria-label={`Đánh giá ${rating} trên 5 sao`}>
+      <div role="img" className="flex items-center gap-0.5 text-amber-500" aria-label={`Đánh giá ${rating} trên 5 sao`}>
         {[1, 2, 3, 4, 5].map((star) => (
           <Star
             key={star}
