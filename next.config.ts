@@ -87,6 +87,8 @@ function buildContentSecurityPolicy(): string {
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // Keep canonical and description in <head> even for clients that do not parse streamed metadata.
+  htmlLimitedBots: /.*/,
   poweredByHeader: false,
   compress: true,
   experimental: {

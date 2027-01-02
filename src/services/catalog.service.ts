@@ -36,6 +36,18 @@ function writeMockReviews(list: ReviewItem[]): void {
 }
 
 export const catalogService = {
+  // Tools that need the whole catalog must not truncate it at the API's page limit.
+  async completeCatalog(): Promise<PaginatedResult<Product>> {
+    const first = await catalogService.getProducts({ page: 1, pageSize: 200 });
+    const byId = new Map(first.items.map(item => [item.id, item]));
+    for (let page = 2; page <= first.totalPages; page++) {
+      const next = await catalogService.getProducts({ page, pageSize: 200 });
+      for (const item of next.items) byId.set(item.id, item);
+    }
+    if (byId.size !== first.total) throw new Error('Danh mục đã thay đổi, vui lòng tải lại.');
+    return { ...first, items: [...byId.values()], totalPages: 1, pageSize: byId.size };
+  },
+
   async getProducts(query: CatalogQuery = {}): Promise<PaginatedResult<Product>> {
     if (!USE_MOCK) {
       const params = new URLSearchParams();

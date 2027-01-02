@@ -1,3 +1,4 @@
+import { catalogService } from './catalog.service';
 import {
   ALLOWED_BOOKING_TRANSITIONS,
   orderActions,
@@ -401,8 +402,7 @@ export const adminService = {
 
   async getProducts(): Promise<Product[]> {
     if (!USE_MOCK) {
-      const res = await apiRequest<{ items: Product[] }>(`${API_ENDPOINTS.CATALOG.PRODUCTS}?page=1&pageSize=200`);
-      return res.items;
+      return (await catalogService.completeCatalog()).items;
     }
     await delay(100);
     return mockAdminStore.getProducts();

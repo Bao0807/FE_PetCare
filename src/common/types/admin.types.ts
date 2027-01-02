@@ -242,6 +242,8 @@ export interface ConversionFunnel {
     dropOffPct: number;
   }>;
   overallConversionPct: number;
+  convertedSessions?: number;
+  purchaseRatePct?: number;
 }
 
 export interface AdminAnalyticsOverview {

@@ -13,8 +13,9 @@ type Props = {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const { data: branch } = await getServerBranchBySlug(slug);
+  const { data: branch, notFound: missing } = await getServerBranchBySlug(slug);
 
+  if (!branch && !missing) return {};
   if (!branch) {
     return {
       title: 'Không tìm thấy chi nhánh',

@@ -14,7 +14,7 @@ import { formatCurrency, formatDateVi } from '@common/utils';
 import { ApiError } from '@lib/apiClient';
 import { orderService } from '@services/order.service';
 import { useAuthStore } from '@stores/auth.store';
-import { useCartStore } from '@stores/cart.store';
+import { clearPurchasedCart } from './pendingCart';
 
 interface VerifyResultState {
   success: boolean;
@@ -27,8 +27,8 @@ export default function VnpayReturnPage() {
   const location = useLocation();
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
-  const clearCart = useCartStore((s) => s.clearCart);
-  const verifiedSearchRef = useRef<string | null>(null);
+  const hydrated = useAuthStore(s => s.hasHydrated);
+  const pending = useRef<{ search: string; request: ReturnType<typeof orderService.verifyVnpayReturn> } | null>(null);
 
   const [loading, setLoading] = useState(true);
   const [result, setResult] = useState<VerifyResultState | null>(null);
@@ -48,7 +48,8 @@ export default function VnpayReturnPage() {
   };
 
   useEffect(() => {
-    const rawSearch = (typeof window !== 'undefined' ? window.location.search : location.search) || '';
+    if (!hydrated) return;
+    const rawSearch = window.location.search;
     if (!rawSearch || rawSearch === '?') {
       setResult({
         success: false,
@@ -59,32 +60,20 @@ export default function VnpayReturnPage() {
       return;
     }
 
-    if (verifiedSearchRef.current === rawSearch) {
-      return;
+    if (pending.current?.search !== rawSearch) {
+      pending.current = { search: rawSearch, request: orderService.verifyVnpayReturn(rawSearch) };
     }
-    verifiedSearchRef.current = rawSearch;
+    const { request } = pending.current;
 
     let active = true;
     setLoading(true);
     void (async () => {
       try {
-        const res = await orderService.verifyVnpayReturn(rawSearch);
+        const res = await request;
         if (!active) return;
         setResult(res);
         if (res.success && res.order) {
-          const clearedKey = `petcare_cart_cleared_${res.order.orderId}`;
-          let alreadyCleared = false;
-          try {
-            alreadyCleared = sessionStorage.getItem(clearedKey) === '1';
-            if (!alreadyCleared) {
-              sessionStorage.setItem(clearedKey, '1');
-            }
-          } catch {
-            alreadyCleared = false;
-          }
-          if (!alreadyCleared) {
-            clearCart();
-          }
+          clearPurchasedCart(res.order.orderId);
           void queryClient.invalidateQueries({ queryKey: ['my-orders'] });
           void queryClient.invalidateQueries({ queryKey: ['my-notifications'] });
           void queryClient.invalidateQueries({ queryKey: ['time-slots'] });
@@ -125,7 +114,7 @@ export default function VnpayReturnPage() {
     return () => {
       active = false;
     };
-  }, [clearCart, location.search, queryClient]);
+  }, [hydrated, location.search, queryClient]);
 
   return (
     <>

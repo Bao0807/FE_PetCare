@@ -58,7 +58,7 @@ export default function AffiliatePage() {
     <div className="space-y-5">
       <SeoHead
         title="Hoa hồng Cộng tác viên"
-        description="Theo dõi liên kết giới thiệu và hoa hồng Cộng tác viên PetCare."
+        description="Theo dõi liên kết giới thiệu và hoa hồng Cộng tác viên Beokie PetCare."
         noIndex
       />
 
@@ -152,17 +152,24 @@ export default function AffiliatePage() {
             </Card>
           </div>
 
-          <Card className="space-y-3">
-            <h2 className="font-serif text-lg font-semibold text-ink">Đơn hàng chuyển đổi gần đây</h2>
-            <div className="overflow-x-auto">
+          <section className="overflow-hidden rounded-2xl border border-surface-border bg-white shadow-sm">
+            <header className="flex items-center justify-between gap-2 border-b border-surface-border px-4 py-3.5 sm:px-6">
+              <h2 className="font-serif text-lg font-semibold text-ink">
+                Đơn hàng chuyển đổi gần đây
+              </h2>
+              <span className="text-xs text-ink-muted tabular-nums">
+                {summary.recentConversions.length} đơn
+              </span>
+            </header>
+            <div className="max-h-[24rem] overflow-auto petcare-scrollbar px-4 sm:px-6">
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-surface-border text-xs text-ink-muted">
+                <thead className="sticky top-0 z-10 border-b border-surface-border bg-white text-xs text-ink-muted">
                   <tr>
-                    <th className="py-2 pr-3">Mã đơn</th>
-                    <th className="py-2 pr-3">Thời gian</th>
-                    <th className="py-2 pr-3">Giá trị đơn</th>
-                    <th className="py-2 pr-3">Hoa hồng</th>
-                    <th className="py-2">Trạng thái</th>
+                    <th className="py-2.5 pr-3">Mã đơn</th>
+                    <th className="py-2.5 pr-3">Thời gian</th>
+                    <th className="py-2.5 pr-3">Giá trị đơn</th>
+                    <th className="py-2.5 pr-3">Hoa hồng</th>
+                    <th className="py-2.5">Trạng thái</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-surface-border">
@@ -175,10 +182,16 @@ export default function AffiliatePage() {
                   ) : (
                     summary.recentConversions.map((row) => (
                       <tr key={row.orderCode}>
-                        <td className="py-2.5 pr-3 font-semibold text-ink">#{row.orderCode}</td>
-                        <td className="py-2.5 pr-3 text-xs text-ink-muted">{formatDateTimeVi(row.createdAt)}</td>
-                        <td className="py-2.5 pr-3">{formatCurrency(row.orderAmount)}</td>
-                        <td className="py-2.5 pr-3 font-bold text-emerald-700">+{formatCurrency(row.commission)}</td>
+                        <td className="py-2.5 pr-3 font-mono text-xs font-semibold text-ink">
+                          #{row.orderCode}
+                        </td>
+                        <td className="py-2.5 pr-3 text-xs text-ink-muted tabular-nums">
+                          {formatDateTimeVi(row.createdAt)}
+                        </td>
+                        <td className="py-2.5 pr-3 tabular-nums">{formatCurrency(row.orderAmount)}</td>
+                        <td className="py-2.5 pr-3 font-bold text-emerald-700 tabular-nums">
+                          +{formatCurrency(row.commission)}
+                        </td>
                         <td className="py-2.5">
                           <Badge variant={ORDER_STATUS_META[row.status].variant}>
                             {ORDER_STATUS_META[row.status].label}
@@ -190,7 +203,7 @@ export default function AffiliatePage() {
                 </tbody>
               </table>
             </div>
-          </Card>
+          </section>
         </>
       )}
     </div>

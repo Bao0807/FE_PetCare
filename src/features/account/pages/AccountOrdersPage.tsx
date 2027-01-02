@@ -27,8 +27,6 @@ import { toast } from 'sonner';
 import {
   Badge,
   Button,
-  Card,
-  EmptyState,
   Input,
   Modal,
   SeoHead,
@@ -83,6 +81,7 @@ export default function AccountOrdersPage() {
 
   const [statusFilter, setStatusFilter] = useState<OrderStatus | 'ALL'>('ALL');
   const [search, setSearch] = useState(() => searchParams.get('q') ?? '');
+  const [detailOrderId, setDetailOrderId] = useState<string | null>(null);
   const [invoiceOrder, setInvoiceOrder] = useState<OrderRecord | null>(null);
   const [cancelTarget, setCancelTarget] = useState<OrderRecord | null>(null);
   const [reviewTarget, setReviewTarget] = useState<ReviewModalTarget | null>(null);
@@ -119,7 +118,7 @@ export default function AccountOrdersPage() {
 
   const { data: fallbackProducts } = useQuery({
     queryKey: ['orders-fallback-products'],
-    queryFn: () => catalogService.getProducts({ page: 1, pageSize: 200 }),
+    queryFn: () => catalogService.completeCatalog(),
     enabled: needsProductCatalog,
     staleTime: 5 * 60_000,
   });
@@ -184,7 +183,7 @@ export default function AccountOrdersPage() {
   const handleReorder = async (order: OrderRecord) => {
     if (order.productItems.length === 0) return;
     try {
-      const catalog = await catalogService.getProducts({ page: 1, pageSize: 200 });
+      const catalog = await catalogService.completeCatalog();
       const liveMap = new Map(catalog.items.map((p) => [p.id, p]));
       let added = 0;
       const skipped: string[] = [];
@@ -264,509 +263,692 @@ export default function AccountOrdersPage() {
     });
   }, [orders, search, statusFilter]);
 
-  return (
-    <div className="space-y-5">
-      <SeoHead title="Đơn hàng của tôi" description="Theo dõi trạng thái đơn hàng & hóa đơn điện tử PetCare." noIndex />
+  const detailOrder = useMemo(
+    () => (detailOrderId ? orders.find((o) => o.orderId === detailOrderId) ?? null : null),
+    [detailOrderId, orders]
+  );
 
-      <Card className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
-              <ShoppingBag className="w-5 h-5" aria-hidden="true" />
-            </span>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="font-serif text-xl font-semibold text-ink">Đơn hàng của tôi</h1>
-                {!isLoading && (
-                  <span className="rounded-full bg-surface-subtle border border-surface-border px-2 py-0.5 text-xs font-semibold text-ink-muted">
-                    {orders.length} đơn
-                  </span>
-                )}
-              </div>
-              <p className="text-xs text-ink-muted">
-                Nhấn vào sản phẩm hoặc dịch vụ trong đơn để xem chi tiết, đánh giá hoặc mua lại.
-              </p>
+  return (
+    <div className="space-y-4">
+      <SeoHead
+        title="Đơn hàng của tôi"
+        description="Theo dõi trạng thái đơn hàng & hóa đơn điện tử Beokie PetCare."
+        noIndex
+      />
+
+      <section
+        aria-label="Danh sách đơn hàng của tôi"
+        className="overflow-hidden rounded-2xl border border-surface-border bg-white shadow-sm"
+      >
+        <header className="space-y-3.5 border-b border-surface-border bg-white px-4 py-4 sm:px-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <span className="grid size-8 place-items-center rounded-lg bg-surface-subtle text-ink">
+                <ShoppingBag className="size-4" aria-hidden="true" />
+              </span>
+              <h1 className="font-serif text-xl font-semibold tracking-tight text-ink">
+                Đơn hàng của tôi
+              </h1>
+              {!isLoading && (
+                <span className="inline-flex items-center rounded-full bg-surface-subtle px-2.5 py-0.5 text-xs font-semibold text-ink-muted tabular-nums">
+                  {orders.length} đơn
+                </span>
+              )}
+            </div>
+
+            <div className="relative w-full sm:w-72">
+              <Search className="pointer-events-none absolute left-3 top-3 w-4 h-4 text-zinc-400" />
+              <Input
+                id="my-orders-search"
+                name="orderCode"
+                aria-label="Tìm theo mã đơn hàng, tên sản phẩm hoặc dịch vụ"
+                placeholder="Tìm mã đơn (#PC...), sản phẩm..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="pl-9 h-10"
+              />
             </div>
           </div>
 
-          <div className="relative w-full sm:w-72">
-            <Search className="pointer-events-none absolute left-3 top-3 w-4 h-4 text-zinc-400" />
-            <Input
-              id="my-orders-search"
-              name="orderCode"
-              aria-label="Tìm theo mã đơn hàng, tên sản phẩm hoặc dịch vụ"
-              placeholder="Tìm mã đơn (#PC...), sản phẩm, dịch vụ..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="pl-9 h-10"
-            />
-          </div>
-        </div>
+          <select
+            aria-label="Lọc trạng thái đơn"
+            className="h-11 w-full rounded-xl border border-surface-border bg-white px-3 text-base text-ink sm:hidden"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value as OrderStatus | 'ALL')}
+          >
+            {FILTER_TABS.map((tab) => (
+              <option key={tab.value} value={tab.value}>
+                {tab.value === 'ALL' ? 'Tất cả đơn hàng' : tab.label} (
+                {orders.filter((order) => matchesOrderStatus(order, tab.value)).length})
+              </option>
+            ))}
+          </select>
 
-        <select
-          aria-label="Lọc trạng thái đơn"
-          className="h-11 w-full rounded-xl border border-surface-border bg-white px-3 text-base text-ink sm:hidden"
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value as OrderStatus | 'ALL')}
-        >
-          {FILTER_TABS.map((tab) => (
-            <option key={tab.value} value={tab.value}>
-              {tab.value === 'ALL' ? 'Tất cả đơn hàng' : tab.label} (
-              {orders.filter((order) => matchesOrderStatus(order, tab.value)).length})
-            </option>
-          ))}
-        </select>
-
-        <div className="hidden flex-wrap gap-1.5 border-t border-surface-border pt-3 sm:flex">
-          {FILTER_TABS.map((tab) => {
-            const active = statusFilter === tab.value;
-            const count =
-              tab.value === 'ALL'
-                ? orders.length
-                : orders.filter((o) => matchesOrderStatus(o, tab.value)).length;
-            return (
-              <button
-                key={tab.value}
-                type="button"
-                onClick={() => setStatusFilter(tab.value)}
-                className={cn(
-                  'inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all duration-150 cursor-pointer active:scale-[0.98]',
-                  active
-                    ? 'border-primary bg-primary text-white shadow-sm'
-                    : 'border-surface-border bg-white text-ink-body hover:border-primary/60 hover:text-primary'
-                )}
-              >
-                <span>{tab.label}</span>
-                <span
+          <div className="hidden gap-1.5 overflow-x-auto no-scrollbar border-t border-surface-border pt-3 pb-0.5 sm:flex sm:flex-wrap sm:overflow-visible sm:pb-0">
+            {FILTER_TABS.map((tab) => {
+              const active = statusFilter === tab.value;
+              const count =
+                tab.value === 'ALL'
+                  ? orders.length
+                  : orders.filter((o) => matchesOrderStatus(o, tab.value)).length;
+              return (
+                <button
+                  key={tab.value}
+                  type="button"
+                  onClick={() => setStatusFilter(tab.value)}
                   className={cn(
-                    'rounded-full px-1.5 py-0.5 text-[10px]',
-                    active ? 'bg-white/20 text-white' : 'bg-surface-subtle text-ink-muted'
+                    'inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-all duration-150 cursor-pointer active:scale-[0.98]',
+                    active
+                      ? 'border-primary bg-primary/10 text-primary'
+                      : 'border-surface-border bg-white text-ink-body hover:border-surface-strong hover:text-ink'
                   )}
                 >
-                  {count}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </Card>
+                  <span>{tab.label}</span>
+                  <span
+                    className={cn(
+                      'text-[11px] tabular-nums',
+                      active ? 'text-primary/80' : 'text-ink-muted'
+                    )}
+                  >
+                    ({count})
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </header>
 
-      {isLoading ? (
-        <div className="space-y-4">
-          <Skeleton className="h-52 rounded-2xl" />
-          <Skeleton className="h-52 rounded-2xl" />
-        </div>
-      ) : filtered.length === 0 ? (
-        <EmptyState
-          title={orders.length === 0 ? 'Bạn chưa có đơn hàng nào' : 'Không tìm thấy đơn hàng phù hợp'}
-          description={
-            orders.length === 0
-              ? 'Đặt lịch Spa đầu tiên hoặc mua thức ăn, phụ kiện chính hãng để trải nghiệm ưu đãi O2O.'
-              : 'Thử chọn trạng thái khác hoặc xóa từ khóa tìm kiếm.'
-          }
-          action={
-            <Link
-              to={ROUTES.PRODUCTS}
-              className="inline-flex min-h-10 items-center justify-center rounded-full bg-primary px-5 py-2 font-heading text-sm font-semibold text-white hover:bg-primary-hover transition-colors"
-            >
-              Khám phá sản phẩm
-            </Link>
-          }
-        />
-      ) : (
-        <div className="space-y-5">
-          {filtered.map((order) => {
-            const statusMeta = ORDER_STATUS_META[order.status];
-            const isOrderPaid = paid(order);
-            const canCancel = canCancelOrder(order);
-            const canInvoice = isOrderPaid;
+        {isLoading ? (
+          <div className="space-y-3 p-4 sm:p-6">
+            <Skeleton className="h-28" />
+            <Skeleton className="h-28" />
+            <Skeleton className="h-28" />
+          </div>
+        ) : filtered.length === 0 ? (
+          <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
+            <div className="mb-3 grid size-11 place-items-center rounded-full border border-surface-border bg-surface-subtle text-ink-muted">
+              <ShoppingBag className="size-5" aria-hidden="true" />
+            </div>
+            <p className="font-heading text-sm font-semibold text-ink">
+              {orders.length === 0 ? 'Bạn chưa có đơn hàng nào' : 'Không tìm thấy đơn hàng phù hợp'}
+            </p>
+            <p className="mt-1 max-w-sm text-xs text-ink-muted leading-relaxed">
+              {orders.length === 0
+                ? 'Đặt lịch Spa đầu tiên hoặc mua thức ăn, phụ kiện chính hãng để trải nghiệm ưu đãi O2O.'
+                : 'Thử chọn trạng thái khác hoặc xóa từ khóa tìm kiếm.'}
+            </p>
+            {orders.length === 0 && (
+              <Link
+                to={ROUTES.PRODUCTS}
+                className="mt-4 inline-flex min-h-9 items-center justify-center rounded-full bg-primary px-5 py-1.5 font-heading text-xs font-semibold text-white hover:bg-primary-hover transition-colors"
+              >
+                Khám phá sản phẩm
+              </Link>
+            )}
+          </div>
+        ) : (
+          <>
+            <ul className="max-h-[min(40rem,70dvh)] overflow-y-auto divide-y divide-surface-border petcare-scrollbar">
+              {filtered.map((order) => {
+                const statusMeta = ORDER_STATUS_META[order.status];
+                const isOrderPaid = paid(order);
+                const primaryProduct = order.productItems[0] ?? null;
+                const primaryBooking = order.bookings[0] ?? null;
+                const totalEntries = order.productItems.length + order.bookings.length;
+                const extraCount = Math.max(0, totalEntries - 1);
+
+                const previewTitle = primaryProduct
+                  ? primaryProduct.name
+                  : primaryBooking
+                    ? `${primaryBooking.serviceName} · Bé ${primaryBooking.petName}`
+                    : `Đơn hàng #${order.orderCode}`;
+
+                const fallbackProd = primaryProduct
+                  ? productMetaById.get(primaryProduct.productId)
+                  : undefined;
+                const fallbackSrv = primaryBooking?.serviceId
+                  ? serviceMetaById.get(primaryBooking.serviceId)
+                  : undefined;
+                const previewImage = primaryProduct
+                  ? resolveImageUrl(primaryProduct.imageUrl || fallbackProd?.imageUrl)
+                  : resolveImageUrl(
+                      primaryBooking?.serviceImageUrl || fallbackSrv?.imageUrl,
+                      '/images/srv-grooming-korean.webp'
+                    );
+
+                const summaryParts: string[] = [];
+                if (order.productItems.length > 0) {
+                  summaryParts.push(`${order.productItems.length} sản phẩm`);
+                }
+                if (order.bookings.length > 0) {
+                  summaryParts.push(`${order.bookings.length} lịch hẹn`);
+                }
+
+                const previewSubline =
+                  totalEntries > 1
+                    ? `Gồm ${summaryParts.join(' · ')}`
+                    : primaryBooking
+                      ? `${primaryBooking.branchName} · ${formatDateVi(primaryBooking.bookingDate)} (${primaryBooking.startTime})`
+                      : `Số lượng ×${primaryProduct?.quantity ?? 1} · ${
+                          order.deliveryMethod === 'PICKUP_AT_BRANCH'
+                            ? 'Nhận tại chi nhánh'
+                            : 'Giao tận nơi'
+                        }`;
+
+                const hasConfirmedBooking = order.bookings.some((b) => b.status === 'CONFIRMED');
+                const canReorder =
+                  order.productItems.length > 0 &&
+                  (order.status === 'COMPLETED' || order.status === 'CANCELLED');
+
+                return (
+                  <li key={order.orderId} className="bg-white transition-colors hover:bg-surface-subtle/40">
+                    <div className="px-4 py-4 sm:px-6 space-y-3">
+                      {/* Top Header Bar */}
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-mono text-xs sm:text-sm font-bold text-ink">
+                            #{order.orderCode}
+                          </span>
+                          <Badge variant={statusMeta.variant}>{orderLabel(order)}</Badge>
+                          <span
+                            className={cn(
+                              'inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium',
+                              isOrderPaid
+                                ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                                : order.status === 'CANCELLED' || order.status === 'FAILED'
+                                  ? 'border-zinc-200 bg-zinc-100 text-zinc-600'
+                                  : 'border-amber-200 bg-amber-50 text-amber-800'
+                            )}
+                          >
+                            {paymentLabel(order)}
+                          </span>
+                        </div>
+                        <span className="text-xs text-ink-muted tabular-nums">
+                          {formatDateTimeVi(order.createdAt)}
+                        </span>
+                      </div>
+
+                      {/* Clickable Compact Summary Row */}
+                      <button
+                        type="button"
+                        onClick={() => setDetailOrderId(order.orderId)}
+                        className="group flex w-full items-center gap-3.5 rounded-xl border border-surface-border/80 bg-surface-subtle/35 p-3 text-left transition-colors hover:border-surface-strong hover:bg-surface-subtle/70 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                      >
+                        <div className="relative size-14 sm:size-16 shrink-0 overflow-hidden rounded-xl border border-surface-border bg-white">
+                          <img
+                            src={previewImage}
+                            alt={previewTitle}
+                            loading="lazy"
+                            className="size-full object-cover"
+                          />
+                          {extraCount > 0 && (
+                            <span className="absolute bottom-1 right-1 rounded-md bg-black/75 px-1.5 py-0.5 text-[10px] font-bold text-white tabular-nums">
+                              +{extraCount}
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="flex items-center gap-1.5">
+                            <h2 className="truncate font-heading text-sm font-semibold text-ink group-hover:text-primary transition-colors">
+                              {previewTitle}
+                            </h2>
+                            <ChevronRight
+                              className="size-4 shrink-0 text-ink-muted transition-transform group-hover:translate-x-0.5 group-hover:text-primary"
+                              aria-hidden="true"
+                            />
+                          </div>
+                          <p className="truncate text-xs text-ink-muted">{previewSubline}</p>
+                        </div>
+
+                        <div className="shrink-0 text-right">
+                          <div className="text-[11px] text-ink-muted">Tổng thanh toán</div>
+                          <div className="font-heading text-sm sm:text-base font-bold text-primary tabular-nums whitespace-nowrap">
+                            {formatCurrency(order.totalAmount)}
+                          </div>
+                        </div>
+                      </button>
+
+                      {/* Compact Bottom Bar */}
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-ink-muted">
+                          <span className="inline-flex items-center gap-1">
+                            <CreditCard className="size-3 shrink-0" aria-hidden="true" />
+                            {paymentNames[order.paymentMethod ?? 'VNPAY']}
+                          </span>
+                          {order.discountAmount > 0 && (
+                            <span className="inline-flex items-center gap-1 font-medium text-emerald-700">
+                              <Tag className="size-3 shrink-0" aria-hidden="true" />
+                              Giảm {formatCurrency(order.discountAmount)}
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2">
+                          {hasConfirmedBooking && (
+                            <Link
+                              to={ROUTES.ACCOUNT_BOOKINGS}
+                              className="inline-flex h-8 items-center gap-1 rounded-full border border-surface-strong bg-white px-3 text-xs font-semibold text-ink hover:border-ink hover:bg-surface-subtle transition-colors"
+                            >
+                              <QrCode className="size-3.5 text-primary" aria-hidden="true" />
+                              Vé QR
+                            </Link>
+                          )}
+                          {canReorder && (
+                            <Button variant="secondary" size="sm" onClick={() => handleReorder(order)}>
+                              <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" /> Mua lại
+                            </Button>
+                          )}
+                          <Button
+                            variant="primary"
+                            size="sm"
+                            onClick={() => setDetailOrderId(order.orderId)}
+                          >
+                            <Eye className="w-3.5 h-3.5" aria-hidden="true" /> Xem chi tiết
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+
+            <footer className="flex items-center justify-between border-t border-surface-border bg-surface-subtle/40 px-4 py-2.5 text-[11px] text-ink-muted sm:px-6">
+              <span className="tabular-nums">Hiển thị {filtered.length} đơn hàng</span>
+              {filtered.length > 3 && <span>Cuộn xuống để xem các đơn hàng khác</span>}
+            </footer>
+          </>
+        )}
+      </section>
+
+      {/* Full Order Details Modal */}
+      <Modal
+        open={Boolean(detailOrder) && !invoiceOrder && !cancelTarget && !reviewTarget}
+        onClose={() => setDetailOrderId(null)}
+        title={detailOrder ? `Chi tiết đơn hàng #${detailOrder.orderCode}` : ''}
+        maxWidthClass="max-w-2xl"
+      >
+        {detailOrder &&
+          (() => {
+            const isOrderPaid = paid(detailOrder);
+            const canCancel = canCancelOrder(detailOrder);
             const canReviewOrder =
-              isOrderPaid && (order.fulfillmentStatus === 'DELIVERED' || order.status === 'COMPLETED');
+              isOrderPaid &&
+              (detailOrder.fulfillmentStatus === 'DELIVERED' || detailOrder.status === 'COMPLETED');
 
             return (
-              <article
-                key={order.orderId}
-                className="overflow-hidden rounded-2xl border border-surface-border bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-shadow hover:shadow-md"
-              >
-                {/* Order Header Strip */}
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-surface-border bg-surface-subtle/70 px-4 py-3 sm:px-5">
+              <div className="space-y-5 text-xs sm:text-sm">
+                {/* Meta summary */}
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-surface-border bg-surface-subtle/60 p-3.5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-flex items-center gap-1.5 rounded-lg bg-white border border-surface-border px-2.5 py-1 font-mono text-xs sm:text-sm font-bold text-ink">
-                      #{order.orderCode}
-                    </span>
-                    <Badge variant={statusMeta.variant}>{orderLabel(order)}</Badge>
+                    <Badge variant={ORDER_STATUS_META[detailOrder.status].variant}>
+                      {orderLabel(detailOrder)}
+                    </Badge>
                     <span
                       className={cn(
-                        'inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold',
+                        'inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium',
                         isOrderPaid
-                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200/80'
-                          : order.status === 'CANCELLED' || order.status === 'FAILED'
-                            ? 'bg-zinc-100 text-zinc-600 border border-zinc-200'
-                            : 'bg-amber-50 text-amber-800 border border-amber-200/80'
+                          ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                          : detailOrder.status === 'CANCELLED' || detailOrder.status === 'FAILED'
+                            ? 'border-zinc-200 bg-zinc-100 text-zinc-600'
+                            : 'border-amber-200 bg-amber-50 text-amber-800'
                       )}
                     >
-                      {paymentLabel(order)}
+                      {paymentLabel(detailOrder)}
                     </span>
                   </div>
-
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-muted">
                     <span className="inline-flex items-center gap-1">
-                      <CreditCard className="size-3.5 shrink-0" aria-hidden="true" />
-                      {paymentNames[order.paymentMethod ?? 'VNPAY']}
+                      <CreditCard className="size-3.5" aria-hidden="true" />
+                      {paymentNames[detailOrder.paymentMethod ?? 'VNPAY']}
                     </span>
-                    {order.productItems.length > 0 && (
+                    {detailOrder.productItems.length > 0 && (
                       <span className="inline-flex items-center gap-1">
-                        {order.deliveryMethod === 'PICKUP_AT_BRANCH' ? (
+                        {detailOrder.deliveryMethod === 'PICKUP_AT_BRANCH' ? (
                           <>
-                            <Store className="size-3.5 shrink-0" aria-hidden="true" />
-                            Nhận tại chi nhánh
+                            <Store className="size-3.5" aria-hidden="true" /> Nhận tại chi nhánh
                           </>
                         ) : (
                           <>
-                            <Truck className="size-3.5 shrink-0" aria-hidden="true" />
-                            Giao tận nơi
+                            <Truck className="size-3.5" aria-hidden="true" /> Giao tận nơi
                           </>
                         )}
                       </span>
                     )}
-                    <span className="text-ink-muted/80">{formatDateTimeVi(order.createdAt)}</span>
+                    <span className="tabular-nums">{formatDateTimeVi(detailOrder.createdAt)}</span>
                   </div>
                 </div>
 
-                {/* Order Items Body */}
-                <div className="divide-y divide-surface-border px-4 sm:px-5">
-                  {/* Product Items */}
-                  {order.productItems.length > 0 && (
-                    <div className="py-4 space-y-3">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-ink-muted">
-                          <ShoppingBag className="size-3.5 text-primary" aria-hidden="true" />
-                          Sản phẩm ({order.productItems.length})
-                        </span>
-                        {order.bookings.length > 0 &&
-                          order.fulfillmentStatus &&
-                          matchesOrderStatus(order, 'PROCESSING') && (
-                            <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-medium text-blue-700">
-                              {deliveryLabels[order.fulfillmentStatus]}
-                            </span>
-                          )}
-                      </div>
+                {detailOrder.shippingAddress && (
+                  <div className="rounded-xl border border-surface-border bg-white px-3.5 py-2.5 text-xs text-ink-muted">
+                    Địa chỉ nhận hàng: <strong className="text-ink">{detailOrder.shippingAddress}</strong>
+                  </div>
+                )}
 
-                      <div className="divide-y divide-surface-border/80 rounded-xl border border-surface-border bg-white overflow-hidden">
-                        {order.productItems.map((item, idx) => {
-                          const fallback = productMetaById.get(item.productId);
-                          const slug = item.slug || fallback?.slug || null;
-                          const imageSrc = resolveImageUrl(item.imageUrl || fallback?.imageUrl);
-                          const detailHref = slug ? routeHelpers.productDetail(slug) : null;
-                          const existingReview = canReviewOrder
-                            ? findReviewForOrderItem(order.orderId, 'PRODUCT', item.productId)
+                {/* Product Items */}
+                {detailOrder.productItems.length > 0 && (
+                  <div className="space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                        <ShoppingBag className="size-3.5 text-primary" aria-hidden="true" />
+                        Sản phẩm ({detailOrder.productItems.length})
+                      </span>
+                      {detailOrder.fulfillmentStatus &&
+                        matchesOrderStatus(detailOrder, 'PROCESSING') && (
+                          <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-medium text-blue-700">
+                            {deliveryLabels[detailOrder.fulfillmentStatus]}
+                          </span>
+                        )}
+                    </div>
+
+                    <div className="divide-y divide-surface-border rounded-xl border border-surface-border bg-white overflow-hidden">
+                      {detailOrder.productItems.map((item, idx) => {
+                        const fallback = productMetaById.get(item.productId);
+                        const slug = item.slug || fallback?.slug || null;
+                        const imageSrc = resolveImageUrl(item.imageUrl || fallback?.imageUrl);
+                        const detailHref = slug ? routeHelpers.productDetail(slug) : null;
+                        const existingReview = canReviewOrder
+                          ? findReviewForOrderItem(detailOrder.orderId, 'PRODUCT', item.productId)
+                          : null;
+
+                        const thumb = (
+                          <div className="relative size-14 shrink-0 overflow-hidden rounded-lg border border-surface-border bg-surface-subtle">
+                            <img src={imageSrc} alt={item.name} className="size-full object-cover" />
+                            <span className="absolute bottom-0.5 right-0.5 rounded bg-black/70 px-1 text-[10px] font-bold text-white">
+                              ×{item.quantity}
+                            </span>
+                          </div>
+                        );
+
+                        return (
+                          <div
+                            key={`${item.productId}-${idx}`}
+                            className="flex flex-col gap-2.5 p-3 sm:flex-row sm:items-center sm:justify-between"
+                          >
+                            {detailHref ? (
+                              <Link
+                                to={detailHref}
+                                onClick={() => setDetailOrderId(null)}
+                                className="group flex min-w-0 flex-1 items-center gap-3"
+                              >
+                                {thumb}
+                                <div className="min-w-0 flex-1 space-y-0.5">
+                                  <h3 className="line-clamp-2 text-xs sm:text-sm font-semibold text-ink group-hover:text-primary transition-colors">
+                                    {item.name}
+                                  </h3>
+                                  <div className="text-xs text-ink-muted tabular-nums">
+                                    {formatCurrency(item.unitPrice)} × {item.quantity}
+                                  </div>
+                                </div>
+                              </Link>
+                            ) : (
+                              <div className="flex min-w-0 flex-1 items-center gap-3">
+                                {thumb}
+                                <div className="min-w-0 flex-1 space-y-0.5">
+                                  <h3 className="line-clamp-2 text-xs sm:text-sm font-semibold text-ink">
+                                    {item.name}
+                                  </h3>
+                                  <div className="text-xs text-ink-muted tabular-nums">
+                                    {formatCurrency(item.unitPrice)} × {item.quantity}
+                                  </div>
+                                </div>
+                              </div>
+                            )}
+
+                            <div className="flex items-center justify-between gap-3 sm:flex-col sm:items-end">
+                              <span className="font-heading text-sm font-bold text-ink tabular-nums whitespace-nowrap">
+                                {formatCurrency(item.unitPrice * item.quantity)}
+                              </span>
+                              {canReviewOrder && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setReviewTarget({
+                                      orderId: detailOrder.orderId,
+                                      orderCode: detailOrder.orderCode,
+                                      targetType: 'PRODUCT',
+                                      targetId: item.productId,
+                                      targetName: item.name,
+                                      existingReview,
+                                    })
+                                  }
+                                  className={cn(
+                                    'inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer',
+                                    existingReview
+                                      ? 'border-amber-300 bg-amber-50 text-amber-800 hover:border-amber-500'
+                                      : 'border-primary bg-white text-primary hover:bg-primary hover:text-white'
+                                  )}
+                                >
+                                  {existingReview ? (
+                                    <>
+                                      <Eye className="size-3" aria-hidden="true" /> Xem đánh giá
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Star className="size-3" aria-hidden="true" /> Đánh giá
+                                    </>
+                                  )}
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* Service Bookings */}
+                {detailOrder.bookings.length > 0 && (
+                  <div className="space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                        <CalendarCheck className="size-3.5 text-primary" aria-hidden="true" />
+                        Dịch vụ đặt lịch ({detailOrder.bookings.length})
+                      </span>
+                      <Link
+                        to={ROUTES.ACCOUNT_BOOKINGS}
+                        onClick={() => setDetailOrderId(null)}
+                        className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary hover:bg-primary/15 transition-colors"
+                      >
+                        <QrCode className="size-3.5" aria-hidden="true" />
+                        Mở vé QR Check-in
+                      </Link>
+                    </div>
+
+                    <div className="divide-y divide-surface-border rounded-xl border border-surface-border bg-white overflow-hidden">
+                      {detailOrder.bookings.map((bk) => {
+                        const fallback = bk.serviceId ? serviceMetaById.get(bk.serviceId) : undefined;
+                        const serviceSlug = bk.serviceSlug || fallback?.slug || null;
+                        const serviceImageSrc = resolveImageUrl(
+                          bk.serviceImageUrl || fallback?.imageUrl,
+                          '/images/srv-grooming-korean.webp'
+                        );
+                        const detailHref = serviceSlug
+                          ? routeHelpers.serviceDetail(serviceSlug)
+                          : null;
+                        const bookingStatus = BOOKING_STATUS_META[bk.status];
+                        const canReviewBooking =
+                          isOrderPaid && Boolean(bk.serviceId) && bk.status === 'COMPLETED';
+                        const existingReview =
+                          canReviewBooking && bk.serviceId
+                            ? findReviewForOrderItem(detailOrder.orderId, 'SERVICE', bk.serviceId)
                             : null;
 
-                          const thumbnailEl = (
-                            <div className="relative size-16 sm:size-20 shrink-0 overflow-hidden rounded-xl border border-surface-border bg-surface-subtle">
-                              <img
-                                src={imageSrc}
-                                alt={item.name}
-                                loading="lazy"
-                                className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
-                              />
-                              <span className="absolute bottom-1 right-1 rounded-md bg-black/70 px-1.5 py-0.5 text-[10px] font-bold text-white">
-                                ×{item.quantity}
+                        const thumb = (
+                          <div className="size-14 shrink-0 overflow-hidden rounded-lg border border-surface-border bg-surface-subtle">
+                            <img
+                              src={serviceImageSrc}
+                              alt={bk.serviceName}
+                              className="size-full object-cover"
+                            />
+                          </div>
+                        );
+
+                        const body = (
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <h3 className="text-xs sm:text-sm font-semibold text-ink group-hover:text-primary transition-colors">
+                                {bk.serviceName}
+                              </h3>
+                              <span className="inline-flex items-center gap-1 rounded-full border border-surface-border bg-surface-subtle px-2 py-0.5 text-[11px] font-medium text-ink-body">
+                                <PawPrint className="size-3 text-primary" aria-hidden="true" />
+                                Bé {bk.petName}
+                              </span>
+                              <Badge variant={bookingStatus.variant}>{bookingStatus.label}</Badge>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-ink-muted">
+                              <span className="inline-flex items-center gap-1">
+                                <MapPin className="size-3" aria-hidden="true" />
+                                {bk.branchName}
+                              </span>
+                              <span className="inline-flex items-center gap-1 tabular-nums">
+                                <CalendarClock className="size-3" aria-hidden="true" />
+                                {formatDateVi(bk.bookingDate)} · {bk.startTime} - {bk.endTime}
                               </span>
                             </div>
-                          );
+                          </div>
+                        );
 
-                          return (
-                            <div
-                              key={`${item.productId}-${idx}`}
-                              className="flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:justify-between sm:p-3.5 hover:bg-surface-subtle/40 transition-colors"
-                            >
-                              {detailHref ? (
-                                <Link
-                                  to={detailHref}
-                                  className="group flex min-w-0 flex-1 items-center gap-3.5"
+                        return (
+                          <div
+                            key={bk.bookingId}
+                            className="flex flex-col gap-2.5 p-3 sm:flex-row sm:items-center sm:justify-between"
+                          >
+                            {detailHref ? (
+                              <Link
+                                to={detailHref}
+                                onClick={() => setDetailOrderId(null)}
+                                className="group flex min-w-0 flex-1 items-center gap-3"
+                              >
+                                {thumb}
+                                {body}
+                              </Link>
+                            ) : (
+                              <div className="flex min-w-0 flex-1 items-center gap-3">
+                                {thumb}
+                                {body}
+                              </div>
+                            )}
+
+                            <div className="flex items-center justify-between gap-3 sm:flex-col sm:items-end">
+                              {typeof bk.unitPrice === 'number' && (
+                                <span className="font-heading text-sm font-bold text-ink tabular-nums whitespace-nowrap">
+                                  {formatCurrency(bk.unitPrice)}
+                                </span>
+                              )}
+                              {canReviewBooking && bk.serviceId && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setReviewTarget({
+                                      orderId: detailOrder.orderId,
+                                      orderCode: detailOrder.orderCode,
+                                      targetType: 'SERVICE',
+                                      targetId: bk.serviceId!,
+                                      targetName: bk.serviceName,
+                                      existingReview,
+                                    })
+                                  }
+                                  className={cn(
+                                    'inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer shrink-0',
+                                    existingReview
+                                      ? 'border-amber-300 bg-amber-50 text-amber-800 hover:border-amber-500'
+                                      : 'border-primary bg-white text-primary hover:bg-primary hover:text-white'
+                                  )}
                                 >
-                                  {thumbnailEl}
-                                  <div className="min-w-0 flex-1 space-y-1">
-                                    <div className="flex items-start gap-1">
-                                      <h3 className="line-clamp-2 text-sm font-semibold text-ink group-hover:text-primary transition-colors">
-                                        {item.name}
-                                      </h3>
-                                      <ChevronRight
-                                        className="mt-0.5 size-4 shrink-0 text-ink-muted opacity-0 transition-all group-hover:translate-x-0.5 group-hover:text-primary group-hover:opacity-100"
-                                        aria-hidden="true"
-                                      />
-                                    </div>
-                                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-ink-muted">
-                                      <span>Đơn giá: {formatCurrency(item.unitPrice)}</span>
-                                      <span>·</span>
-                                      <span>Số lượng: {item.quantity}</span>
-                                    </div>
-                                    <span className="inline-block text-[11px] font-medium text-primary/90 group-hover:underline">
-                                      Xem chi tiết sản phẩm
-                                    </span>
-                                  </div>
-                                </Link>
-                              ) : (
-                                <div className="flex min-w-0 flex-1 items-center gap-3.5">
-                                  {thumbnailEl}
-                                  <div className="min-w-0 flex-1 space-y-1">
-                                    <h3 className="line-clamp-2 text-sm font-semibold text-ink">
-                                      {item.name}
-                                    </h3>
-                                    <div className="text-xs text-ink-muted">
-                                      {formatCurrency(item.unitPrice)} × {item.quantity}
-                                    </div>
-                                  </div>
-                                </div>
+                                  {existingReview ? (
+                                    <>
+                                      <Eye className="size-3" aria-hidden="true" /> Xem đánh giá
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Star className="size-3" aria-hidden="true" /> Đánh giá
+                                    </>
+                                  )}
+                                </button>
                               )}
-
-                              <div className="flex items-center justify-between gap-3 border-t border-surface-border/60 pt-2.5 sm:flex-col sm:items-end sm:justify-center sm:border-t-0 sm:pt-0 sm:shrink-0">
-                                <div className="font-heading text-sm sm:text-base font-bold text-ink whitespace-nowrap">
-                                  {formatCurrency(item.unitPrice * item.quantity)}
-                                </div>
-                                {canReviewOrder && (
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      setReviewTarget({
-                                        orderId: order.orderId,
-                                        orderCode: order.orderCode,
-                                        targetType: 'PRODUCT',
-                                        targetId: item.productId,
-                                        targetName: item.name,
-                                        existingReview,
-                                      })
-                                    }
-                                    className={cn(
-                                      'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors cursor-pointer',
-                                      existingReview
-                                        ? 'border-amber-300 bg-amber-50 text-amber-800 hover:border-amber-500'
-                                        : 'border-primary bg-white text-primary hover:bg-primary hover:text-white'
-                                    )}
-                                  >
-                                    {existingReview ? (
-                                      <>
-                                        <Eye className="w-3.5 h-3.5" aria-hidden="true" /> Xem đánh giá
-                                      </>
-                                    ) : (
-                                      <>
-                                        <Star className="w-3.5 h-3.5" aria-hidden="true" /> Đánh giá
-                                      </>
-                                    )}
-                                  </button>
-                                )}
-                              </div>
                             </div>
-                          );
-                        })}
-                      </div>
+                          </div>
+                        );
+                      })}
                     </div>
-                  )}
+                  </div>
+                )}
 
-                  {/* Service Bookings */}
-                  {order.bookings.length > 0 && (
-                    <div className="py-4 space-y-3">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-ink-muted">
-                          <CalendarCheck className="size-3.5 text-primary" aria-hidden="true" />
-                          Dịch vụ đặt lịch ({order.bookings.length})
-                        </span>
-                        <Link
-                          to={ROUTES.ACCOUNT_BOOKINGS}
-                          className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary hover:bg-primary/15 transition-colors"
-                        >
-                          <QrCode className="size-3.5" aria-hidden="true" />
-                          Xem vé QR Check-in
-                        </Link>
-                      </div>
-
-                      <div className="divide-y divide-surface-border/80 rounded-xl border border-surface-border bg-white overflow-hidden">
-                        {order.bookings.map((bk) => {
-                          const fallback = bk.serviceId ? serviceMetaById.get(bk.serviceId) : undefined;
-                          const serviceSlug = bk.serviceSlug || fallback?.slug || null;
-                          const serviceImageSrc = resolveImageUrl(
-                            bk.serviceImageUrl || fallback?.imageUrl,
-                            '/images/srv-grooming-korean.webp'
-                          );
-                          const detailHref = serviceSlug
-                            ? routeHelpers.serviceDetail(serviceSlug)
-                            : null;
-                          const bookingStatus = BOOKING_STATUS_META[bk.status];
-                          const canReviewBooking =
-                            isOrderPaid && Boolean(bk.serviceId) && bk.status === 'COMPLETED';
-                          const existingReview =
-                            canReviewBooking && bk.serviceId
-                              ? findReviewForOrderItem(order.orderId, 'SERVICE', bk.serviceId)
-                              : null;
-
-                          const thumbnailEl = (
-                            <div className="size-16 sm:size-20 shrink-0 overflow-hidden rounded-xl border border-surface-border bg-surface-subtle">
-                              <img
-                                src={serviceImageSrc}
-                                alt={bk.serviceName}
-                                loading="lazy"
-                                className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
-                              />
-                            </div>
-                          );
-
-                          const serviceBody = (
-                            <div className="min-w-0 flex-1 space-y-1.5">
-                              <div className="flex flex-wrap items-center gap-2">
-                                <h3 className="text-sm font-semibold text-ink group-hover:text-primary transition-colors">
-                                  {bk.serviceName}
-                                </h3>
-                                <span className="inline-flex items-center gap-1 rounded-full bg-surface-subtle border border-surface-border px-2 py-0.5 text-[11px] font-medium text-ink-body">
-                                  <PawPrint className="size-3 text-primary" aria-hidden="true" />
-                                  Bé {bk.petName}
-                                </span>
-                                <Badge variant={bookingStatus.variant}>{bookingStatus.label}</Badge>
-                              </div>
-
-                              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-muted">
-                                <span className="inline-flex items-center gap-1">
-                                  <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
-                                  {bk.branchName}
-                                </span>
-                                <span className="inline-flex items-center gap-1">
-                                  <CalendarClock className="size-3.5 shrink-0" aria-hidden="true" />
-                                  {formatDateVi(bk.bookingDate)} · {bk.startTime} - {bk.endTime}
-                                </span>
-                              </div>
-
-                              {detailHref && (
-                                <span className="inline-block text-[11px] font-medium text-primary/90 group-hover:underline">
-                                  Xem chi tiết dịch vụ
-                                </span>
-                              )}
-                            </div>
-                          );
-
-                          return (
-                            <div
-                              key={bk.bookingId}
-                              className="flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:justify-between sm:p-3.5 hover:bg-surface-subtle/40 transition-colors"
-                            >
-                              {detailHref ? (
-                                <Link
-                                  to={detailHref}
-                                  className="group flex min-w-0 flex-1 items-center gap-3.5"
-                                >
-                                  {thumbnailEl}
-                                  {serviceBody}
-                                </Link>
-                              ) : (
-                                <div className="flex min-w-0 flex-1 items-center gap-3.5">
-                                  {thumbnailEl}
-                                  {serviceBody}
-                                </div>
-                              )}
-
-                              <div className="flex items-center justify-between gap-3 border-t border-surface-border/60 pt-2.5 sm:flex-col sm:items-end sm:justify-center sm:border-t-0 sm:pt-0 sm:shrink-0">
-                                {typeof bk.unitPrice === 'number' && (
-                                  <div className="font-heading text-sm sm:text-base font-bold text-ink whitespace-nowrap">
-                                    {formatCurrency(bk.unitPrice)}
-                                  </div>
-                                )}
-                                {canReviewBooking && bk.serviceId && (
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      setReviewTarget({
-                                        orderId: order.orderId,
-                                        orderCode: order.orderCode,
-                                        targetType: 'SERVICE',
-                                        targetId: bk.serviceId!,
-                                        targetName: bk.serviceName,
-                                        existingReview,
-                                      })
-                                    }
-                                    className={cn(
-                                      'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors cursor-pointer shrink-0',
-                                      existingReview
-                                        ? 'border-amber-300 bg-amber-50 text-amber-800 hover:border-amber-500'
-                                        : 'border-primary bg-white text-primary hover:bg-primary hover:text-white'
-                                    )}
-                                  >
-                                    {existingReview ? (
-                                      <>
-                                        <Eye className="w-3.5 h-3.5" aria-hidden="true" /> Xem đánh giá
-                                      </>
-                                    ) : (
-                                      <>
-                                        <Star className="w-3.5 h-3.5" aria-hidden="true" /> Đánh giá
-                                      </>
-                                    )}
-                                  </button>
-                                )}
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                {/* Order Footer Summary & Actions */}
-                <div className="flex flex-col gap-3 border-t border-surface-border bg-surface-subtle/40 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-                  <div className="space-y-1">
-                    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                      <span className="text-xs text-ink-muted">Tổng thanh toán:</span>
-                      <span className="font-heading text-lg font-bold text-primary">
-                        {formatCurrency(order.totalAmount)}
+                {/* Totals breakdown */}
+                <div className="space-y-1.5 rounded-xl border border-surface-border bg-surface-subtle/40 p-3.5 text-xs sm:text-sm">
+                  <div className="flex justify-between text-ink-muted">
+                    <span>Tạm tính</span>
+                    <span className="tabular-nums">{formatCurrency(detailOrder.subtotal)}</span>
+                  </div>
+                  {detailOrder.discountAmount > 0 && (
+                    <div className="flex justify-between font-medium text-emerald-700">
+                      <span>
+                        Giảm giá{' '}
+                        {detailOrder.voucherCode
+                          ? detailOrder.productItems.length > 0 && detailOrder.bookings.length > 0
+                            ? `(gồm mã ${detailOrder.voucherCode} & ưu đãi O2O)`
+                            : `(${detailOrder.voucherCode})`
+                          : ''}
                       </span>
+                      <span className="tabular-nums">-{formatCurrency(detailOrder.discountAmount)}</span>
                     </div>
-                    {(order.discountAmount > 0 ||
-                      (order.productItems.length > 0 && order.deliveryMethod === 'HOME_DELIVERY')) && (
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-ink-muted">
-                        <span>Tạm tính: {formatCurrency(order.subtotal)}</span>
-                        {order.discountAmount > 0 && (
-                          <span className="inline-flex items-center gap-1 font-medium text-emerald-700">
-                            <Tag className="size-3" aria-hidden="true" />
-                            Giảm {formatCurrency(order.discountAmount)}
-                            {order.voucherCode
-                              ? order.productItems.length > 0 && order.bookings.length > 0
-                                ? ` (gồm mã ${order.voucherCode} & ưu đãi O2O)`
-                                : ` (${order.voucherCode})`
-                              : ''}
-                          </span>
-                        )}
-                        {order.productItems.length > 0 && order.deliveryMethod === 'HOME_DELIVERY' && (
-                          <span>
-                            Phí ship:{' '}
-                            {order.shippingFee === 0 ? 'Miễn phí' : formatCurrency(order.shippingFee)}
-                          </span>
-                        )}
+                  )}
+                  {detailOrder.productItems.length > 0 &&
+                    detailOrder.deliveryMethod === 'HOME_DELIVERY' && (
+                      <div className="flex justify-between text-ink-muted">
+                        <span>Phí vận chuyển</span>
+                        <span className="tabular-nums">
+                          {detailOrder.shippingFee === 0
+                            ? 'Miễn phí'
+                            : formatCurrency(detailOrder.shippingFee)}
+                        </span>
                       </div>
                     )}
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-                    {canInvoice && (
-                      <Button variant="secondary" size="sm" onClick={() => handleOpenInvoice(order)}>
-                        <FileText className="w-3.5 h-3.5" /> Xem / In hóa đơn
-                      </Button>
-                    )}
-                    {order.productItems.length > 0 && (
-                      <Button variant="cta" size="sm" onClick={() => handleReorder(order)}>
-                        <RotateCcw className="w-3.5 h-3.5" /> Mua lại
-                      </Button>
-                    )}
-                    {canCancel && (
-                      <Button variant="ghost" size="sm" onClick={() => setCancelTarget(order)}>
-                        <XCircle className="w-3.5 h-3.5 text-red-600" />
-                        <span className="text-red-600">Hủy đơn</span>
-                      </Button>
-                    )}
+                  <div className="flex justify-between border-t border-surface-border pt-2 font-heading text-base font-bold text-ink">
+                    <span>Tổng thanh toán</span>
+                    <span className="text-primary tabular-nums">
+                      {formatCurrency(detailOrder.totalAmount)}
+                    </span>
                   </div>
                 </div>
-              </article>
+
+                {/* Modal Footer Actions */}
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-surface-border pt-3">
+                  <div>
+                    {canCancel && (
+                      <Button variant="ghost" size="sm" onClick={() => setCancelTarget(detailOrder)}>
+                        <XCircle className="w-3.5 h-3.5 text-red-600" aria-hidden="true" />
+                        <span className="text-red-600">Hủy đơn hàng</span>
+                      </Button>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {isOrderPaid && (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => handleOpenInvoice(detailOrder)}
+                      >
+                        <FileText className="w-3.5 h-3.5" aria-hidden="true" /> Xem / In hóa đơn
+                      </Button>
+                    )}
+                    {detailOrder.productItems.length > 0 && (
+                      <Button variant="cta" size="sm" onClick={() => handleReorder(detailOrder)}>
+                        <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" /> Mua lại
+                      </Button>
+                    )}
+                    <Button variant="secondary" size="sm" onClick={() => setDetailOrderId(null)}>
+                      Đóng
+                    </Button>
+                  </div>
+                </div>
+              </div>
             );
-          })}
-        </div>
-      )}
+          })()}
+      </Modal>
 
       {/* Electronic Invoice Modal */}
       <Modal

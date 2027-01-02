@@ -18,6 +18,8 @@ import { flushEvents, getAttribution, getOrCreateSessionId } from '@lib/tracker'
 import { catalogService } from '@services/catalog.service';
 import { orderService } from '@services/order.service';
 import { useAuthStore } from '@stores/auth.store';
+import { analyticsIds } from '@lib/ga4';
+import { rememberCheckout } from './pendingCart';
 import { useCartStore } from '@stores/cart.store';
 
 function createCheckoutSchema(requireShippingAddress: boolean) {
@@ -119,7 +121,7 @@ export default function CheckoutPage() {
     try {
       let effectiveExpectedTotal = totals.finalTotal;
       if (voucherCode) {
-        const catalog = totals.hasProduct ? await catalogService.getProducts({ page: 1, pageSize: 200 }) : null;
+        const catalog = totals.hasProduct ? await catalogService.completeCatalog() : null;
         const flash = catalog?.items.some(p => p.isFlashSale && items.some(i => i.kind === 'PRODUCT' && i.productId === p.id));
         const voucherCheck = await orderService.validateVoucher(voucherCode, totals.subtotal, totals.crossSellSavings > 0 || flash);
         if (!voucherCheck.valid) {
@@ -166,6 +168,7 @@ export default function CheckoutPage() {
           })),
         attribution: {
           sessionId: getOrCreateSessionId(),
+          ...await analyticsIds(),
           utmSource: attribution.utmSource,
           utmMedium: attribution.utmMedium,
           utmCampaign: attribution.utmCampaign,
@@ -183,12 +186,14 @@ export default function CheckoutPage() {
         queryClient.invalidateQueries({ queryKey: ['admin-products'] }),
       ]);
 
+      rememberCheckout(response.orderId, items);
       setIsRedirecting(true);
       const paymentUrl = new URL(response.vnpayPaymentUrl, window.location.origin);
       const isInternalReturnPath =
         paymentMethod !== 'VNPAY' && paymentUrl.pathname === ROUTES.VNPAY_RETURN;
       if (paymentUrl.origin === window.location.origin || isInternalReturnPath) {
-        navigate(paymentUrl.pathname + paymentUrl.search + paymentUrl.hash, { replace: true });
+        await Promise.race([flushEvents(), new Promise(resolve => setTimeout(resolve, 1000))]);
+        window.location.replace(paymentUrl.pathname + paymentUrl.search + paymentUrl.hash);
       } else {
         // Give in-flight funnel events time to reach the API before leaving for the gateway.
         await Promise.race([

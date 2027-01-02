@@ -133,7 +133,8 @@ export default function ProductDetailPage({
     );
   }
 
-  const candidates = (relatedData?.items ?? []).filter((item) => item.id !== product.id);
+  const candidates = (relatedData?.items ?? []).filter((item) => item.id !== product.id &&
+    (product.petType === 'ALL' || item.petType === 'ALL' || item.petType === product.petType));
   const scoredCandidates = [...candidates].sort((a, b) => {
     const aDiffImg = a.imageUrl !== product.imageUrl ? 2 : 0;
     const bDiffImg = b.imageUrl !== product.imageUrl ? 2 : 0;

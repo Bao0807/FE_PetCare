@@ -14,8 +14,9 @@ type Props = {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const { data: product } = await getServerProductBySlug(slug);
+  const { data: product, notFound: missing } = await getServerProductBySlug(slug);
 
+  if (!product && !missing) return {};
   if (!product) {
     return {
       title: 'Không tìm thấy sản phẩm',
@@ -34,15 +35,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function ProductDetailRoute({ params }: Props) {
   const { slug } = await params;
-  const [{ data: product, notFound: isNotFound }, relatedProducts] = await Promise.all([
-    getServerProductBySlug(slug),
-    getServerProducts({ page: 1, pageSize: 16 }),
-  ]);
+  const { data: product, notFound: isNotFound } = await getServerProductBySlug(slug);
 
   if (isNotFound) {
     notFound();
   }
 
+  const relatedProducts = product ? await getServerProducts({ page: 1, pageSize: 16, petType: product.petType }) : undefined;
   return (
     <ProductDetailPage
       initialSlug={slug}

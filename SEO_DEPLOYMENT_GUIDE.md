@@ -6,14 +6,14 @@ Dự án `FE_PetCare_Nextjs` đã chuyển sang **Next.js 15 App Router** với 
 - **Structured Data JSON-LD** từ Server (`VeterinaryCare`, `WebSite`, `Product`, `Service`, `Article`, `BreadcrumbList`).
 - **Dynamic `/robots.txt` và `/sitemap.xml`** (`src/app/robots.ts`, `src/app/sitemap.ts`).
 - **Tạp chí nội bộ `/tap-chi/[slug]`** (5 bài viết chuẩn SEO kèm Internal Link về sản phẩm/dịch vụ/đặt lịch).
-- **GA4 (`@next/third-parties/google`)** + **Google Search Console verification** + **UTM capture**.
+- **GA4 (`gtag.js, chỉ cho phép trang cửa hàng`)** + **Google Search Console verification** + **UTM capture**.
 
 ---
 
 ## 1. Chạy thử & kiểm tra ở Local
 
 ```bash
-cd D:\tmdt\FE_PetCare_Nextjs
+cd PetCare
 npm install
 npm run dev
 ```
@@ -47,9 +47,9 @@ Tạo project mới trên Vercel trỏ vào repo `FE_PetCare_Nextjs` (Framework 
 
 ## 3. Đồng bộ lại biến môi trường trên Backend (Render)
 
-Sau khi có URL Vercel mới (ví dụ `https://beokie-petcare.vercel.app`), cập nhật trên **Render → Environment**:
+Sau khi có URL Vercel mới (ví dụ `https://fe-pet-care.vercel.app`), cập nhật trên **Render → Environment**:
 1. **`CORS_ALLOWED_ORIGINS`**: Thêm URL Vercel mới (giữ nguyên các URL cũ nếu cần), ví dụ:
-   `http://localhost:3000,http://localhost:5173,https://beokie-petcare.vercel.app,https://fe-pet-care.vercel.app`
+   `https://fe-pet-care.vercel.app`
 2. **`FE_PUBLIC_BASE_URL`**: Đổi sang `https://<domain-vercel-cua-ban>.vercel.app`
 3. **`VNPAY_RETURN_URL`**: Đổi sang `https://<domain-vercel-cua-ban>.vercel.app/payment/vnpay-return`
 4. Duy trì **UptimeRobot** ping định kỳ Backend Render để Googlebot crawl và Next.js ISR không bị chậm do *cold start*.
@@ -60,6 +60,9 @@ Sau khi có URL Vercel mới (ví dụ `https://beokie-petcare.vercel.app`), c�
 
 1. **Google Analytics 4 (`https://analytics.google.com`):**
    - Tạo Property → Web Data Stream trỏ tới domain Vercel → lấy Measurement ID (`G-XXXXXXXXXX`) điền vào `NEXT_PUBLIC_GA4_MEASUREMENT_ID` trên Vercel → Redeploy.
+   - Frontend gửi page_view thủ công. Trong phần Đo lường nâng cao của luồng web, tắt mục thay đổi trang dựa trên lịch sử trình duyệt để tránh đếm hai lần. [Hướng dẫn GA4](https://developers.google.com/analytics/devguides/collection/ga4/views#disable_page_changes_based_on_browser_history_events).
+   - Trên backend, đặt GA4_MEASUREMENT_ID giống mã của frontend và cấp GA4_API_SECRET riêng cho Measurement Protocol qua biến môi trường của máy chủ. Không dùng tiền tố NEXT_PUBLIC cho khóa bí mật. Nếu thiếu cấu hình hoặc khách chặn thẻ, Dashboard vẫn ghi nhận giao dịch nội bộ.
+   - Sau khi thu tiền, kiểm tra transaction_id của một đơn thử. Giá trị GA4 trừ phí giao hàng, phí được gửi ở trường shipping. Dashboard PetCare tính trên tổng đã thu theo ngày tạo đơn.
 2. **Google Search Console (`https://search.google.com/search-console`):**
    - Chọn **URL prefix** → nhập `https://<domain-vercel-cua-ban>.vercel.app`.
    - Chọn xác minh bằng **HTML tag** → copy phần giá trị `content="..."` → điền vào `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION` trên Vercel → Redeploy → bấm **Verify**.
