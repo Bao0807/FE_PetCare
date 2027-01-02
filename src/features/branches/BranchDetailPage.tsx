@@ -140,7 +140,7 @@ export default function BranchDetailPage({
               <a
                 href={buildGoogleMapsDirectionsUrl(branch.lat, branch.lng)}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className={buttonVariants({ variant: 'secondary', size: 'lg', className: 'w-full sm:w-auto' })}
               >
                 Chỉ đường Google Maps <ExternalLink className="w-4 h-4" />

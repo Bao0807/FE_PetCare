@@ -1,6 +1,7 @@
 import {
   BRAND_DESCRIPTION,
   BRAND_LEGAL_NAME,
+  BRAND_LOGO_IMAGE,
   BRAND_NAME,
   BRAND_PHONE,
   DEFAULT_OG_IMAGE,
@@ -33,7 +34,12 @@ export function buildOrganizationJsonLd() {
     name: BRAND_NAME,
     alternateName: ['Beokie', BRAND_LEGAL_NAME],
     url: SITE_URL,
-    logo: toAbsoluteUrl(DEFAULT_OG_IMAGE),
+    logo: {
+      '@type': 'ImageObject',
+      url: toAbsoluteUrl(BRAND_LOGO_IMAGE),
+      width: 512,
+      height: 512,
+    },
     image: toAbsoluteUrl(DEFAULT_OG_IMAGE),
     description: BRAND_DESCRIPTION,
     telephone: BRAND_PHONE,

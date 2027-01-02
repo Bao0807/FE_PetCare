@@ -42,10 +42,16 @@ export function useChart() {
   return context;
 }
 
-export function ChartStyle({ id, config }: { id: string; config: ChartConfig }) {
-  const colorConfig = Object.entries(config).filter(([, cfg]) => cfg.theme || cfg.color);
+const SAFE_CSS_IDENT = /^[a-zA-Z0-9_-]+$/;
+const SAFE_CSS_COLOR = /^(#[0-9a-fA-F]{3,8}|(rgb|rgba|hsl|hsla|oklch)\([0-9a-zA-Z.,%\s/-]+\)|var\(--[a-zA-Z0-9_-]+\)|[a-zA-Z]+)$/;
 
-  if (colorConfig.length === 0) {
+export function ChartStyle({ id, config }: { id: string; config: ChartConfig }) {
+  const safeId = id.replace(/[^a-zA-Z0-9_-]/g, '');
+  const colorConfig = Object.entries(config).filter(
+    ([key, cfg]) => SAFE_CSS_IDENT.test(key) && (cfg.theme || cfg.color)
+  );
+
+  if (!safeId || colorConfig.length === 0) {
     return null;
   }
 
@@ -55,12 +61,13 @@ export function ChartStyle({ id, config }: { id: string; config: ChartConfig }) 
         __html: Object.entries(THEMES)
           .map(
             ([theme, prefix]) => `
-${prefix} [data-chart=${id}] {
+${prefix} [data-chart=${safeId}] {
 ${colorConfig
   .map(([key, itemConfig]) => {
-    const color =
+    const rawColor =
       itemConfig.theme?.[theme as keyof typeof itemConfig.theme] ?? itemConfig.color;
-    return color ? `  --color-${key}: ${color};` : null;
+    const color = rawColor?.trim();
+    return color && SAFE_CSS_COLOR.test(color) ? `  --color-${key}: ${color};` : null;
   })
   .filter(Boolean)
   .join('\n')}
@@ -81,7 +88,7 @@ interface ChartContainerProps extends HTMLAttributes<HTMLDivElement> {
 export const ChartContainer = forwardRef<HTMLDivElement, ChartContainerProps>(
   ({ id, className, children, config, ...props }, ref) => {
     const uniqueId = useId();
-    const chartId = `chart-${id || uniqueId.replace(/:/g, '')}`;
+    const chartId = `chart-${(id || uniqueId).replace(/[^a-zA-Z0-9_-]/g, '')}`;
     const value = useMemo(() => ({ config }), [config]);
 
     return (

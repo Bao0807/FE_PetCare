@@ -89,7 +89,7 @@ export function Providers({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const handleUnauthorized = () => {
-      performLogoutCleanup(queryClient);
+      performLogoutCleanup(queryClient, { revokeRemote: false });
       toast.error('Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.');
     };
     window.addEventListener('petcare:unauthorized', handleUnauthorized);

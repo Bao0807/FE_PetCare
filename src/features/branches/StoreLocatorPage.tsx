@@ -122,7 +122,7 @@ export default function StoreLocatorPage({ initialBranches }: StoreLocatorPagePr
                     <a
                       href={buildGoogleMapsDirectionsUrl(branch.lat, branch.lng)}
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener noreferrer"
                       onClick={(e) => e.stopPropagation()}
                       className={buttonVariants({ variant: 'secondary', size: 'sm' })}
                     >
@@ -190,7 +190,7 @@ export default function StoreLocatorPage({ initialBranches }: StoreLocatorPagePr
                 <a
                   href={buildGoogleMapsDirectionsUrl(activeBranch.lat, activeBranch.lng)}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   className={buttonVariants({ variant: 'secondary', size: 'sm' })}
                 >
                   Mở trên Google Maps <ExternalLink className="w-3.5 h-3.5" />

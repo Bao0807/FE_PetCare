@@ -106,16 +106,16 @@ export function EditorialHero() {
 
           <h1
             data-hero-reveal
-            className="font-serif text-[clamp(2.45rem,6vw,5.1rem)] font-semibold leading-[1.06] tracking-[-0.025em] text-white"
+            className="font-serif text-[clamp(2.35rem,5.4vw,4.7rem)] font-semibold leading-[1.08] tracking-[-0.025em] text-white"
           >
-            Mỗi buổi chăm sóc là một ngày thêm khỏe vui.
+            Beokie PetCare — Mỗi buổi chăm sóc là một ngày thêm khỏe vui.
           </h1>
 
           <p
             data-hero-reveal
             className="max-w-lg text-sm sm:text-base leading-relaxed text-white/85"
           >
-            Spa thảo dược không áp lực, bác sĩ thú y theo dõi định kỳ và thức ăn chính hãng chọn lọc — tất cả trọn vẹn trong một lần ghé tiệm.
+            Tại Beokie PetCare, Spa thảo dược không áp lực, bác sĩ thú y theo dõi định kỳ và thức ăn chính hãng chọn lọc — tất cả trọn vẹn trong một lần ghé tiệm.
           </p>
 
           <div data-hero-reveal className="flex flex-wrap items-center gap-5 pt-2">

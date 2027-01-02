@@ -17,13 +17,33 @@ export class ApiError extends Error {
   }
 }
 
+function isJwtExpired(token: string): boolean {
+  const parts = token.split('.');
+  if (parts.length !== 3) return false;
+  try {
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, '=');
+    const payload = JSON.parse(atob(padded)) as { exp?: number };
+    if (typeof payload.exp !== 'number') return false;
+    return payload.exp * 1000 <= Date.now() - 5000;
+  } catch {
+    return false;
+  }
+}
+
 function getStoredToken(): string | null {
   if (typeof window === 'undefined') return null;
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.AUTH);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as { state?: { accessToken?: string | null } };
-    return parsed?.state?.accessToken ?? null;
+    const token = parsed?.state?.accessToken ?? null;
+    if (token && isJwtExpired(token)) {
+      localStorage.removeItem(STORAGE_KEYS.AUTH);
+      window.dispatchEvent(new CustomEvent('petcare:unauthorized'));
+      return null;
+    }
+    return token;
   } catch {
     return null;
   }

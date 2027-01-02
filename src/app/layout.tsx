@@ -46,6 +46,7 @@ export const metadata: Metadata = {
   keywords: [
     BRAND_SHORT_NAME,
     BRAND_NAME,
+    'petcare beokie',
     'Beokie spa thú cưng',
     'đặt lịch spa chó mèo',
     'khám thú y Thủ Đức',
@@ -83,8 +84,18 @@ export const metadata: Metadata = {
     images: [DEFAULT_OG_IMAGE],
   },
   icons: {
-    icon: '/favicon.svg',
+    icon: [
+      { url: '/favicon.ico', sizes: '48x48' },
+      { url: '/favicon.svg', type: 'image/svg+xml' },
+      { url: '/icon-48.png', sizes: '48x48', type: 'image/png' },
+      { url: '/icon-96.png', sizes: '96x96', type: 'image/png' },
+      { url: '/icon-192.png', sizes: '192x192', type: 'image/png' },
+      { url: '/icon-512.png', sizes: '512x512', type: 'image/png' },
+    ],
+    shortcut: '/favicon.ico',
+    apple: [{ url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
   },
+  manifest: '/manifest.webmanifest',
   ...(googleVerification
     ? {
         verification: {
