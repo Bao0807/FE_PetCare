@@ -33,7 +33,7 @@ export function buildOrganizationJsonLd() {
     name: BRAND_NAME,
     alternateName: ['Beokie', BRAND_LEGAL_NAME],
     url: SITE_URL,
-    logo: toAbsoluteUrl(DEFAULT_OG_IMAGE),
+    logo: toAbsoluteUrl('/brand-logo.png'),
     image: toAbsoluteUrl(DEFAULT_OG_IMAGE),
     description: BRAND_DESCRIPTION,
     telephone: BRAND_PHONE,
