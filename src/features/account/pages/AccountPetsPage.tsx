@@ -8,7 +8,7 @@ import { useForm } from 'react-hook-form';
 import { Link } from '@lib/router-compat';
 import { toast } from 'sonner';
 import { z } from 'zod';
-import { Badge, Button, Card, EmptyState, Input, Modal, SeoHead, Skeleton } from '@common/components';
+import { Badge, Button, Input, Modal, SeoHead, Skeleton } from '@common/components';
 import { ROUTES } from '@common/constants';
 import type { PetProfile, PetUpsertPayload } from '@common/types';
 import { formatDateVi, getTodayIsoDate, toLocalIsoDate } from '@common/utils';
@@ -132,112 +132,162 @@ export default function AccountPetsPage() {
   };
 
   return (
-    <div className="space-y-5">
-      <SeoHead title="Thú cưng của tôi" description="Quản lý hồ sơ thú cưng & lịch tiêm phòng." noIndex />
+    <div className="space-y-4">
+      <SeoHead
+        title="Thú cưng của tôi"
+        description="Quản lý hồ sơ thú cưng & lịch tiêm phòng Beokie PetCare."
+        noIndex
+      />
 
-      <Card className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <PawPrint className="w-5 h-5 text-ink shrink-0" aria-hidden="true" />
-          <h1 className="font-serif text-xl font-semibold text-ink">Thú cưng của tôi</h1>
-        </div>
-        <Button variant="cta" size="sm" onClick={openCreate}>
-          <Plus className="w-4 h-4" /> Thêm thú cưng
-        </Button>
-      </Card>
+      <section
+        aria-label="Hồ sơ thú cưng của tôi"
+        className="overflow-hidden rounded-2xl border border-surface-border bg-white shadow-sm"
+      >
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-surface-border bg-white px-4 py-4 sm:px-6">
+          <div className="flex items-center gap-2.5">
+            <span className="grid size-8 place-items-center rounded-lg bg-surface-subtle text-ink">
+              <PawPrint className="size-4" aria-hidden="true" />
+            </span>
+            <h1 className="font-serif text-xl font-semibold tracking-tight text-ink">
+              Thú cưng của tôi
+            </h1>
+            {!isLoading && (
+              <span className="inline-flex items-center rounded-full bg-surface-subtle px-2.5 py-0.5 text-xs font-semibold text-ink-muted tabular-nums">
+                {pets.length} bé
+              </span>
+            )}
+          </div>
+          <Button variant="cta" size="sm" onClick={openCreate}>
+            <Plus className="w-4 h-4" aria-hidden="true" /> Thêm thú cưng
+          </Button>
+        </header>
 
-      {isLoading ? (
-        <div className="grid gap-4 md:grid-cols-2">
-          <Skeleton className="h-48" />
-          <Skeleton className="h-48" />
-        </div>
-      ) : pets.length === 0 ? (
-        <EmptyState
-          title="Chưa có hồ sơ thú cưng nào"
-          description="Thêm thông tin bé chó/mèo của bạn để đặt lịch Spa nhanh hơn và theo dõi lịch tiêm phòng định kỳ."
-          action={
-            <Button variant="cta" onClick={openCreate}>
-              <Plus className="w-4 h-4" /> Thêm bé đầu tiên
+        {isLoading ? (
+          <div className="grid gap-4 p-4 sm:p-6 md:grid-cols-2">
+            <Skeleton className="h-44" />
+            <Skeleton className="h-44" />
+          </div>
+        ) : pets.length === 0 ? (
+          <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
+            <div className="mb-3 grid size-11 place-items-center rounded-full border border-surface-border bg-surface-subtle text-ink-muted">
+              <PawPrint className="size-5" aria-hidden="true" />
+            </div>
+            <p className="font-heading text-sm font-semibold text-ink">
+              Chưa có hồ sơ thú cưng nào
+            </p>
+            <p className="mt-1 max-w-sm text-xs text-ink-muted leading-relaxed">
+              Thêm thông tin bé chó/mèo để đặt lịch Spa nhanh hơn và nhận nhắc lịch tiêm phòng định kỳ.
+            </p>
+            <Button variant="cta" size="sm" onClick={openCreate} className="mt-4">
+              <Plus className="w-4 h-4" aria-hidden="true" /> Thêm bé đầu tiên
             </Button>
-          }
-        />
-      ) : (
-        <div className="grid gap-4 md:grid-cols-2">
-          {pets.map((pet) => {
-            const vaccineInfo = computeNextVaccineInfo(pet.lastVaccineDate);
-            return (
-              <Card key={pet.id} className="flex flex-col justify-between gap-4">
-                <div className="space-y-3">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <PawPrint className="w-5 h-5 text-ink shrink-0" aria-hidden="true" />
-                      <div className="min-w-0">
-                        <h2 className="truncate font-heading text-base font-bold text-ink">{pet.name}</h2>
-                        <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
-                          <Badge variant="neutral">{pet.petType === 'DOG' ? 'Chó' : 'Mèo'}</Badge>
-                          {pet.breed && <Badge variant="neutral">{pet.breed}</Badge>}
-                          <Badge variant="neutral">{pet.weightKg} kg</Badge>
+          </div>
+        ) : (
+          <>
+            <div className="max-h-[min(36rem,68dvh)] overflow-y-auto p-4 sm:p-6 petcare-scrollbar">
+              <div className="grid gap-4 md:grid-cols-2">
+                {pets.map((pet) => {
+                  const vaccineInfo = computeNextVaccineInfo(pet.lastVaccineDate);
+                  return (
+                    <article
+                      key={pet.id}
+                      className="flex flex-col justify-between gap-4 rounded-xl border border-surface-border bg-white p-4 transition-colors hover:border-surface-strong"
+                    >
+                      <div className="space-y-3">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <span className="grid size-9 shrink-0 place-items-center rounded-full border border-surface-border bg-surface-subtle text-ink">
+                              <PawPrint className="size-4" aria-hidden="true" />
+                            </span>
+                            <div className="min-w-0">
+                              <h2 className="truncate font-heading text-base font-bold text-ink">
+                                {pet.name}
+                              </h2>
+                              <p className="truncate text-xs text-ink-muted">
+                                {pet.petType === 'DOG' ? 'Chó' : 'Mèo'}
+                                {pet.breed ? ` · ${pet.breed}` : ''}
+                                {` · ${pet.weightKg} kg`}
+                              </p>
+                            </div>
+                          </div>
+                          {vaccineInfo && (
+                            <Badge variant={vaccineInfo.isSoonOrDue ? 'warning' : 'success'}>
+                              {vaccineInfo.isSoonOrDue ? 'Sắp tiêm' : 'Đủ lịch'}
+                            </Badge>
+                          )}
+                        </div>
+
+                        {pet.notes && (
+                          <p className="text-xs text-ink-body leading-relaxed">
+                            <span className="font-semibold text-ink">Lưu ý:</span> {pet.notes}
+                          </p>
+                        )}
+
+                        <div className="rounded-xl border border-surface-border bg-surface-subtle/60 p-3 text-xs space-y-1">
+                          <div className="flex items-center gap-1.5 font-semibold text-ink">
+                            <Syringe className="w-3.5 h-3.5 text-ink shrink-0" aria-hidden="true" />
+                            Sổ nhắc lịch tiêm phòng
+                          </div>
+                          {vaccineInfo && pet.lastVaccineDate ? (
+                            <div className="space-y-0.5 text-ink-muted">
+                              <div>Tiêm gần nhất: {formatDateVi(pet.lastVaccineDate)}</div>
+                              <div
+                                className={
+                                  vaccineInfo.isSoonOrDue
+                                    ? 'font-semibold text-amber-700'
+                                    : 'font-medium text-emerald-700'
+                                }
+                              >
+                                Nhắc mũi kế tiếp: {formatDateVi(vaccineInfo.nextDateIso)}
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="text-ink-muted">
+                              Chưa có ngày tiêm gần nhất — bấm Sửa để bật nhắc lịch tự động.
+                            </div>
+                          )}
                         </div>
                       </div>
-                    </div>
-                  </div>
 
-                  {pet.notes && (
-                    <p className="text-xs text-ink-body leading-relaxed">
-                      <span className="font-semibold text-ink">Lưu ý:</span> {pet.notes}
-                    </p>
-                  )}
-
-                  <div className="rounded-xl border border-surface-border bg-surface-subtle p-3 text-xs space-y-1">
-                    <div className="flex items-center gap-1.5 font-semibold text-ink">
-                      <Syringe className="w-3.5 h-3.5 text-ink shrink-0" /> Sổ nhắc lịch tiêm phòng
-                    </div>
-                    {vaccineInfo && pet.lastVaccineDate ? (
-                      <div className="space-y-0.5 text-ink-muted">
-                        <div>Tiêm gần nhất: {formatDateVi(pet.lastVaccineDate)}</div>
-                        <div className={vaccineInfo.isSoonOrDue ? 'font-semibold text-amber-700' : 'font-medium text-emerald-700'}>
-                          Nhắc mũi kế tiếp: {formatDateVi(vaccineInfo.nextDateIso)}
-                          {vaccineInfo.isSoonOrDue ? ' · Sắp đến hạn tiêm' : ' · Đã bật nhắc Email'}
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-surface-border pt-3">
+                        <Link
+                          to={`${ROUTES.BOOKING}?petId=${encodeURIComponent(pet.id)}`}
+                          className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full bg-primary px-4 py-1.5 font-heading text-xs font-semibold text-white hover:bg-primary-hover transition-colors"
+                        >
+                          <CalendarCheck className="w-3.5 h-3.5" aria-hidden="true" /> Đặt lịch cho bé
+                        </Link>
+                        <div className="flex items-center gap-1.5">
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            aria-label={`Chỉnh sửa bé ${pet.name}`}
+                            onClick={() => openEdit(pet)}
+                          >
+                            <Pencil className="w-3.5 h-3.5" aria-hidden="true" /> Sửa
+                          </Button>
+                          <button
+                            type="button"
+                            onClick={() => setDeleteTarget(pet)}
+                            aria-label={`Xóa hồ sơ bé ${pet.name}`}
+                            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-surface-strong text-ink-muted hover:border-red-600 hover:text-red-600 transition-colors cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                          </button>
                         </div>
                       </div>
-                    ) : (
-                      <div className="text-ink-muted">
-                        Chưa cập nhật ngày tiêm gần nhất — bấm Sửa để bật nhắc lịch tự động.
-                      </div>
-                    )}
-                  </div>
-                </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-surface-border pt-3">
-                  <Link
-                    to={`${ROUTES.BOOKING}?petId=${encodeURIComponent(pet.id)}`}
-                    className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full bg-primary px-4 py-1.5 font-heading text-xs font-semibold text-white hover:bg-primary-hover transition-colors"
-                  >
-                    <CalendarCheck className="w-3.5 h-3.5" /> Đặt lịch cho bé
-                  </Link>
-                  <div className="flex items-center gap-1.5">
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      aria-label={`Chỉnh sửa bé ${pet.name}`}
-                      onClick={() => openEdit(pet)}
-                    >
-                      <Pencil className="w-3.5 h-3.5" /> Sửa
-                    </Button>
-                    <button
-                      type="button"
-                      onClick={() => setDeleteTarget(pet)}
-                      aria-label={`Xóa hồ sơ bé ${pet.name}`}
-                      className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-surface-strong text-ink-muted hover:border-red-600 hover:text-red-600 transition-colors cursor-pointer"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-              </Card>
-            );
-          })}
-        </div>
-      )}
+            <footer className="flex items-center justify-between border-t border-surface-border bg-surface-subtle/40 px-4 py-2.5 text-[11px] text-ink-muted sm:px-6">
+              <span className="tabular-nums">Đang quản lý {pets.length} hồ sơ thú cưng</span>
+              {pets.length > 4 && <span>Cuộn xuống để xem thêm</span>}
+            </footer>
+          </>
+        )}
+      </section>
 
       {/* Upsert Pet Modal */}
       <Modal

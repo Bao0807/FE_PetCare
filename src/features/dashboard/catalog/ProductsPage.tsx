@@ -159,6 +159,12 @@ export default function ProductsPage() {
     });
   }, [products, quickFilter, categoryFilter, search]);
 
+  const [page, setPage] = useState(1);
+  const pageSize = 20;
+  const pages = Math.max(1, Math.ceil(filteredProducts.length / pageSize));
+  const current = Math.min(page, pages);
+  useEffect(() => { setPage(1); }, [quickFilter, categoryFilter, search]);
+
   const invalidateCatalog = () => {
     void queryClient.invalidateQueries({ queryKey: ['admin-products'] });
     void queryClient.invalidateQueries({ queryKey: ['products'] });
@@ -524,8 +530,9 @@ export default function ProductsPage() {
       ) : productsQuery.isLoading ? (
         <TableSkeleton rows={8} />
       ) : (
+        <>
         <DataTable
-          data={filteredProducts}
+          data={filteredProducts.slice((current - 1) * pageSize, current * pageSize)}
           columns={columns}
           caption="Danh sách sản phẩm và tồn kho PetCare"
           tableClassName="min-w-[980px]"
@@ -537,6 +544,14 @@ export default function ProductsPage() {
             />
           }
         />
+        {pages > 1 && (
+          <nav aria-label="Phân trang sản phẩm" className="flex items-center justify-end gap-3 py-3 text-sm">
+            <Button size="sm" variant="secondary" disabled={current === 1} onClick={() => setPage(current - 1)}>Trước</Button>
+            <span>Trang {current}/{pages} · {filteredProducts.length} sản phẩm</span>
+            <Button size="sm" variant="secondary" disabled={current === pages} onClick={() => setPage(current + 1)}>Sau</Button>
+          </nav>
+        )}
+        </>
       )}
 
       {/* Upsert Product Dialog */}

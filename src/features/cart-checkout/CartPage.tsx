@@ -63,7 +63,7 @@ export default function CartPage() {
     queryKey: ['cart-catalog-sync'],
     refetchInterval: q => saleRefresh(q.state.data?.items),
     refetchOnWindowFocus: true,
-    queryFn: () => catalogService.getProducts({ page: 1, pageSize: 200 }),
+    queryFn: () => catalogService.completeCatalog(),
     staleTime: 0,
   });
 

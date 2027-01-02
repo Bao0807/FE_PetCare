@@ -1,5 +1,6 @@
 'use client';
 
+import { isStorePage } from '@lib/ga4';
 import { useEffect } from 'react';
 import { EVENT_NAMES } from '@common/constants';
 import { useLocation } from '@lib/router-compat';
@@ -9,6 +10,7 @@ export function useUtmCapture() {
   const { pathname, search } = useLocation();
 
   useEffect(() => {
+    if (!isStorePage(pathname)) return;
     const rawSearch = search || (typeof window !== 'undefined' ? window.location.search : '');
     const { attribution, hasNewRef } = captureAttributionFromUrl(rawSearch, pathname);
 
@@ -23,7 +25,6 @@ export function useUtmCapture() {
 
     trackEvent({
       eventName: EVENT_NAMES.PAGE_VIEW,
-      metadata: { search: rawSearch || undefined },
     });
   }, [pathname, search]);
 }

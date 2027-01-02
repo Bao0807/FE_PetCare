@@ -103,7 +103,7 @@ export function AccountLayout({ children }: { children?: ReactNode }) {
               Đăng nhập để quản lý tài khoản
             </h1>
             <p className="text-sm text-ink-muted leading-relaxed">
-              Xem và chỉnh sửa hồ sơ cá nhân, sổ sức khỏe thú cưng, lịch sử đơn hàng và vé QR check-in Spa tại PetCare.
+              Xem và chỉnh sửa hồ sơ cá nhân, sổ sức khỏe thú cưng, lịch sử đơn hàng và vé QR check-in Spa tại Beokie PetCare.
             </p>
           </div>
           <div className="flex flex-col gap-2.5 pt-1">

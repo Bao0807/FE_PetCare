@@ -134,14 +134,20 @@ export function ConversionFunnelChart({ funnel }: ConversionFunnelChartProps) {
             );
           })}
 
+          {funnel?.purchaseRatePct != null && (
+            <div className="flex items-center justify-between px-3.5 text-sm font-medium">
+              <span>Phiên mua hàng (kể cả mua nhanh)</span>
+              <span>{funnel.convertedSessions}/{visits} · {funnel.purchaseRatePct}%</span>
+            </div>
+          )}
           {funnel && (
             <div className="flex items-center justify-between rounded-lg border border-surface-border bg-surface-subtle/60 px-3.5 py-2 text-xs text-ink-body">
               <span className="inline-flex items-center gap-1.5 font-medium text-emerald-800">
                 <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                Hiệu suất chuyển đổi cuối phễu
+                Phiên đi đủ 5 bước
               </span>
               <span className="font-semibold text-ink tabular-nums">
-                {funnel.overallConversionPct}% phiên mua hàng thành công
+                {funnel.overallConversionPct}%
               </span>
             </div>
           )}

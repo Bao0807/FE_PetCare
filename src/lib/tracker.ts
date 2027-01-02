@@ -14,7 +14,7 @@ import type {
 import { getStoredAuthUser } from '@common/utils';
 import { useAuthStore } from '@stores/auth.store';
 import { API_BASE_URL, USE_MOCK } from './apiClient';
-import { forwardEventToGa4 } from './ga4';
+import { forwardEventToGa4, isStorePage } from './ga4';
 
 interface TrackInput {
   eventName: EventName;
@@ -89,7 +89,9 @@ export function captureAttributionFromUrl(search: string, pathname: string): {
   hasNewRef: boolean;
 } {
   const params = new URLSearchParams(search);
-  const utmSource = params.get('utm_source')?.trim();
+  const organic = typeof document !== 'undefined' && !params.has('ref') &&
+    performance.getEntriesByType('navigation')[0]?.name === window.location.href && /^https:\/\/(www\.)?google\.(com|com\.vn|vn)\//i.test(document.referrer);
+  const utmSource = params.get('utm_source')?.trim() || (organic ? 'google_seo' : undefined);
   const utmMedium = params.get('utm_medium')?.trim() || undefined;
   const utmCampaign = params.get('utm_campaign')?.trim() || undefined;
   const utmContent = params.get('utm_content')?.trim() || undefined;
@@ -101,11 +103,12 @@ export function captureAttributionFromUrl(search: string, pathname: string): {
   }
 
   const resolvedUtmSource = utmSource || (refCode ? 'affiliate' : current.utmSource || 'direct');
+  const newSource = Boolean(utmSource || refCode);
   const next: AttributionContext = {
     utmSource: resolvedUtmSource,
-    utmMedium: utmMedium || (refCode ? 'referral' : current.utmMedium),
-    utmCampaign: utmCampaign || current.utmCampaign,
-    utmContent: utmContent || current.utmContent,
+    utmMedium: utmMedium || (refCode ? 'referral' : newSource ? (organic ? 'organic' : undefined) : current.utmMedium),
+    utmCampaign: utmCampaign || (newSource ? undefined : current.utmCampaign),
+    utmContent: utmContent || (newSource ? undefined : current.utmContent),
     refCode: refCode ?? (resolvedUtmSource === 'affiliate' ? current.refCode : undefined),
     landingPath: pathname,
     capturedAt: new Date().toISOString(),
@@ -196,7 +199,7 @@ export function flushEvents(): Promise<void> {
 }
 
 export function trackEvent(input: TrackInput): void {
-  if (typeof window === 'undefined') return;
+  if (typeof window === 'undefined' || !isStorePage(window.location.pathname)) return;
 
   if (input.eventName === EVENT_NAMES.PURCHASE && input.orderId) {
     if (isOrderAlreadyTracked(input.orderId)) return;

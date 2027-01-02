@@ -194,6 +194,11 @@ function putFileToPresignedUrl(
 }
 
 export const mediaService = {
+  async userMediaAvailable(): Promise<boolean> {
+    if (USE_MOCK) return true;
+    return (await apiRequest<MediaUploadConfig>(API_ENDPOINTS.MEDIA.CONFIG)).r2Enabled;
+  },
+
   async getUploadConfig(): Promise<MediaUploadConfig> {
     if (USE_MOCK) {
       return {

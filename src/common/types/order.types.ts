@@ -71,6 +71,8 @@ export interface CheckoutPayload {
   }>;
   attribution: {
     sessionId: string;
+    gaClientId?: string;
+    gaSessionId?: string;
     utmSource: string;
     utmMedium?: string;
     utmCampaign?: string;

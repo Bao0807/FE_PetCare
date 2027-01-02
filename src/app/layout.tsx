@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from 'next';
 import { Be_Vietnam_Pro, Source_Serif_4 } from 'next/font/google';
-import { GoogleAnalytics } from '@next/third-parties/google';
 import type { ReactNode } from 'react';
 import {
   JsonLd,
@@ -15,7 +14,6 @@ import {
   DEFAULT_OG_IMAGE,
   SITE_URL,
 } from '@common/constants';
-import { GA4_MEASUREMENT_ID } from '@lib/ga4';
 import { Providers } from './providers';
 import './globals.css';
 
@@ -101,7 +99,6 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
-  const enableGa4 = process.env.NODE_ENV === 'production' && Boolean(GA4_MEASUREMENT_ID);
 
   return (
     <html
@@ -113,7 +110,6 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <JsonLd data={buildOrganizationJsonLd()} />
         <JsonLd data={buildWebsiteJsonLd()} />
         <Providers>{children}</Providers>
-        {enableGa4 && <GoogleAnalytics gaId={GA4_MEASUREMENT_ID} />}
       </body>
     </html>
   );

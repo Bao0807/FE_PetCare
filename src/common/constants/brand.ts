@@ -9,5 +9,5 @@ export const BRAND_EMAIL = 'support@beokiepetcare.vn';
 export const DEFAULT_OG_IMAGE = '/og-default.jpg';
 
 export const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL || 'https://beokie-petcare.vercel.app'
+  process.env.NEXT_PUBLIC_SITE_URL || 'https://fe-pet-care.vercel.app'
 ).replace(/\/+$/, '');

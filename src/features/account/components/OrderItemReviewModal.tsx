@@ -1,5 +1,7 @@
 'use client';
 
+import { useQuery as useMediaQuery } from '@tanstack/react-query';
+
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -82,6 +84,9 @@ interface OrderItemReviewModalProps {
 
 export function OrderItemReviewModal({ target, onClose }: OrderItemReviewModalProps) {
   const queryClient = useQueryClient();
+  const { data: uploadsEnabled } = useMediaQuery({
+    queryKey: ['user-media-config'], queryFn: mediaService.userMediaAvailable, enabled: Boolean(target), retry: false,
+  });
   const fileInputRef = useRef<HTMLInputElement>(null);
   const blobUrlsRef = useRef<Set<string>>(new Set());
 
@@ -497,7 +502,7 @@ export function OrderItemReviewModal({ target, onClose }: OrderItemReviewModalPr
               </div>
 
               {/* Image & Video Uploader (max 10MB per file, up to 5 files) */}
-              <div className="space-y-2">
+              {(uploadsEnabled || mediaDrafts.length > 0) && <div className="space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-sm font-medium text-ink">
                     Hình ảnh / Video thực tế (tùy chọn)
@@ -571,7 +576,7 @@ export function OrderItemReviewModal({ target, onClose }: OrderItemReviewModalPr
                     </div>
                   ))}
 
-                  {mediaDrafts.length < MAX_REVIEW_MEDIA_FILES && (
+                  {uploadsEnabled && mediaDrafts.length < MAX_REVIEW_MEDIA_FILES && (
                     <button
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
@@ -586,7 +591,7 @@ export function OrderItemReviewModal({ target, onClose }: OrderItemReviewModalPr
                 <p className="text-[11px] text-ink-muted">
                   Hỗ trợ ảnh (JPG, PNG, WEBP, GIF, AVIF) và video (MP4, WEBM, MOV), dung lượng mỗi tệp tối đa 10MB.
                 </p>
-              </div>
+              </div>}
 
               <div className="flex justify-end gap-2 border-t border-surface-border pt-3">
                 <Button

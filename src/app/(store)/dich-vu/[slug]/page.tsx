@@ -16,8 +16,9 @@ type Props = {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const { data: service } = await getServerServiceBySlug(slug);
+  const { data: service, notFound: missing } = await getServerServiceBySlug(slug);
 
+  if (!service && !missing) return {};
   if (!service) {
     return {
       title: 'Không tìm thấy dịch vụ',

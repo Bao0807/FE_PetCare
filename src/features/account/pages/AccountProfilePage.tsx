@@ -217,7 +217,7 @@ export default function AccountProfilePage() {
     <div className="space-y-6">
       <SeoHead
         title="Hồ sơ cá nhân & Bảo mật"
-        description="Quản lý thông tin tài khoản và bảo mật PetCare."
+        description="Quản lý thông tin tài khoản và bảo mật Beokie PetCare."
         noIndex
       />
 
@@ -403,7 +403,7 @@ export default function AccountProfilePage() {
 
             <div className="flex items-center justify-between gap-4 py-3.5">
               <div className="space-y-0.5">
-                <div className="text-sm font-semibold text-ink">Ưu đãi Combo &amp; Tạp chí PetCare</div>
+                <div className="text-sm font-semibold text-ink">Ưu đãi Combo &amp; Tạp chí Beokie PetCare</div>
                 <div className="text-xs text-ink-muted">
                   Nhận thông tin mã giảm giá thành viên và bài viết chăm sóc từ bác sĩ thú y.
                 </div>

@@ -196,7 +196,7 @@ export function useBookingFlow() {
     refetchInterval: q => saleRefresh(q.state.data?.items),
     staleTime: 0, refetchOnWindowFocus: true,
     queryKey: ['booking-cross-sell', Boolean(activeCombo)],
-    queryFn: () => catalogService.getProducts({ page: 1, pageSize: 200 }),
+    queryFn: () => catalogService.completeCatalog(),
   });
 
   const selectedBranch = branches.find((b) => b.id === branchId) ?? branches[0];

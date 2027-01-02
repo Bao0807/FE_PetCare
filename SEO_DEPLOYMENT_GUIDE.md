@@ -47,9 +47,9 @@ Tạo project mới trên Vercel trỏ vào repo `FE_PetCare_Nextjs` (Framework 
 
 ## 3. Đồng bộ lại biến môi trường trên Backend (Render)
 
-Sau khi có URL Vercel mới (ví dụ `https://beokie-petcare.vercel.app`), cập nhật trên **Render → Environment**:
+Sau khi có URL Vercel mới (ví dụ `https://fe-pet-care.vercel.app`), cập nhật trên **Render → Environment**:
 1. **`CORS_ALLOWED_ORIGINS`**: Thêm URL Vercel mới (giữ nguyên các URL cũ nếu cần), ví dụ:
-   `http://localhost:3000,http://localhost:5173,https://beokie-petcare.vercel.app,https://fe-pet-care.vercel.app`
+   `http://localhost:3000,http://localhost:5173,https://fe-pet-care.vercel.app,https://fe-pet-care.vercel.app`
 2. **`FE_PUBLIC_BASE_URL`**: Đổi sang `https://<domain-vercel-cua-ban>.vercel.app`
 3. **`VNPAY_RETURN_URL`**: Đổi sang `https://<domain-vercel-cua-ban>.vercel.app/payment/vnpay-return`
 4. Duy trì **UptimeRobot** ping định kỳ Backend Render để Googlebot crawl và Next.js ISR không bị chậm do *cold start*.

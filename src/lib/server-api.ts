@@ -36,6 +36,7 @@ export async function getServerProducts(params?: {
   page?: number;
   pageSize?: number;
   sortBy?: string;
+  petType?: Product['petType'];
   isFlashSale?: boolean;
 }): Promise<PaginatedResult<Product> | undefined> {
   const page = params?.page ?? 1;
@@ -44,6 +45,7 @@ export async function getServerProducts(params?: {
     page: String(page),
     pageSize: String(pageSize),
   });
+  if (params?.petType && params.petType !== 'ALL') sp.set('petType', params.petType);
   if (params?.sortBy) sp.set('sortBy', params.sortBy);
   if (params?.isFlashSale) sp.set('isFlashSale', 'true');
 
@@ -139,7 +141,7 @@ export async function getServerAllProductSlugs(): Promise<string[] | null> {
       `/products?page=${p}&pageSize=${pageSize}&sortBy=newest`,
       600
     );
-    if (!next || !Array.isArray(next.items) || !next.items.length) break;
+    if (!next || !Array.isArray(next.items) || !next.items.length) return null;
     items.push(...next.items);
   }
   return [...new Set(items.map((i) => i.slug).filter(Boolean))];

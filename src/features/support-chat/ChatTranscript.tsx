@@ -1,5 +1,7 @@
 'use client';
 
+import { useQuery as useMediaQuery } from '@tanstack/react-query';
+
 import {
   Film,
   Headset,
@@ -95,6 +97,9 @@ export function ChatTranscript({ path, accountId, role }: ChatTranscriptProps) {
     role
   );
   const inputId = useId();
+  const { data: uploadsEnabled } = useMediaQuery({
+    queryKey: ['user-media-config'], queryFn: mediaService.userMediaAvailable, enabled: true, retry: false,
+  });
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState('');
   const [selectedOrder, setSelectedOrder] = useState<ChatAttachedOrder | null>(null);
@@ -664,6 +669,7 @@ export function ChatTranscript({ path, accountId, role }: ChatTranscriptProps) {
           <div className="space-y-2">
             {canSend && (
               <div className="flex flex-wrap items-center gap-1.5">
+                {uploadsEnabled && <>
                 <input
                   ref={fileInputRef}
                   type="file"
@@ -683,6 +689,7 @@ export function ChatTranscript({ path, accountId, role }: ChatTranscriptProps) {
                   <span>Ảnh / Video</span>
                   <span className="text-[10px] text-ink-muted">(≤10MB)</span>
                 </button>
+                </>}
 
                 {isCustomer && (
                   <button

@@ -13,11 +13,12 @@ import {
 } from 'lucide-react';
 import { useNavigate } from '@lib/router-compat';
 import { toast } from 'sonner';
-import { Badge, Button, Card, EmptyState, SeoHead, Skeleton } from '@common/components';
-import type { CustomerNotification, NotificationCategory } from '@common/types';
+import { Button, SeoHead, Skeleton } from '@common/components';
+import type { CustomerNotification, NotificationCategory, NotificationTone } from '@common/types';
 import { cn, formatDateTimeVi } from '@common/utils';
 import { notificationService } from '@services/notification.service';
 import { useAuthStore } from '@stores/auth.store';
+import { formatNotificationDisplay } from '../utils/notificationDisplay';
 
 type NotificationFilter = 'ALL' | 'UNREAD' | NotificationCategory;
 
@@ -29,12 +30,6 @@ const FILTER_OPTIONS: Array<{ value: NotificationFilter; label: string }> = [
   { value: 'VACCINE', label: 'Nhắc tiêm phòng' },
 ];
 
-const CATEGORY_LABEL: Record<NotificationCategory, string> = {
-  BOOKING: 'Lịch hẹn Spa',
-  ORDER: 'Đơn hàng',
-  VACCINE: 'Sức khỏe thú cưng',
-};
-
 function formatRelativeTime(iso: string): string {
   const diffMs = Date.now() - new Date(iso).getTime();
   if (Number.isNaN(diffMs) || diffMs < 60000) return 'Vừa xong';
@@ -45,17 +40,26 @@ function formatRelativeTime(iso: string): string {
   return formatDateTimeVi(iso);
 }
 
-function getIconColorClass(item: CustomerNotification): string {
-  if (item.tone === 'success') return 'text-emerald-700';
-  if (item.tone === 'danger') return 'text-red-600';
-  if (item.tone === 'warning') return 'text-amber-700';
-  return 'text-ink';
+function getIconBadgeClasses(tone: NotificationTone, isRead: boolean): string {
+  if (isRead) {
+    return 'border-surface-border bg-surface-subtle text-ink-muted';
+  }
+  switch (tone) {
+    case 'success':
+      return 'border-emerald-200 bg-emerald-50 text-emerald-700';
+    case 'danger':
+      return 'border-red-200 bg-red-50 text-red-600';
+    case 'warning':
+      return 'border-amber-200 bg-amber-50 text-amber-700';
+    default:
+      return 'border-sky-200 bg-sky-50 text-primary';
+  }
 }
 
 function renderCategoryIcon(category: NotificationCategory) {
-  if (category === 'BOOKING') return <CalendarCheck className="w-5 h-5" aria-hidden="true" />;
-  if (category === 'VACCINE') return <Syringe className="w-5 h-5" aria-hidden="true" />;
-  return <ShoppingBag className="w-5 h-5" aria-hidden="true" />;
+  if (category === 'BOOKING') return <CalendarCheck className="size-4" aria-hidden="true" />;
+  if (category === 'VACCINE') return <Syringe className="size-4" aria-hidden="true" />;
+  return <ShoppingBag className="size-4" aria-hidden="true" />;
 }
 
 export default function AccountNotificationsPage() {
@@ -118,148 +122,200 @@ export default function AccountNotificationsPage() {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <SeoHead
         title="Thông báo của tôi"
-        description="Theo dõi thông báo lịch hẹn Spa, hoàn thành dịch vụ và trạng thái đơn hàng PetCare."
+        description="Theo dõi thông báo lịch hẹn Spa, hoàn thành dịch vụ và trạng thái đơn hàng Beokie PetCare."
         noIndex
       />
 
-      <Card className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <Bell className="w-5 h-5 text-ink shrink-0" aria-hidden="true" />
-            <h1 className="font-serif text-xl font-semibold text-ink">Thông báo</h1>
-            {unreadCount > 0 && <Badge variant="primary">{unreadCount} mới</Badge>}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            {unreadCount > 0 && (
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => markAllReadMutation.mutate()}
-                isLoading={markAllReadMutation.isPending}
-              >
-                <CheckCheck className="w-3.5 h-3.5" /> Đánh dấu đã đọc hết
-              </Button>
-            )}
-            {readCount > 0 && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => clearReadMutation.mutate()}
-                isLoading={clearReadMutation.isPending}
-              >
-                <Trash2 className="w-3.5 h-3.5" /> Xóa đã đọc
-              </Button>
-            )}
-          </div>
-        </div>
-
-        <div className="flex gap-1.5 overflow-x-auto no-scrollbar border-t border-surface-border pt-3 pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0">
-          {FILTER_OPTIONS.map((tab) => {
-            const active = filter === tab.value;
-            const count =
-              tab.value === 'ALL'
-                ? notifications.length
-                : tab.value === 'UNREAD'
-                  ? unreadCount
-                  : notifications.filter((n) => n.category === tab.value).length;
-
-            return (
-              <button
-                key={tab.value}
-                type="button"
-                onClick={() => setFilter(tab.value)}
-                className={cn(
-                  'inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-all duration-150 cursor-pointer active:scale-[0.98]',
-                  active
-                    ? 'border-primary bg-white text-primary ring-1 ring-primary shadow-sm'
-                    : 'border-surface-border bg-white text-ink-body hover:border-primary hover:text-primary'
-                )}
-              >
-                <span>{tab.label}</span>
-                <span className={cn('text-[11px]', active ? 'text-primary/80' : 'text-ink-muted')}>
-                  ({count})
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </Card>
-
-      {isLoading ? (
-        <div className="space-y-3">
-          <Skeleton className="h-24" />
-          <Skeleton className="h-24" />
-          <Skeleton className="h-24" />
-        </div>
-      ) : filtered.length === 0 ? (
-        <EmptyState
-          title={filter === 'UNREAD' ? 'Bạn đã đọc hết thông báo' : 'Chưa có thông báo nào'}
-          description="Các cập nhật mới về lịch hẹn Spa, hoàn tất dịch vụ và trạng thái đơn hàng sẽ hiển thị ngay tại đây."
-          icon={<Bell className="w-6 h-6" />}
-        />
-      ) : (
-        <div className="space-y-3">
-          {filtered.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => handleOpenNotification(item)}
-              className={cn(
-                'group flex w-full items-start gap-3.5 rounded-2xl border bg-white p-4 sm:p-5 text-left transition-colors cursor-pointer',
-                item.isRead
-                  ? 'border-surface-border hover:border-surface-strong'
-                  : 'border-ink hover:border-primary'
-              )}
-            >
-              <span className={cn('mt-0.5 shrink-0', getIconColorClass(item))}>
-                {renderCategoryIcon(item.category)}
+      <section
+        aria-label="Trung tâm thông báo"
+        className="overflow-hidden rounded-2xl border border-surface-border bg-white shadow-sm"
+      >
+        <header className="space-y-3.5 border-b border-surface-border bg-white px-4 py-4 sm:px-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <span className="grid size-8 place-items-center rounded-lg bg-surface-subtle text-ink">
+                <Bell className="size-4" aria-hidden="true" />
               </span>
+              <h1 className="font-serif text-xl font-semibold tracking-tight text-ink">Thông báo</h1>
+              {unreadCount > 0 && (
+                <span className="inline-flex items-center rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary tabular-nums">
+                  {unreadCount} chưa đọc
+                </span>
+              )}
+            </div>
 
-              <div className="min-w-0 flex-1 space-y-1">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 min-w-0">
-                    {!item.isRead && (
-                      <span
-                        className="h-2 w-2 shrink-0 rounded-full bg-primary"
-                        aria-label="Chưa đọc"
-                      />
+            <div className="flex flex-wrap items-center gap-2">
+              {unreadCount > 0 && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => markAllReadMutation.mutate()}
+                  isLoading={markAllReadMutation.isPending}
+                >
+                  <CheckCheck className="w-3.5 h-3.5" aria-hidden="true" /> Đánh dấu đã đọc hết
+                </Button>
+              )}
+              {readCount > 0 && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => clearReadMutation.mutate()}
+                  isLoading={clearReadMutation.isPending}
+                >
+                  <Trash2 className="w-3.5 h-3.5" aria-hidden="true" /> Xóa đã đọc
+                </Button>
+              )}
+            </div>
+          </div>
+
+          <div className="flex gap-1.5 overflow-x-auto no-scrollbar border-t border-surface-border pt-3 pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0">
+            {FILTER_OPTIONS.map((tab) => {
+              const active = filter === tab.value;
+              const count =
+                tab.value === 'ALL'
+                  ? notifications.length
+                  : tab.value === 'UNREAD'
+                    ? unreadCount
+                    : notifications.filter((n) => n.category === tab.value).length;
+
+              return (
+                <button
+                  key={tab.value}
+                  type="button"
+                  onClick={() => setFilter(tab.value)}
+                  className={cn(
+                    'inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-all duration-150 cursor-pointer active:scale-[0.98]',
+                    active
+                      ? 'border-primary bg-primary/10 text-primary'
+                      : 'border-surface-border bg-white text-ink-body hover:border-surface-strong hover:text-ink'
+                  )}
+                >
+                  <span>{tab.label}</span>
+                  <span
+                    className={cn(
+                      'text-[11px] tabular-nums',
+                      active ? 'text-primary/80' : 'text-ink-muted'
                     )}
-                    <h2
+                  >
+                    ({count})
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </header>
+
+        {isLoading ? (
+          <div className="space-y-3 p-4 sm:p-6">
+            <Skeleton className="h-20" />
+            <Skeleton className="h-20" />
+            <Skeleton className="h-20" />
+          </div>
+        ) : filtered.length === 0 ? (
+          <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
+            <div className="mb-3 grid size-11 place-items-center rounded-full border border-surface-border bg-surface-subtle text-ink-muted">
+              <Bell className="size-5" aria-hidden="true" />
+            </div>
+            <p className="font-heading text-sm font-semibold text-ink">
+              {filter === 'UNREAD' ? 'Bạn đã đọc hết thông báo' : 'Chưa có thông báo nào'}
+            </p>
+            <p className="mt-1 max-w-sm text-xs text-ink-muted leading-relaxed">
+              Các cập nhật về lịch hẹn Spa, trạng thái đơn hàng và nhắc tiêm phòng sẽ hiển thị tại đây.
+            </p>
+          </div>
+        ) : (
+          <>
+            <ul className="max-h-[min(34rem,66dvh)] overflow-y-auto divide-y divide-surface-border petcare-scrollbar">
+              {filtered.map((item) => {
+                const display = formatNotificationDisplay(item);
+                return (
+                  <li key={item.id}>
+                    <button
+                      type="button"
+                      onClick={() => handleOpenNotification(item)}
                       className={cn(
-                        'font-heading text-sm sm:text-base leading-snug',
-                        item.isRead ? 'font-semibold text-ink-body' : 'font-bold text-ink'
+                        'group flex w-full items-start gap-3.5 px-4 py-4 sm:px-6 text-left transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary',
+                        item.isRead
+                          ? 'bg-white hover:bg-surface-subtle/75'
+                          : 'bg-primary/[0.03] hover:bg-primary/[0.06]'
                       )}
                     >
-                      {item.title}
-                    </h2>
-                  </div>
-                  <span className="text-xs text-ink-muted shrink-0">
-                    {formatRelativeTime(item.createdAt)}
-                  </span>
-                </div>
+                      <span
+                        className={cn(
+                          'mt-0.5 grid size-9 shrink-0 place-items-center rounded-full border',
+                          getIconBadgeClasses(display.tone, item.isRead)
+                        )}
+                      >
+                        {renderCategoryIcon(item.category)}
+                      </span>
 
-                <p className="text-xs sm:text-sm text-ink-muted leading-relaxed">{item.message}</p>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex items-center gap-2 min-w-0">
+                            {!item.isRead && (
+                              <span
+                                className="size-2 shrink-0 rounded-full bg-primary"
+                                aria-label="Chưa đọc"
+                              />
+                            )}
+                            <h2
+                              className={cn(
+                                'font-heading text-sm sm:text-[15px] leading-snug',
+                                item.isRead ? 'font-medium text-ink-body' : 'font-semibold text-ink'
+                              )}
+                            >
+                              {display.title}
+                            </h2>
+                          </div>
+                          <span className="shrink-0 whitespace-nowrap text-xs text-ink-muted tabular-nums">
+                            {formatRelativeTime(item.createdAt)}
+                          </span>
+                        </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5">
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-                    {CATEGORY_LABEL[item.category]}
-                    {item.orderCode ? ` · #${item.orderCode}` : ''}
-                  </span>
-                  {item.actionPath && (
-                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-primary group-hover:underline">
-                      Xem chi tiết <ArrowRight className="w-3.5 h-3.5" />
-                    </span>
-                  )}
-                </div>
-              </div>
-            </button>
-          ))}
-        </div>
-      )}
+                        {display.description && (
+                          <p className="mt-1 text-xs sm:text-[13px] text-ink-muted leading-relaxed">
+                            {display.description}
+                          </p>
+                        )}
+
+                        <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <span className="inline-flex items-center rounded-md bg-surface-subtle px-2 py-0.5 text-[11px] font-medium text-ink-muted">
+                              {display.categoryLabel}
+                            </span>
+                            {display.showOrderTag && display.orderCode && (
+                              <span className="font-mono text-[11px] text-ink-muted">
+                                #{display.orderCode}
+                              </span>
+                            )}
+                          </div>
+                          {item.actionPath && (
+                            <span className="inline-flex items-center gap-1 text-xs font-semibold text-primary opacity-85 transition-opacity group-hover:opacity-100">
+                              Xem chi tiết
+                              <ArrowRight
+                                className="size-3.5 transition-transform group-hover:translate-x-0.5"
+                                aria-hidden="true"
+                              />
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+
+            <footer className="flex items-center justify-between border-t border-surface-border bg-surface-subtle/40 px-4 py-2.5 text-[11px] text-ink-muted sm:px-6">
+              <span className="tabular-nums">Hiển thị {filtered.length} thông báo</span>
+              {filtered.length > 4 && <span>Cuộn xuống để xem các thông báo cũ hơn</span>}
+            </footer>
+          </>
+        )}
+      </section>
     </div>
   );
 }
